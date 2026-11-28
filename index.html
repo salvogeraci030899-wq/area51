@@ -1292,7 +1292,14 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
     <div class="srow"><span>La tua musica<small>${lib.length} ${lib.length===1?'brano':'brani'} · ${fmtMB(libMB)} sul telefono</small></span><button class="pill pri" data-pn data-act="files">${I('plus')}Importa</button></div>
     <div class="srow"><span>Rileggi titoli e copertine<small>Se hai modificato i tag dei file</small></span><button class="pill" data-pn data-act="retag">Rileggi</button></div></div>
   <div class="sgrp"><button class="srow link" data-pn data-act="guide"><span>${I('book')}Guida e informazioni</span>${I('next')}</button></div>
-  <div class="note" style="text-align:center;padding:10px 0 4px">Area 51 Music · Shadowland</div></div>`}
+  <div class="note" style="text-align:center;padding:10px 0 4px">Area 51 Music · Shadowland</div>
+  <div class="note" id="diag" style="text-align:center;padding:0 0 8px;font-size:11px;opacity:.75">${diagTxt()}</div></div>`}
+/* misure dello schermo come le vede la pagina: servono a capire la fascia vuota in basso sui diversi iOS */
+function diagTxt(){const p=document.createElement('div');p.style.cssText='position:fixed;left:0;bottom:0;height:env(safe-area-inset-bottom);top:env(safe-area-inset-top);width:1px;visibility:hidden';document.body.appendChild(p);
+  const cs=getComputedStyle(p),sb=cs.height,st=cs.top;p.remove();const vv=window.visualViewport;
+  const mode=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'Home':window.top!==window?'Incorporata':'Browser';
+  const l=document.createElement('div');l.style.cssText='position:fixed;top:0;height:100lvh;width:1px;visibility:hidden';document.body.appendChild(l);const lv=l.getBoundingClientRect().height;l.style.height='100svh';const sv=l.getBoundingClientRect().height;l.remove();
+  return `Schermo ${screen.width}×${screen.height} · finestra ${innerWidth}×${innerHeight} · vv ${vv?Math.round(vv.height)+'+'+Math.round(vv.offsetTop):'-'} · lvh ${Math.round(lv)} svh ${Math.round(sv)} · safe ${st}/${sb} · ${mode}`}
 function applyPerf(){const eco=perf==='eco';if(typeof trails!=='undefined'&&trails)trails.enabled=!eco;crowdLimit=Math.min(crowdLimit,eco?140:inst.length||200);if(!eco&&crowdLimit<140)crowdLimit=Math.min(inst.length||200,160);resize()}
 /* ---- testo del brano: letto dai tag (USLT / ©lyr) oppure incollato; se ha i tempi [mm:ss] scorre col brano ---- */
 let lyrT=null,lyrSync=null;
