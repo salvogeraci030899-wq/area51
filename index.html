@@ -336,16 +336,20 @@ body.djon .tick{opacity:0}
 /* altezza reale dello schermo visibile: iOS a volte riporta 100lvh più alto dell'area disegnata e la barra finisce tagliata */
 (function(){const D=document.documentElement;
  try{const z=+(localStorage.getItem('a51_uiz')||'1.25');D.style.setProperty('--uiz',z)}catch(e){D.style.setProperty('--uiz',1.25)}
- function fit(){const h=Math.round((window.visualViewport&&visualViewport.height)||innerHeight)||innerHeight;
- const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),port=innerHeight>=innerWidth,full=port?L:S;
- D.style.setProperty('--vh',h+'px');
- /* modalità piena: automatica se la finestra è più bassa dello schermo (app dalla Home), forzabile da Impostazioni */
- let fm='auto';try{fm=localStorage.getItem('a51_full')||'auto'}catch(e){}
- const pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;height:100lvh;width:1px;visibility:hidden';document.documentElement.appendChild(pr);const lv=pr.getBoundingClientRect().height;pr.remove();
- D.classList.toggle('full',port&&(fm==='on'||(fm==='auto'&&lv-h>20)));
- /* se la zona della lineetta Home è già fuori dalla nostra area, niente margine extra sotto le icone */
- if(full-h>24)D.style.setProperty('--rpb','2px');else D.style.removeProperty('--rpb')}
- fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));window.visualViewport&&visualViewport.addEventListener('resize',fit);addEventListener('pageshow',fit)})();
+ /* la decisione "altezza piena" si prende una volta per orientamento e non si ricalcola a ogni ridimensionamento:
+    prima attivarla cambiava l'altezza della finestra, che la disattivava, e così via (lo sfarfallio) */
+ let lastO=null,fullOn=false,lastVh=-1,lastRpb=null;
+ const lvh=()=>{const pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;height:100lvh;width:1px;visibility:hidden';D.appendChild(pr);const v=pr.getBoundingClientRect().height;pr.remove();return v};
+ function fit(force){const port=innerHeight>=innerWidth,o=port?'p':'l';
+   const h=Math.round((window.visualViewport&&visualViewport.height)||innerHeight)||innerHeight;
+   if(o!==lastO||force===true){lastO=o;let fm='auto';try{fm=localStorage.getItem('a51_full')||'auto'}catch(e){}
+     const was=D.classList.contains('full');if(was)D.classList.remove('full');
+     const hh=Math.round(innerHeight);fullOn=port&&(fm==='on'||(fm==='auto'&&lvh()-hh>20));D.classList.toggle('full',fullOn);
+     const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),fs=port?L:S;const r=fs-hh>24?'2px':'';
+     if(r!==lastRpb){lastRpb=r;if(r)D.style.setProperty('--rpb',r);else D.style.removeProperty('--rpb')}}
+   /* in altezza piena --vh non serve; altrimenti lo aggiorno solo se cambia davvero (tastiera, rotazione) */
+   if(!fullOn&&Math.abs(h-lastVh)>2){lastVh=h;D.style.setProperty('--vh',h+'px')}}
+ window.__fit=fit;fit(true);addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(()=>fit(true),300));addEventListener('pageshow',()=>fit(true))})();
 </script>
 <script>
 (function(){let last='';const M=document.querySelector('meta[name=theme-color]');function f(){const port=innerHeight>innerWidth;let c='#000000';
@@ -1406,8 +1410,8 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   if(A==='lyrEdit')lyrEdit(b.dataset.id);
   if(A==='lyrSave'||A==='lyrDel'){const t=trk(b.dataset.id);if(t){t.lyr=A==='lyrDel'?'':($('#lyrIn').value||'').trim();mdb.put(t).catch(()=>{});toast(A==='lyrDel'?'Testo cancellato':'Testo salvato');openLyrics(t.id)}}
   if(A==='eqSet'){eqSet(b.dataset.v);renderList()}
-  if(A==='uizSet'){try{localStorage.setItem('a51_uiz',b.dataset.v)}catch(e){}document.documentElement.style.setProperty('--uiz',b.dataset.v);dispatchEvent(new Event('resize'));renderList()}
-  if(A==='fullSet'){try{localStorage.setItem('a51_full',b.dataset.v)}catch(e){}dispatchEvent(new Event('resize'));setTimeout(renderList,60)}});
+  if(A==='uizSet'){try{localStorage.setItem('a51_uiz',b.dataset.v)}catch(e){}document.documentElement.style.setProperty('--uiz',b.dataset.v);renderList()}
+  if(A==='fullSet'){try{localStorage.setItem('a51_full',b.dataset.v)}catch(e){}window.__fit&&__fit(true);setTimeout(renderList,60)}});
 $('#dj').addEventListener('input',e=>{if(e.target.id==='qIn'){q2=e.target.value;renderBody()}});
 $('#pFiles').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;initAudio();const ids=await importFiles(fs);if(ids.length&&!playing)playList(lib.map(x=>x.id),lib.findIndex(x=>x.id===ids[0]))});
 $('#dj').addEventListener('click',e=>{if(!PORTRAIT.matches)return;const np=e.target.closest('.np');if(!np)return;
