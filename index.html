@@ -472,8 +472,8 @@ function buildActors(){
     const M=models[0],dj=crowd.slots.find(s=>s.dj);
     if(dj){const c=SkeletonUtils.clone(M.src);const holder=new THREE.Group();holder.add(c);holder.position.set(dj.x,dj.y,dj.z);holder.rotation.y=glbRot;glbGroup.add(holder);
       const bones={};c.traverse(o=>{if(o.isBone){const n=o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'');if(!bones[n])bones[n]=o}});
-      let mixer=null;if(M.clip){mixer=new THREE.AnimationMixer(c);mixer.clipAction(M.clip).play()}
-      actors.push({holder,mixer,bones,sl:dj,baseY:dj.y,ts:M.ts,style:9,off:0});glbSlots.add(crowd.slots.indexOf(dj))}
+      const mixer=new THREE.AnimationMixer(c);let idleAct=null;if(M.clip){idleAct=mixer.clipAction(M.clip);idleAct.play()}
+      actors.push({holder,mixer,bones,sl:dj,baseY:dj.y,ts:M.ts,style:9,off:0,idleAct});glbSlots.add(crowd.slots.indexOf(dj))}
     if(buildMass(M)){glbMode=true;return}clearGLB()}
   const order=crowd.slots.map((sl,i)=>({i}));
   let plan=[];if(custom)plan=order.slice(0,[10,18,28][q]).map(o=>[o.i,0]);
@@ -496,9 +496,11 @@ function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
     if(a.mixer)a.mixer.update(dt*a.ts*(a.style===8?.85+e*.35:1));
     h.position.y=a.baseY+(a.mixer?0:Math.abs(Math.sin(ph))*.05*(.4+e));h.updateMatrixWorld(true);
     const w=Math.min(1,Math.max(0,(e-.25)*2.2));const sw=Math.sin(ph)*.35;
-    if(a.style===9&&!djUser)djPlay(a,B,h,t,dt,e,b);
+    const shw=a.sl.dj&&djShow(a,t,dt);
+    if(shw){}
+    else if(a.style===9&&!djUser)djPlay(a,B,h,t,dt,e,b);
     else if(!a.sl.dj||djUser){if(a.rig!==undefined)rigDance(a,a.rig,t,dt,e);danceMove(a,B,h,ph,e,b,t)}
-    if(a.sl.dj&&!djUser){_ax.set(1,0,0).applyQuaternion(h.quaternion);turn(B.Head,_ax,.3+Math.sin(ph)*(.16+a.djBang*.3)*(.4+e)+b*.06);turn(B.Neck,U,Math.sin(t*.6)*.25)}
+    if(a.sl.dj&&!djUser&&!shw){_ax.set(1,0,0).applyQuaternion(h.quaternion);turn(B.Head,_ax,.3+Math.sin(ph)*(.16+a.djBang*.3)*(.4+e)+b*.06);turn(B.Neck,U,Math.sin(t*.6)*.25)}
   })}
 /* ================= balli registrati (Mixamo) e generi musicali ================= */
 const GENRES={techno:'Techno e house',hiphop:'Hip hop',latin:'Latino e reggaeton',pop:'Pop e funk',slow:'Lento'};
@@ -577,6 +579,29 @@ function classify(t){const tr=trk(curId);
   if(cnt[top]>=3&&top!==curGenre){curGenre=top;genreSince=t}
   if(tr&&!tr.autoGenre&&votes.length>=4&&cnt[top]>=3){tr.autoGenre=top;tr.autoBpm=curBPM;mdb.put(tr).catch(()=>{})}}
 function genreReset(){votes=[];onI=0;const tr=trk(curId);if(isThr(tr)){curGenre='thriller';curBPM=118;return}if(curId==='demo'){curGenre='techno';curBPM=128}else if(tr){if(tr.genre&&tr.genre!=='auto')curGenre=tr.genre;else if(tr.autoGenre){curGenre=tr.autoGenre;curBPM=tr.autoBpm||curBPM}}}
+/* ---- Thriller: il DJ scende al centro del palco, balla rivolto alla folla, poi torna alla consolle ---- */
+let djCenterPt=null;
+function djCenterSpot(){if(djCenterPt)return djCenterPt;const g0=groundAt(DJP.x,DJP.z);let edge=6;for(let z=1.4;z<8;z+=.1){if(blockedAt(0,z)||Math.abs(groundAt(0,z)-g0)>.12){edge=z;break}}return djCenterPt=[0,Math.max(1.6,edge-1.1)]}
+function djHome(a){return djUser&&djAside?djAside:[a.sl.x,a.sl.z]}
+function djPlayClip(a,name,fade){const D=a.dz||(a.dz={cur:'proc',act:null,until:0,genre:null});const C=DCLIPS[name];if(!C)return;
+  const na=a.mixer.clipAction(C.clip);na.reset();na.setLoop(THREE.LoopRepeat,Infinity);na.enabled=true;na.setEffectiveWeight(1);na.setEffectiveTimeScale(1);na.play();
+  const from=D.act||a.idleAct;if(from&&from!==na)na.crossFadeFrom(from,fade,false);D.act=na;D.cur=name}
+function djWalkTo(a,tg,next){if(!aMask)autoMaps();const h=a.holder.position;a.path=findPath(h.x,h.z,tg[0],tg[1])||[tg];a.path.push(tg);a.wi=0;a.show=next;djPlayClip(a,'Walk',.4)}
+function djShow(a,t,dt){if(!DCLIPS||!DCLIPS.Walk||!a.mixer)return false;
+  const want=curGenre==='thriller'&&!!DCLIPS.Thriller_Part_1,S=a.show||'booth',h=a.holder;
+  if(want&&(S==='booth'||S==='toBooth'))djWalkTo(a,djCenterSpot(),'toCenter');
+  else if(!want&&(S==='show'||S==='toCenter'))djWalkTo(a,djHome(a),'toBooth');
+  const st=a.show||'booth';if(st==='booth')return false;
+  const turnTo=(ry,k)=>{let d=ry-h.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));h.rotation.y+=d*Math.min(1,dt*k)};
+  if(st==='toCenter'||st==='toBooth'){const w=a.path[a.wi],dx=w[0]-h.position.x,dz=w[1]-h.position.z,d=Math.hypot(dx,dz),sp=1.05;
+    if(d<.08){a.wi++;if(a.wi>=a.path.length){
+        if(st==='toCenter'){a.show='show';a.dz.cur='Walk'}
+        else{a.show='booth';const D=a.dz;if(a.idleAct){a.idleAct.enabled=true;a.idleAct.setEffectiveTimeScale(1);a.idleAct.play();if(D.act)a.idleAct.crossFadeFrom(D.act,.5,false)}D.act=null;D.cur='proc';D.genre=null;D.until=0;
+          const hm=djHome(a);h.position.set(hm[0],groundAt(hm[0],hm[1]),hm[1]);a.baseY=h.position.y;h.rotation.y=djUser?glbRot-.5*Math.sign(hm[0]||1):glbRot;return false}}}
+    else{const m=Math.min(d,sp*dt);h.position.x+=dx/d*m;h.position.z+=dz/d*m;a.baseY=groundAt(h.position.x,h.position.z);turnTo(glbRot+Math.atan2(dx,dz),6)}
+    return true}
+  /* al centro: stessa coreografia della folla, nello stesso istante, guardando il pubblico */
+  turnTo(glbRot,3);thrRig(a,t,dt);return true}
 /* il DJ suona davvero: i gesti seguono gli eventi del demo set (filtro, pausa, drop, stab) */
 const DJPOSE={mix:[[.25,-.55,.8],[-.1,-.25,1]],up:[[.35,1,.15],[.15,1,.1]],phones:[[.85,.15,.2],[-.3,.95,.05]],point:[[.2,.5,.85],[.1,.6,.8]]};
 const STABS=[0,3,6,10,13];let djUpHold=0;
@@ -944,11 +969,11 @@ function updFilter(t){if(!ac)return;let v=0;
 const DJP={x:0,z:-.6};let djAside=null;
 function djSpot(){const g=groundAt(DJP.x,DJP.z);for(const [x,z] of [[1.6,-.8],[-1.6,-.8],[1.4,-1.5],[-1.4,-1.5],[0,-1.9]])if(!blockedAt(x,z)&&Math.abs(groundAt(x,z)-g)<.2)return[x,z];return[1.4,-1.2]}
 function takeOver(){if(djUser)return;djUser=true;const g=groundAt(DJP.x,DJP.z);djAside=djSpot();
-  const dj=actors.find(a=>a.sl.dj);if(dj){dj.holder.position.set(djAside[0],groundAt(djAside[0],djAside[1]),djAside[1]);dj.baseY=dj.holder.position.y;dj.holder.rotation.y=glbRot-.5*Math.sign(djAside[0]||1)}
+  const dj=actors.find(a=>a.sl.dj);if(dj&&(dj.show||'booth')==='booth'){dj.holder.position.set(djAside[0],groundAt(djAside[0],djAside[1]),djAside[1]);dj.baseY=dj.holder.position.y;dj.holder.rotation.y=glbRot-.5*Math.sign(djAside[0]||1)}
   feet=g;pos=[DJP.x,g+1.62,DJP.z];yaw=Math.PI;pitch=-.08;vel.set(0,0,0);joyId=null;$('#joy').hidden=true;
   $('#bTake').hidden=true;openPanel();renderList();if(!curId)playList(['demo',...lib.map(x=>x.id)],0);toast('Sei il DJ: la folla segue te')}
 function leaveDJ(){if(!djUser)return;djUser=false;userFilt=0;breakT0=0;$('#pFilt').value=0;fillR($('#pFilt'));filtLabel(0);closePanel(true);
-  const dj=actors.find(a=>a.sl.dj);if(dj){dj.holder.position.set(dj.sl.x,dj.sl.y,dj.sl.z);dj.baseY=dj.sl.y;dj.holder.rotation.y=glbRot}
+  const dj=actors.find(a=>a.sl.dj);if(dj&&(dj.show||'booth')==='booth'){dj.holder.position.set(dj.sl.x,dj.sl.y,dj.sl.z);dj.baseY=dj.sl.y;dj.holder.rotation.y=glbRot}
   const back=djAside||[0,-1.9];if(canStand(back[0],back[1])){pos[0]=back[0];pos[2]=back[1];feet=groundAt(back[0],back[1]);pos[1]=feet+1.62}toast(playing&&curId!=='demo'?'Il DJ continua con la tua musica':'Il DJ torna in consolle');lastInput=clock.elapsedTime}
 function openPanel(){document.body.classList.add('djon');$('#dj').hidden=false;$('#mini').hidden=true;renderList();renderSw();updNow(true);pfi=0;pmark()}
 function closePanel(all){document.body.classList.remove('djon');$('#dj').hidden=true;$('#pPick').hidden=true;$('#pInfoS').hidden=true;$('#mini').hidden=!!all||!djUser;if(!$('#mini').hidden)updNow(true)}
@@ -1109,7 +1134,7 @@ function autoStep(dt,want){const t=clock.elapsedTime;
 /* ================= loop ================= */
 setPal((()=>{try{return Math.min(PALS.length-1,+localStorage.getItem('a51_pal')||0)}catch(e){return 0}})());setQ(q);
 /* ================= pacchetto completo: download obbligatorio ================= */
-const SIZES={idle:2424844,ufo:1909532,mixer:3588948,arr:1268836,stage:8088104,rock:785416,beam:349304,wash:218432,dance:976568};
+const SIZES={idle:2424844,ufo:1909532,mixer:3588948,arr:1268836,stage:8088104,rock:785416,beam:349304,wash:218432,dance:985540};
 const BUF={};
 function getModel(k){return BUF[k]?parseBuf(BUF[k]):loader.loadAsync(URLS[k])}
 async function fetchBuf(k,onBytes){const r=await fetch(URLS[k],{cache:'force-cache'});if(!r.ok)throw new Error(k+' '+r.status);
