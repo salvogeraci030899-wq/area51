@@ -27,6 +27,7 @@ body>canvas{position:fixed;inset:0;width:100%!important;height:100%!important;di
 button,label,input{touch-action:manipulation}.ui,.list,.pick{touch-action:pan-y}
 .ui{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:radial-gradient(ellipse at center,rgba(0,0,0,.6),rgba(0,0,0,.25) 70%);transition:opacity .3s;overflow-y:auto}
 .ui.off{opacity:0;pointer-events:none}
+#ui{display:none!important}
 .card{display:grid;grid-template-columns:auto minmax(330px,1fr);gap:12px 32px;align-items:center;width:100%;max-width:960px;margin:auto}
 .hero{display:flex;flex-direction:column;gap:6px}.side{display:flex;flex-direction:column;gap:12px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.grid2 .btn{width:100%;display:flex;align-items:center;justify-content:center}.grid2 .wide{grid-column:1/-1}
@@ -340,7 +341,7 @@ function setupPost(){composer=new EffectComposer(renderer);composer.addPass(new 
   composer.addPass(grade);smaa=new SMAAPass(innerWidth,innerHeight);composer.addPass(smaa)}
 setupPost();
 let dynScale=1;
-function resize(){const pr=Math.min(2,(devicePixelRatio||1)*QUAL[q].px*.75*dynScale);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);if(smaa)smaa.enabled=QUAL[q].aa;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function resize(){const pr=Math.min(1.75,(devicePixelRatio||1)*QUAL[q].px*.75*dynScale);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);if(smaa)smaa.enabled=QUAL[q].aa;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
 
 /* environment: stanza buia con pannelli neon, per i riflessi su pelle e occhi */
@@ -394,7 +395,7 @@ for(let i=0;i<10;i++){const g=new THREE.CylinderGeometry(.025,.025,80,6,1,true);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
   m.position.set(-11+i*2.45,13.6,-23.5);scene.add(m);lasers.push(m)}
 /* fumo */
-const haze=[];for(let i=0;i<20;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffffff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false}));
+const haze=[];for(let i=0;i<12;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffffff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false}));
   const sc=6+Math.random()*10;s.scale.set(sc,sc*.6,1);s.position.set((Math.random()-.5)*40,1+Math.random()*7,-22+Math.random()*30);s.userData={v:(Math.random()-.5)*.4,ph:Math.random()*6};scene.add(s);haze.push(s)}
 /* fuochi */
 const SPARK=500;const sparkGeo=new THREE.BufferGeometry();const sPos=new Float32Array(SPARK*3),sVel=new Float32Array(SPARK*3),sCol=new Float32Array(SPARK*3);
@@ -1033,7 +1034,8 @@ async function openInfo(id){const t=trk(id||curId);let used='';try{const e=await
     `<div class="box" data-pn tabindex="0"><h3>Libreria</h3><div class="kv"><span>Brani</span><b>${lib.length}</b><span>Playlist</span><b>${pls.length}</b><span>Musica</span><b>${fmtMB(libMB)}</b>${used?`<span>Memoria</span><b>${used}</b>`:''}</div></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Aggiungere musica</h3><ul><li>Tocca + in Brani e scegli uno o più file dall'app File: iCloud Drive, Download o le cartelle di altre app.</li><li>Formati: MP3, M4A/AAC, WAV, FLAC, OGG.</li><li>Con il tasto link aggiungi un indirizzo diretto a un file audio o a uno stream.</li><li>Spotify e Apple Music proteggono l'audio e non lo lasciano usare ad altre app.</li></ul></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Consolle e deck</h3><ul><li>Filtro: a sinistra il suono si chiude, a destra spariscono i bassi.</li><li>Break abbassa tutto, Drop fa esplodere la pista e saltare la folla.</li><li>Laser, Strobo e Fuochi comandano le luci del palco.</li><li>Per effetti, colori e filtro tieni premuto sulla scena del rave: compare il pannello, sparisce da solo o tenendo premuto di nuovo.</li><li>Gli alieni ballano in base al genere: techno, hip hop, latino, pop o lento. E c'è una sorpresa per un certo brano del 1982. Puoi fissarlo per ogni brano dal menu del brano, alla voce Stile di ballo.</li><li>Quando esci, il DJ continua con la tua coda.</li></ul></div>`,
-    `<div class="box" data-pn tabindex="0"><h3>Controller</h3><ul><li>Croce o stick: ti muovi tra i comandi; a destra e sinistra regoli i cursori.</li><li>A conferma, B indietro, X play e pausa, Y drop.</li></ul></div>`,
+    `<div class="box" data-pn tabindex="0"><h3>Nel rave</h3><ul><li>Pollice sinistro: cammini, spingi fino in fondo per correre.</li><li>Pollice destro: guardi intorno. Doppio tocco: fuochi.</li><li>Tieni premuto: effetti, colori e filtro.</li><li>Fermo 7 secondi: vai a ballare da solo.</li><li>Gira il telefono in verticale per la tua musica.</li></ul></div>
+    <div class="box" data-pn tabindex="0"><h3>Controller</h3><ul><li>Croce o stick: ti muovi tra i comandi; a destra e sinistra regoli i cursori.</li><li>A conferma, B indietro, X play e pausa, Y drop.</li><li>Nel rave: stick per muoverti e guardare, A fuochi, Y colori, Start o B apre la musica.</li></ul></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Crediti</h3><p>Animazioni di ballo da Mixamo (Adobe). Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Andres Torres, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz.</p></div>`].filter(Boolean);
   sheet(`<div class="dlg info"><div class="ih"><div class="logo" style="margin:0">A51</div><h2>Area 51 Music</h2><button class="gb sm" data-pn data-act="pickX" aria-label="Chiudi">${I('close')}</button></div>
     <div class="hs" id="infoHs">${cards.join('')}</div><div class="dots" id="infoDots">${cards.map((_,k)=>`<i${k?'':' class="on"'}></i>`).join('')}</div></div>`,'#pInfoS');
@@ -1118,17 +1120,17 @@ function updFilter(t){if(!ac)return;let v=0;
 /* ---- prendere e lasciare la consolle ---- */
 const DJP={x:0,z:-.6};let djAside=null;
 function djSpot(){const g=groundAt(DJP.x,DJP.z);for(const [x,z] of [[1.6,-.8],[-1.6,-.8],[1.4,-1.5],[-1.4,-1.5],[0,-1.9]])if(!blockedAt(x,z)&&Math.abs(groundAt(x,z)-g)<.2)return[x,z];return[1.4,-1.2]}
-function takeOver(){if(djUser)return;djUser=true;const g=groundAt(DJP.x,DJP.z);djAside=djSpot();
+function takeOver(quiet){if(djUser){if(quiet)openPanel();return}djUser=true;const g=groundAt(DJP.x,DJP.z);djAside=djSpot();
   const dj=actors.find(a=>a.sl.dj);if(dj&&(dj.show||'booth')==='booth'){dj.holder.position.set(djAside[0],groundAt(djAside[0],djAside[1]),djAside[1]);dj.baseY=dj.holder.position.y;dj.holder.rotation.y=glbRot-.5*Math.sign(djAside[0]||1)}
   feet=g;pos=[DJP.x,g+1.62,DJP.z];yaw=Math.PI;pitch=-.08;vel.set(0,0,0);joyId=null;$('#joy').hidden=true;
-  $('#bTake').hidden=true;openPanel();renderList();if(!curId)playList(['demo',...lib.map(x=>x.id)],0);toast('Sei il DJ: la folla segue te')}
+  $('#bTake').hidden=true;openPanel();renderList();if(quiet)return;if(!curId)playList(['demo',...lib.map(x=>x.id)],0);toast('Sei il DJ: la folla segue te')}
 function leaveDJ(){if(!djUser)return;djUser=false;userFilt=0;breakT0=0;$('#pFilt').value=0;fillR($('#pFilt'));filtLabel(0);closePanel(true);
   const dj=actors.find(a=>a.sl.dj);if(dj&&(dj.show||'booth')==='booth'){dj.holder.position.set(dj.sl.x,dj.sl.y,dj.sl.z);dj.baseY=dj.sl.y;dj.holder.rotation.y=glbRot}
   const back=djAside||[0,-1.9];if(canStand(back[0],back[1])){pos[0]=back[0];pos[2]=back[1];feet=groundAt(back[0],back[1]);pos[1]=feet+1.62}toast(playing&&curId!=='demo'?'Il DJ continua con la tua musica':'Il DJ torna in consolle');lastInput=clock.elapsedTime}
 function openPanel(){document.body.classList.add('djon');$('#fxp').hidden=true;$('#dj').hidden=false;$('#mini').hidden=true;renderList();renderSw();updNow(true);pfi=0;pmark()}
 function closePanel(all){document.body.classList.remove('djon');$('#dj').hidden=true;$('#pPick').hidden=true;$('#pInfoS').hidden=true;$('#mini').hidden=!!all||!djUser;if(!$('#mini').hidden)updNow(true)}
 const djOpen=()=>!$('#dj').hidden;
-$('#pHide').onclick=()=>closePanel(false);$('#pLeave').onclick=leaveDJ;$('#bTake').onclick=takeOver;$('#pInfo').onclick=()=>openInfo();
+$('#pHide').onclick=()=>{closePanel(false);if(!playing)toast('Scegli un brano dalla consolle per far partire la festa')};$('#pLeave').onclick=leaveDJ;$('#bTake').onclick=takeOver;$('#pInfo').onclick=()=>openInfo();
 function nearDJ(){return !djUser&&Math.hypot(pos[0]-DJP.x,pos[2]-DJP.z)<2.1&&Math.abs(feet-groundAt(DJP.x,DJP.z))<.35}
 /* ---- navigazione dell'app con controller/tastiera ---- */
 let pfi=0;
@@ -1173,7 +1175,7 @@ function drawLed(t){if(ledTick++%2)return;lx.setTransform(.5,0,0,.5,0,0);const C
 const ui=$('#ui');const navs=[...document.querySelectorAll('[data-nav]')];let fi=0;
 const visN=()=>navs.filter(n=>!n.hidden);
 function mark(){navs.forEach(n=>n.classList.remove('f'));const v=visN();if(v[fi])v[fi].classList.add('f')}
-function hideUI(){ui.classList.add('off')}function showUI(){ui.classList.remove('off');fi=0;mark()}
+function hideUI(){ui.classList.add('off')}function showUI(){if(!PORTRAIT.matches){if(!djUser&&(!curId||!playing))takeOver(true);else openPanel()}}
 function navMove(d){const v=visN(),cur=v[fi];if(!cur)return;const r=cur.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;let best=-1,bs=1e9;
   v.forEach((n,i)=>{if(i===fi)return;const q=n.getBoundingClientRect(),dx=q.left+q.width/2-cx,dy=q.top+q.height/2-cy;const ok=d==='r'?dx>4:d==='l'?dx<-4:d==='d'?dy>4:dy<-4;if(!ok)return;
     const s=(d==='r'||d==='l')?Math.abs(dx)+Math.abs(dy)*2.5:Math.abs(dy)+Math.abs(dx)*2.5;if(s<bs){bs=s;best=i}});if(best>=0){fi=best;mark()}}
@@ -1181,7 +1183,7 @@ function press(k){document.body.classList.add('kbnav');const menu=!ui.classList.
   if(!menu&&djOpen()){pPress(k);return}
   if(!menu&&k==='a'&&!$('#bTake').hidden){takeOver();return}
   if(!menu&&djUser&&k==='b'){openPanel();return}
-  if(k==='start'){menu?hideUI():showUI();return}
+  if(k==='start'||k==='b'&&!menu){if(djOpen())closePanel(false);else showUI();return}
   if(menu){if(k==='a'){const n=visN()[fi];if(n.tagName==='LABEL')toast('Tocca "'+n.textContent.trim()+'" sullo schermo');else n.click()}else if(k==='b'){if(mode!=='idle')hideUI()}else if('udlr'.includes(k))navMove(k);return}
   if(k==='a')burst();if(k==='x')togglePlay();if(k==='y'){setPal((pal+1)%PALS.length);toast('Colori: '+PALS[pal].n)}if(k==='b')showUI()}
 $('#bDemo').onclick=startDemo;$('#bGoDJ').onclick=()=>{hideUI();lock();setCam(0);takeOver()};$('#bPal').onclick=()=>setPal((pal+1)%PALS.length);$('#bQ').onclick=()=>{setQ((q+1)%3);toast('Qualità: '+QUAL[q].n)};
@@ -1305,7 +1307,7 @@ async function preloadAll(){
   got=total;upd();try{localStorage.setItem('a51_pkg','1')}catch(e){}
   $('#lT').textContent='Pacchetto completo';$('#lS').textContent='Monto il palco…';
 }
-(async()=>{ui.classList.add('off');await preloadAll();idb.del('alien').catch(()=>{});await useDefault();loadFixtures();await loadProps();loadLib();$('#load').hidden=true;showUI();appReady=true;onOrient()})();
+(async()=>{ui.classList.add('off');await preloadAll();idb.del('alien').catch(()=>{});await useDefault();loadFixtures();await loadProps();loadLib();$('#load').hidden=true;appReady=true;onOrient()})();
 let hueShift=0,beatCount=0;
 const clock=new THREE.Clock();let fpsA=0,fpsN=0;
 /* mappa calpestabile dell'arena (altezza del suolo + ostacoli), ricavata dal modello */
@@ -1335,11 +1337,18 @@ function rescue(){const t=clock.elapsedTime;if(t-rescueT<.5)return;rescueT=t;
     if(!blockedAt(x,z)&&Math.hypot(x,z)<15){pos[0]=x;pos[2]=z;feet=groundAt(x,z);pos[1]=feet+1.62;vel.set(0,0,0);return}}
   setCam(0)}
 const PORTRAIT=matchMedia('(orientation: portrait)');let halfTick=0;let portraitOpen=false,appReady=false;
-function onOrient(){if(!appReady)return;if(PORTRAIT.matches){if(!djOpen()){openPanel();portraitOpen=true}}else{$('#dj').classList.remove('npx');if(portraitOpen&&!djUser)closePanel(true);portraitOpen=false}}
+function onOrient(){if(!appReady)return;
+  if(PORTRAIT.matches){if(!djOpen()){openPanel();portraitOpen=true}return}
+  $('#dj').classList.remove('npx');
+  if(!curId||!playing){if(!djUser)takeOver(true);else openPanel()}
+  else if(djOpen()){closePanel(!djUser)}
+  portraitOpen=false}
 try{PORTRAIT.addEventListener('change',onOrient)}catch(e){PORTRAIT.addListener(onOrient)}
-function frame(){
+let lastFrameT=0;
+function frame(now){
+  if(now&&now-lastFrameT<15.5){requestAnimationFrame(frame);return}lastFrameT=now||0;
   /* con l'app musica aperta la scena è sfocata dietro: basta mezzo frame rate */
-  if(djOpen()&&!PORTRAIT.matches&&(halfTick++%2)){requestAnimationFrame(frame);return}
+  if(djOpen()&&!PORTRAIT.matches&&(halfTick++%3)){requestAnimationFrame(frame);return}
   if(PORTRAIT.matches){clock.getDelta();const t=clock.elapsedTime;analyse(t);if(t-lastNow>.25&&djOpen()){lastNow=t;updNow()}drawArts(t);requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
   analyse(t);pollPad(dt);updFilter(t);thrUpdate();fitDJ(t);
@@ -1359,7 +1368,7 @@ function frame(){
     if(venue==='arena'){const an=t*(.25+i*.03)+i*.785,rr=9+Math.sin(t*.6+i)*4;tg.position.set(Math.sin(an)*rr,0,Math.cos(an)*rr)}else tg.position.set(Math.sin(t*(.5+i*.07)+i*1.3)*14,0,Math.cos(t*(.4+i*.05)+i)*10+2);cone.lookAt(tg.position);cone.material.uniforms.uC.value.copy(c);cone.material.uniforms.uI.value=.13+eM*.24+beat*.16});
   lasers.forEach((l,i)=>{const a=Math.sin(t*(.6+i*.07)+i*1.7)*.8,e2=Math.sin(t*.9+i)*.25+.05;if(venue==='arena')l.rotation.set(-e2-.1,i/lasers.length*Math.PI*2+t*.35+a*.3,0);else l.rotation.set(-e2,a,0);const LB=t<laserUntil;if(LB)l.rotation.y+=Math.sin(t*3+i)*.6;l.material.color.copy(C[i%3]).multiplyScalar(LB||eH>.35||beat>.4?2.6:.35);l.visible=LB||eB>.25||mode==='idle'});
   neonMats.forEach((m,i)=>m.color.copy(C[i]).multiplyScalar(1.5+beat*1.6));
-  haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=.029+eB*.048+.016*Math.sin(t+s.userData.ph)});
+  haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=(.029+eB*.048+.016*Math.sin(t+s.userData.ph))*1.5});
   /* fuochi */
   if(sparkLife<4){sparkLife+=dt;for(let i=0;i<SPARK;i++){sVel[i*3+1]-=6*dt;for(let k=0;k<3;k++)sPos[i*3+k]+=sVel[i*3+k]*dt}sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=Math.max(0,1-sparkLife/4);sparks.visible=true}else sparks.visible=false;
   drawLed(t);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);animInst(t,dt,eB,beat);updLOD();animFixtures(t,C,eB,beat);animProps(t,eB,beat);

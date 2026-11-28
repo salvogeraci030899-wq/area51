@@ -76,3 +76,8 @@ Se il nome del brano o del file contiene "thriller", tutta la folla esegue all'u
 ## Piedi a terra
 - Ogni scheletro misura a ogni fotogramma la posizione reale di caviglie e punte (con l'altezza della suola presa dalla mesh) e si abbassa o alza perché il piede più basso tocchi il pavimento, con qualsiasi ballo.
 - La folla sta solo dove il pavimento è piano sotto i piedi (dislivello sotto 2,5 cm), senza ostacoli entro 30 cm, davanti e ai lati del palco: niente alieni dietro il palco, su gradini o bordi.
+
+## Niente menu
+- In verticale: Area 51 Music. In orizzontale: se non suona niente sei alla consolle con l'app aperta; se la musica va già, sei direttamente nel rave.
+- Start o B sul controller aprono e chiudono la musica.
+- Leggerezza: massimo 60 fotogrammi al secondo, risoluzione massima 1,75x adattiva, scena a un terzo dei fotogrammi dietro l'app aperta, foschia con meno strati.
