@@ -94,13 +94,13 @@ const QUAL=[{n:'bassa',px:.6,crowd:70,bloom:false},{n:'media',px:.85,crowd:130,b
 let q=1;try{const s=+localStorage.getItem('a51_q');if(s>=0&&s<3)q=s}catch(e){}
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.useLegacyLights=true;
-renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.85;
 document.body.prepend(renderer.domElement);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0);scene.fog=new THREE.FogExp2(0x000000,.028);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0);scene.fog=new THREE.FogExp2(0x000000,.022);
 const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,220);camera.rotation.order='YXZ';
 let composer,bloom;
 function setupPost(){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
-  bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.85,.55,.18);composer.addPass(bloom);composer.addPass(new OutputPass())}
+  bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),.5,.35,.72);composer.addPass(bloom);composer.addPass(new OutputPass())}
 setupPost();
 function resize(){const pr=Math.min(devicePixelRatio||1,2)*QUAL[q].px*.5;renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
@@ -120,8 +120,8 @@ const backW=new THREE.Mesh(new THREE.BoxGeometry(44,18,1),metal);backW.position.
 /* ledwall */
 const lc=document.createElement('canvas');lc.width=1024;lc.height=512;const lx=lc.getContext('2d');
 const ledTex=new THREE.CanvasTexture(lc);ledTex.colorSpace=THREE.SRGBColorSpace;
-const led=new THREE.Mesh(new THREE.PlaneGeometry(22,11),new THREE.MeshBasicMaterial({map:ledTex,toneMapped:false}));led.position.set(0,8.6,-24.4);scene.add(led);
-const sideLeds=[-1,1].map(s=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(5,14),new THREE.MeshBasicMaterial({map:ledTex,toneMapped:false}));m.position.set(s*15.5,8,-24.3);scene.add(m);return m});
+const led=new THREE.Mesh(new THREE.PlaneGeometry(22,11),new THREE.MeshBasicMaterial({map:ledTex,color:0x8c8c8c,toneMapped:false}));led.position.set(0,8.6,-24.4);scene.add(led);
+const sideLeds=[-1,1].map(s=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(5,14),new THREE.MeshBasicMaterial({map:ledTex,color:0x8c8c8c,toneMapped:false}));m.position.set(s*15.5,8,-24.3);scene.add(m);return m});
 /* strisce neon (truss) */
 const neonMats=[0,1,2].map(()=>new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false}));
 function strip(w,h,x,y,z,mi){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.12),neonMats[mi]);m.position.set(x,y,z);scene.add(m);return m}
@@ -136,10 +136,10 @@ const boothLed=strip(3.2,.08,0,2.48,-15.79,2);
 const festivalParts=scene.children.slice(_fp0);
 
 /* luci */
-scene.add(new THREE.HemisphereLight(0x1a2240,0x000000,.35));
+scene.add(new THREE.HemisphereLight(0x1a2240,0x000000,.12));
 const stageLight=new THREE.DirectionalLight(0xffffff,1);stageLight.position.set(0,9,-24);stageLight.target.position.set(0,1,10);scene.add(stageLight,stageLight.target);
 const rim=new THREE.DirectionalLight(0x6688ff,.25);rim.position.set(0,6,20);scene.add(rim);
-const strobe=new THREE.PointLight(0xffffff,0,60,1.5);strobe.position.set(0,12,-14);scene.add(strobe);
+const strobe=new THREE.PointLight(0xffffff,0,28,2);strobe.position.set(0,12,-14);scene.add(strobe);
 const softTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');const g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c)})();
 const coneMat=c=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
   uniforms:{uC:{value:new THREE.Color(c)},uI:{value:.2},uH:{value:40}},
@@ -156,7 +156,7 @@ for(let i=0;i<10;i++){const g=new THREE.CylinderGeometry(.025,.025,80,6,1,true);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
   m.position.set(-11+i*2.45,13.6,-23.5);scene.add(m);lasers.push(m)}
 /* fumo */
-const haze=[];for(let i=0;i<70;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffffff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false}));
+const haze=[];for(let i=0;i<12;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffffff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false}));
   const sc=6+Math.random()*10;s.scale.set(sc,sc*.6,1);s.position.set((Math.random()-.5)*40,1+Math.random()*7,-22+Math.random()*30);s.userData={v:(Math.random()-.5)*.4,ph:Math.random()*6};scene.add(s);haze.push(s)}
 /* fuochi */
 const SPARK=500;const sparkGeo=new THREE.BufferGeometry();const sPos=new Float32Array(SPARK*3),sVel=new Float32Array(SPARK*3),sCol=new Float32Array(SPARK*3);
@@ -165,7 +165,7 @@ const sparks=new THREE.Points(sparkGeo,new THREE.PointsMaterial({size:.18,map:so
 let sparkLife=99;
 function burst(){const C=PC();for(let i=0;i<SPARK;i++){const s=i<SPARK/2?-1:1;sPos.set(venue==='arena'?[s*10+(Math.random()-.5),17+(Math.random()-.5),(Math.random()-.5)*2]:[s*12+(Math.random()-.5),14+(Math.random()-.5),-20],i*3);
   const a=Math.random()*Math.PI*2,b=Math.acos(2*Math.random()-1),v=5+Math.random()*6;sVel.set([Math.sin(b)*Math.cos(a)*v,Math.cos(b)*v*.8+4,Math.sin(b)*Math.sin(a)*v*.5],i*3);
-  const c=C[i%3];sCol.set([c.r*2.5,c.g*2.5,c.b*2.5],i*3)}sparkLife=0;sparkGeo.attributes.color.needsUpdate=true;flash=1}
+  const c=C[i%3];sCol.set([c.r*1.6,c.g*1.6,c.b*1.6],i*3)}sparkLife=0;sparkGeo.attributes.color.needsUpdate=true;flash=1}
 let flash=0;
 
 /* ================= grigi procedurali (instanced) ================= */
@@ -297,18 +297,18 @@ async function loadFixtures(){try{const [bm,ws]=await Promise.all([loader.loadAs
     f.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(/Head\.?001/.test(o.name)||/Head\.?001/.test(o.parent?.name||'')){o.material=new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false});lensMats.push([o.material,i])}}});
     fixtures.push({o:f,i,type:'beam'})});
   for(let k=0;k<10;k++){const f=washSrc.clone(true);scene.add(f);
-    f.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(/Hero/.test(o.material.name||'')){o.material.emissive=new THREE.Color(1,1,1);o.material.emissiveIntensity=2;o.material.toneMapped=false;lensMats.push([o.material,k+20])}}});
+    f.traverse(o=>{if(o.isMesh){o.material=o.material.clone();if(/Hero/.test(o.material.name||'')){o.material.emissive=new THREE.Color(1,1,1);o.material.emissiveIntensity=.8;o.material.toneMapped=false;lensMats.push([o.material,k+20])}}});
     fixtures.push({o:f,i:k,type:'wash'})}
   fixLens=lensMats;placeAll()}catch(e){/* restano i fari semplici */}}
 let fixLens=[];
 function animFixtures(t,C,e,b){fixtures.forEach(f=>{if(f.type==='beam'){f.o.position.set(spots[f.i].sp.position.x,spots[f.i].sp.position.y+.55,spots[f.i].sp.position.z);const s=spots[f.i];const dx=s.tg.position.x-f.o.position.x,dz=s.tg.position.z-f.o.position.z;f.o.rotation.y=Math.atan2(dx,dz)}else if(venue!=='arena')f.o.rotation.y=Math.sin(t*.7+f.i)*.4});
-  fixLens.forEach(([m,i])=>{const c=C[i%3];if(m.emissive){m.emissive.copy(c);m.emissiveIntensity=1+e*2+b*2}else m.color.copy(c).multiplyScalar(1.5+e*2+b*2)})}
+  fixLens.forEach(([m,i])=>{const c=C[i%3];if(m.emissive){m.emissive.copy(c);m.emissiveIntensity=.5+e*.8+b*.7}else m.color.copy(c).multiplyScalar(1.1+e*1.2+b)})}
 $('#fileM').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;toast('Carico il modello…');useCustom(await f.arrayBuffer(),true);e.target.value=''});
 $('#bRot').onclick=()=>{glbRot+=Math.PI;actors.forEach(a=>a.holder.rotation.y+=Math.PI)};
 $('#bReset').onclick=()=>{glbData=null;idb.del('alien').catch(()=>{});$('#bReset').hidden=true;toast('Torno agli alieni del festival');useDefault()};
 /* ================= location: festival all'aperto / arena ================= */
 const arenaParts=[];
-{const jb=new THREE.Group();for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.PlaneGeometry(7,3.9),new THREE.MeshBasicMaterial({map:ledTex,toneMapped:false,side:THREE.DoubleSide}));const a=k*Math.PI/2;p.position.set(Math.sin(a)*3.6,0,Math.cos(a)*3.6);p.rotation.y=a;jb.add(p)}
+{const jb=new THREE.Group();for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.PlaneGeometry(7,3.9),new THREE.MeshBasicMaterial({map:ledTex,color:0x8c8c8c,toneMapped:false,side:THREE.DoubleSide}));const a=k*Math.PI/2;p.position.set(Math.sin(a)*3.6,0,Math.cos(a)*3.6);p.rotation.y=a;jb.add(p)}
   const box=new THREE.Mesh(new THREE.BoxGeometry(7.3,4.2,7.3),metal);box.scale.set(.97,.98,.97);jb.add(box);jb.position.set(0,15.5,0);scene.add(jb);arenaParts.push(jb)}
 const table=new THREE.Mesh(new THREE.BoxGeometry(1.9,.95,.8),metal);scene.add(table);
 let arena=null,ufo=null,mixer3d=null,arrays=[];
@@ -328,7 +328,7 @@ function placeAll(){const A=venue==='arena';
 function setVenue(v){venue=v;CAMS=CAMSETS[v];placeAll();buildCrowd(QUAL[q].crowd);buildActors();setCam(0)}
 function normW(obj,w){obj.updateMatrixWorld(true);const sz=new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());const g=normalize(obj,sz.y*w/Math.max(sz.x,sz.z,1e-4));return g}
 async function loadProps(){
-  const tune=o=>o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if('envMapIntensity' in x)x.envMapIntensity=.8})});
+  const tune=o=>o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{{if('envMapIntensity' in x)x.envMapIntensity=.35;if(x.emissive&&x.emissiveIntensity!==undefined)x.emissiveIntensity=Math.min(x.emissiveIntensity,.35)}})});
   loader.loadAsync(URLS.stage).then(g=>{const st=g.scene;st.updateMatrixWorld(true);
     st.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3());if(Math.abs(c.x)>60||Math.abs(c.z)>60||c.y>40||z.x>80)o.visible=false}});
     tune(st);arena=st;scene.add(st);setVenue('arena');toast('Arena pronta · cambi location dal menu')}).catch(()=>{});
@@ -449,17 +449,17 @@ function frame(){
   if(cam===2){const a=t*.1,D=DRONE[venue];camera.position.set(Math.sin(a)*D.r,10+Math.sin(t*.3)*2,D.cz+Math.cos(a)*D.r);camera.lookAt(D.c[0],D.c[1],D.c[2])}
   else{camera.position.set(pos[0],pos[1]+(cam===0?Math.abs(Math.sin(t*128/60*Math.PI))*.04*eB:0),pos[2]);camera.rotation.set(pitch,yaw,0)}
   /* luci */
-  stageLight.color.copy(C[0]).lerp(C[1],.5+.5*Math.sin(t*.5));stageLight.intensity=.5+eB*1.4+beat*.6;
-  flash*=.9;strobe.intensity=(eH>.75&&Math.sin(t*50)>0?3:0)+flash*6;
-  spots.forEach(({sp,tg,cone,i})=>{const c=C[i%3];sp.color.copy(c);sp.intensity=1.5+eM*3+beat*1.5;
-    if(venue==='arena'){const an=t*(.25+i*.03)+i*.785,rr=9+Math.sin(t*.6+i)*4;tg.position.set(Math.sin(an)*rr,0,Math.cos(an)*rr)}else tg.position.set(Math.sin(t*(.5+i*.07)+i*1.3)*14,0,Math.cos(t*(.4+i*.05)+i)*10+2);cone.lookAt(tg.position);cone.material.uniforms.uC.value.copy(c);cone.material.uniforms.uI.value=.1+eM*.25+beat*.12});
-  lasers.forEach((l,i)=>{const a=Math.sin(t*(.6+i*.07)+i*1.7)*.8,e2=Math.sin(t*.9+i)*.25+.05;if(venue==='arena')l.rotation.set(-e2-.1,i/lasers.length*Math.PI*2+t*.35+a*.3,0);else l.rotation.set(-e2,a,0);l.material.color.copy(C[i%3]).multiplyScalar(eH>.35||beat>.4?2.2:.25);l.visible=eB>.25||mode==='idle'});
-  neonMats.forEach((m,i)=>m.color.copy(C[i]).multiplyScalar(1.2+beat*1.5));
-  haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=.03+eB*.05+.02*Math.sin(t+s.userData.ph)});
+  stageLight.color.copy(C[0]).lerp(C[1],.5+.5*Math.sin(t*.5));stageLight.intensity=.18+eB*.45+beat*.2;
+  flash*=.9;strobe.intensity=(eH>.85&&Math.sin(t*50)>.6?.9:0)+flash*1.2;
+  spots.forEach(({sp,tg,cone,i})=>{const c=C[i%3];sp.color.copy(c);sp.intensity=.7+eM*1.1+beat*.6;
+    if(venue==='arena'){const an=t*(.25+i*.03)+i*.785,rr=9+Math.sin(t*.6+i)*4;tg.position.set(Math.sin(an)*rr,0,Math.cos(an)*rr)}else tg.position.set(Math.sin(t*(.5+i*.07)+i*1.3)*14,0,Math.cos(t*(.4+i*.05)+i)*10+2);cone.lookAt(tg.position);cone.material.uniforms.uC.value.copy(c);cone.material.uniforms.uI.value=.025+eM*.05+beat*.03});
+  lasers.forEach((l,i)=>{const a=Math.sin(t*(.6+i*.07)+i*1.7)*.8,e2=Math.sin(t*.9+i)*.25+.05;if(venue==='arena')l.rotation.set(-e2-.1,i/lasers.length*Math.PI*2+t*.35+a*.3,0);else l.rotation.set(-e2,a,0);l.material.color.copy(C[i%3]).multiplyScalar(eH>.35||beat>.4?1.3:.15);l.visible=eB>.25||mode==='idle'});
+  neonMats.forEach((m,i)=>m.color.copy(C[i]).multiplyScalar(.8+beat*.6));
+  haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=.006+eB*.01+.004*Math.sin(t+s.userData.ph)});
   /* fuochi */
   if(sparkLife<4){sparkLife+=dt;for(let i=0;i<SPARK;i++){sVel[i*3+1]-=6*dt;for(let k=0;k<3;k++)sPos[i*3+k]+=sVel[i*3+k]*dt}sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=Math.max(0,1-sparkLife/4);sparks.visible=true}else sparks.visible=false;
   drawLed(t);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);animFixtures(t,C,eB,beat);animProps(t,eB,beat);
-  if(QUAL[q].bloom){bloom.strength=.75+eB*.4;composer.render()}else renderer.render(scene,camera);
+  if(QUAL[q].bloom){bloom.strength=.45+eB*.25;composer.render()}else renderer.render(scene,camera);
   fpsA+=dt;fpsN++;if(fpsA>3){const f=fpsN/fpsA;fpsA=0;fpsN=0;if(f<26&&q>0){setQ(q-1);toast('Qualità ridotta per fluidità')}}
   requestAnimationFrame(frame);
 }
