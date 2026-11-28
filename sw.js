@@ -1,5 +1,5 @@
 // Cache offline: dopo la prima apertura motore 3D, modelli e pagina restano sul telefono.
-const CACHE = 'area51-v1';
+const CACHE = 'area51-v2';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon.png',
   './assets/alien.glb', './assets/rumba.glb', './assets/idle.glb', './assets/ufo.glb', './assets/mixer.glb',
   './assets/linearray.glb', './assets/stage.glb', './assets/rock.glb', './assets/beam.glb', './assets/wash.glb'];
