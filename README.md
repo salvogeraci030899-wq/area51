@@ -1,0 +1,50 @@
+# Shadowland Area 51
+
+Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) collegati all'iPhone. Sfondo nero puro: negli occhiali diventa trasparente e restano solo palco, luci e folla.
+
+**Sito:** https://salvogeraci030899-wq.github.io/area51/ (dopo aver attivato GitHub Pages, vedi sotto)
+
+## Cosa c'è
+- Due location: **arena** a 360° con palco centrale e maxischermo, oppure **deserto** con palco frontale, ledwall e UFO.
+- Folla di alieni animati che reagiscono alla musica (pugni al cielo, braccia alzate, teste che annuiscono), DJ alieno con mixer.
+- Teste mobili, wash, coni di luce nel fumo, laser, strobo, fuochi, bloom.
+- Musica: demo set techno 128 BPM generato dal codice, oppure carichi un tuo brano.
+- Puoi caricare un tuo alieno `.glb` dal menu.
+- Funziona offline dopo la prima apertura (service worker): conviene aprirlo la prima volta sotto Wi-Fi, scarica circa 22 MB.
+
+## Comandi
+| Controller | Tastiera | Azione |
+|---|---|---|
+| Stick sinistro | WASD | Muoviti |
+| Stick destro | Frecce | Guarda |
+| A | Spazio | Fuochi |
+| X | C | Cambia camera (folla, vista DJ, drone) |
+| Y | P | Cambia colori |
+| Start | M | Menu |
+| B | Esc | Nascondi / mostra menu |
+
+Touch: trascina per guardare, doppio tocco per i fuochi.
+
+## Attivare GitHub Pages
+Settings → Pages → Source: **GitHub Actions**. Il workflow in `.github/workflows/pages.yml` pubblica il sito a ogni push su `main`.
+
+## Struttura
+- `index.html` — tutta l'app (three.js 0.160 da jsDelivr, nessun build).
+- `assets/` — modelli 3D `.glb` (texture ridotte a 1K per l'iPhone).
+- `sw.js`, `manifest.webmanifest`, `icon.png` — installazione sulla schermata Home e uso offline.
+
+## Crediti dei modelli 3D
+Tutti da Sketchfab, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le texture sono state ridimensionate e ricompresse.
+
+| Modello | Autore | File |
+|---|---|---|
+| [Alien Walk](https://sketchfab.com/3d-models/alien-walk-f339a62af93d406caa64aad1c7851838) | ShaxerTakkuY | `assets/alien.glb` |
+| [Grey Alien idle](https://sketchfab.com/3d-models/grey-alien-idle-4983ac47fa674c1e8e9230c8afa4546e) | ShaxerTakkuY | `assets/idle.glb` |
+| [Alien Rumba Dancing](https://sketchfab.com/3d-models/alien-rumba-dancing-c39492fc2244469eb186bede9a8b0006) | renatosg182 | `assets/rumba.glb` |
+| [Metaverse Concert Stage](https://sketchfab.com/3d-models/metaverse-concert-stage-3583441471d94ff0a353752d3c036be2) | AGUNG.IHACKSTUFF | `assets/stage.glb` |
+| [UFO](https://sketchfab.com/3d-models/ufo-75655f43c4fc4c56ab60746caf7119fe) | sebslom | `assets/ufo.glb` |
+| [DJ Mixer desk](https://sketchfab.com/3d-models/dj-mixer-desk-f61b9a6dcdad46ddac764e84fe798de2) | Andres Torres | `assets/mixer.glb` |
+| [Line Array](https://sketchfab.com/3d-models/line-array-cc558455c6d141ccb69c23222af46c8a) | Wilmer Jose Saumeth Suarez | `assets/linearray.glb` |
+| [Moving Head Beam (low Poly)](https://sketchfab.com/3d-models/moving-head-beam-low-poly-51c5372660b44a508cb8a273203da0d9) | Lord Henry | `assets/beam.glb` |
+| [Low Poly Wash Moving Head](https://sketchfab.com/3d-models/low-poly-wash-moving-head-0c87b5fe159f42be8af7c0f0a5b714dd) | CN Entertainment | `assets/wash.glb` |
+| [Eroded Desert Rock](https://sketchfab.com/3d-models/eroded-desert-rock-b6f6b255971d4b91bb708e406671535a) | bilgehan.korkmaz | `assets/rock.glb` |

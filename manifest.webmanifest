@@ -1,0 +1,11 @@
+{
+  "name": "Shadowland Area 51",
+  "short_name": "Area 51",
+  "description": "Rave 3D di alieni grigi nel deserto, pensato per gli occhiali AR.",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [{ "src": "icon.png", "sizes": "512x512", "type": "image/png" }]
+}
