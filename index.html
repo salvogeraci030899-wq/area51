@@ -41,11 +41,17 @@ h1{margin:0;font-weight:800;font-size:clamp(36px,8vw,88px);line-height:.95;backg
 .toast.on{opacity:1}
 .load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--dim);background:#000;z-index:5}
 .load b{display:block;color:#fff;font-size:22px;margin-bottom:6px}
+.lbox{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(460px,86vw)}
+.lbar{width:100%;height:10px;border-radius:5px;background:#1a1f2b;overflow:hidden}.lbar div{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .2s}
+.lnum{font-variant-numeric:tabular-nums;color:#fff}.lnote{font-size:13px;max-width:420px}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
-<div class="load" id="load"><div><b>Accendo il palco…</b>Carico il motore 3D. La prima volta serve internet, poi resta in memoria.</div></div>
+<div class="load" id="load"><div class="lbox"><b id="lT">Accendo il palco…</b><span id="lS">Carico il motore 3D.</span>
+  <div class="lbar"><div id="lP"></div></div><span id="lN" class="lnum"></span>
+  <span class="lnote">Al primo avvio scarico il pacchetto completo (circa 22 MB): usa il Wi-Fi. Poi resta sul telefono.</span>
+  <button class="btn" id="lR" hidden>Riprova</button></div></div>
 <div class="ui" id="ui">
   <div class="card">
     <div class="pre">Sharon Shadow presenta</div>
@@ -85,7 +91,7 @@ try{
   ({UnrealBloomPass}=await import('three/addons/postprocessing/UnrealBloomPass.js'));
   ({OutputPass}=await import('three/addons/postprocessing/OutputPass.js'));
 }catch(e){$('#load').innerHTML='<div><b>Non riesco a caricare il motore 3D</b>Serve una connessione la prima volta. Riprova con internet attivo.</div>';throw e}
-$('#load').hidden=true;
+$('#lS').textContent='Motore pronto.';
 
 /* ================= renderer & scena ================= */
 const PALS=[{n:'festival',c:[0xff2fd0,0x30e0ff,0xffb830]},{n:'acid',c:[0x55ff30,0xe8ff20,0x20b0ff]},{n:'ghiaccio',c:[0x70c8ff,0xffffff,0x4060ff]},{n:'area 51',c:[0x30ff90,0x20ffd0,0xb0ff40]}];
@@ -267,7 +273,7 @@ function buildActors(){
 function clearGLB(){if(glbGroup){scene.remove(glbGroup);glbGroup=null}actors=[];glbMode=false;glbSlots=new Set()}
 async function useCustom(buf,save){try{const g=await parseBuf(buf);models=[prepAlien(g,1.42)];custom=true;buildActors();$('#bRot').hidden=false;$('#bReset').hidden=false;
   toast(models[0].clip?'Il tuo alieno è in pista':'Modello caricato · ballo simulato');if(save){glbData=buf;idb.put('alien',buf).catch(()=>{})}}catch(e){toast('File non valido: serve un .glb')}}
-async function useDefault(){try{const r=await Promise.allSettled([loader.loadAsync(URLS.idle),loader.loadAsync(URLS.rumba),loader.loadAsync(URLS.alien)]);
+async function useDefault(){try{const r=await Promise.allSettled([getModel('idle'),getModel('rumba'),getModel('alien')]);
   const g=r.map(x=>x.status==='fulfilled'?x.value:null);models=[g[0]?prepAlien(g[0],1.42):(g[2]?prepAlien(g[2],1.42):null),g[1]?prepAlien(g[1],1.32):null,g[2]?prepAlien(g[2],1.42):null];
   if(!models[0]){models=[];throw 0}custom=false;buildActors();$('#bRot').hidden=false}catch(e){toast('Alieni 3D non caricati: uso i grigi base')}}
 const U=new THREE.Vector3(0,1,0);
@@ -290,7 +296,7 @@ function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
   })}
 /* fari: teste mobili appese al truss + wash sul bordo del palco */
 let fixtures=[];
-async function loadFixtures(){try{const [bm,ws]=await Promise.all([loader.loadAsync(URLS.beam),loader.loadAsync(URLS.wash)]);
+async function loadFixtures(){try{const [bm,ws]=await Promise.all([getModel('beam'),getModel('wash')]);
   const beamSrc=normalize(bm.scene,.75),washSrc=normalize(ws.scene,.55);
   const lensMats=[];
   spots.forEach((s,i)=>{const f=beamSrc.clone(true);f.rotation.x=Math.PI;f.position.set(s.sp.position.x,s.sp.position.y+.55,s.sp.position.z);scene.add(f);s.head.visible=false;
@@ -329,15 +335,15 @@ function setVenue(v){venue=v;CAMS=CAMSETS[v];placeAll();buildCrowd(QUAL[q].crowd
 function normW(obj,w){obj.updateMatrixWorld(true);const sz=new THREE.Box3().setFromObject(obj).getSize(new THREE.Vector3());const g=normalize(obj,sz.y*w/Math.max(sz.x,sz.z,1e-4));return g}
 async function loadProps(){
   const tune=o=>o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{{if('envMapIntensity' in x)x.envMapIntensity=.35;if(x.emissive&&x.emissiveIntensity!==undefined)x.emissiveIntensity=Math.min(x.emissiveIntensity,.35)}})});
-  loader.loadAsync(URLS.stage).then(g=>{const st=g.scene;st.updateMatrixWorld(true);
+  getModel('stage').then(g=>{const st=g.scene;st.updateMatrixWorld(true);
     st.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3());if(Math.abs(c.x)>60||Math.abs(c.z)>60||c.y>40||z.x>80)o.visible=false}});
     tune(st);arena=st;scene.add(st);setVenue('arena');toast('Arena pronta · cambi location dal menu')}).catch(()=>{});
-  loader.loadAsync(URLS.ufo).then(g=>{tune(g.scene);ufo=normW(g.scene,15);ufo.userData.base=venue==='arena'?[16,30,-26]:[0,27,-38];
+  getModel('ufo').then(g=>{tune(g.scene);ufo=normW(g.scene,15);ufo.userData.base=venue==='arena'?[16,30,-26]:[0,27,-38];
     const beamC=new THREE.Mesh(new THREE.CylinderGeometry(.6,7,26,24,1,true),new THREE.MeshBasicMaterial({color:0x66ffcc,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));beamC.position.y=-13;ufo.add(beamC);ufo.userData.beam=beamC;scene.add(ufo)}).catch(()=>{});
-  loader.loadAsync(URLS.mixer).then(g=>{tune(g.scene);mixer3d=normW(g.scene,1.5);mixer3d.rotation.y=Math.PI/2;scene.add(mixer3d);placeAll()}).catch(()=>{});
-  loader.loadAsync(URLS.rock).then(g=>{tune(g.scene);const src=normalize(g.scene,1);let k=0;const rnd=x=>{x=Math.sin(x*91.7)*43758.5;return x-Math.floor(x)};
+  getModel('mixer').then(g=>{tune(g.scene);mixer3d=normW(g.scene,1.5);mixer3d.rotation.y=Math.PI/2;scene.add(mixer3d);placeAll()}).catch(()=>{});
+  getModel('rock').then(g=>{tune(g.scene);const src=normalize(g.scene,1);let k=0;const rnd=x=>{x=Math.sin(x*91.7)*43758.5;return x-Math.floor(x)};
     for(let i=0;i<22;i++){k++;const an=i/22*Math.PI*2+rnd(k)*.25,r=32+rnd(k+.3)*40,o=src.clone(true),sc=3+rnd(k+.6)*9;o.scale.setScalar(sc);o.position.set(Math.sin(an)*r,-sc*.12,-5+Math.cos(an)*r);o.rotation.y=rnd(k+.9)*6.28;scene.add(o)}}).catch(()=>{});
-  loader.loadAsync(URLS.arr).then(g=>{tune(g.scene);const src=normalize(g.scene,4.2);for(let k=0;k<4;k++){const o=src.clone(true);scene.add(o);arrays.push(o)}placeAll()}).catch(()=>{});
+  getModel('arr').then(g=>{tune(g.scene);const src=normalize(g.scene,4.2);for(let k=0;k<4;k++){const o=src.clone(true);scene.add(o);arrays.push(o)}placeAll()}).catch(()=>{});
 }
 function animProps(t,e,b){if(ufo){const B=ufo.userData.base;ufo.position.set(B[0]+Math.sin(t*.13)*6,B[1]+Math.sin(t*.7)*1.2,B[2]+Math.cos(t*.11)*4);ufo.rotation.y=t*.4;ufo.rotation.z=Math.sin(t*.5)*.06;
   ufo.userData.beam.material.opacity=.04+e*.08+b*.06}
@@ -438,7 +444,29 @@ function pollPad(dt){const gp=(navigator.getGamepads?[...navigator.getGamepads()
 
 /* ================= loop ================= */
 setPal(0);setQ(q);
-(async()=>{let saved=null;try{saved=await idb.get('alien')}catch(e){}if(saved){glbData=saved;useCustom(saved,false)}else useDefault();loadFixtures();loadProps()})();
+/* ================= pacchetto completo: download obbligatorio ================= */
+const SIZES={alien:3182640,rumba:572272,idle:2424844,ufo:1909532,mixer:3588948,arr:1268836,stage:8088104,rock:785416,beam:349304,wash:218432};
+const BUF={};
+function getModel(k){return BUF[k]?parseBuf(BUF[k]):loader.loadAsync(URLS[k])}
+async function fetchBuf(k,onBytes){const r=await fetch(URLS[k],{cache:'force-cache'});if(!r.ok)throw new Error(k+' '+r.status);
+  if(!r.body||!r.body.getReader){const b=await r.arrayBuffer();onBytes(b.byteLength);return b}
+  const rd=r.body.getReader(),parts=[];let n=0;for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);n+=value.length;onBytes(value.length)}
+  const out=new Uint8Array(n);let o=0;for(const p of parts){out.set(p,o);o+=p.length}return out.buffer}
+async function preloadAll(){
+  const keys=Object.keys(SIZES),total=keys.reduce((a,k)=>a+SIZES[k],0);let got=0;const MB=x=>(x/1048576).toFixed(1);
+  const first=(()=>{try{return localStorage.getItem('a51_pkg')!=='1'}catch(e){return true}})();
+  $('#lT').textContent=first?'Scarico il pacchetto completo':'Carico il festival';$('#lR').hidden=true;
+  const upd=()=>{const p=Math.min(100,got/total*100);$('#lP').style.width=p+'%';$('#lN').textContent=`${MB(got)} / ${MB(total)} MB · ${Math.floor(p)}%`};upd();
+  const queue=[...keys];let fail=null;
+  async function worker(){while(queue.length&&!fail){const k=queue.shift();$('#lS').textContent='Scarico: '+({alien:'alieno',rumba:'ballerini',idle:'alieno principale',ufo:'UFO',mixer:'mixer DJ',arr:'casse',stage:'arena',rock:'rocce',beam:'teste mobili',wash:'luci wash'}[k]);
+    try{BUF[k]=await fetchBuf(k,n=>{got+=n;upd()})}catch(e){fail=e}}}
+  await Promise.all([worker(),worker(),worker()]);
+  if(fail){$('#lT').textContent='Download interrotto';$('#lS').textContent='Controlla la connessione e riprova.';$('#lR').hidden=false;
+    await new Promise(r=>$('#lR').onclick=r);keys.forEach(k=>delete BUF[k]);return preloadAll()}
+  got=total;upd();try{localStorage.setItem('a51_pkg','1')}catch(e){}
+  $('#lT').textContent='Pacchetto completo';$('#lS').textContent='Monto il palco…';
+}
+(async()=>{ui.classList.add('off');await preloadAll();let saved=null;try{saved=await idb.get('alien')}catch(e){}if(saved){glbData=saved;useCustom(saved,false)}else await useDefault();loadFixtures();await loadProps();$('#load').hidden=true;showUI()})();
 const clock=new THREE.Clock();let fpsA=0,fpsN=0;
 function frame(){
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
