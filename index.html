@@ -219,6 +219,11 @@ body.djon .tick{opacity:0}
   .mapp{bottom:auto;height:var(--vh,100%);min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"main" "np" "rail";gap:8px;
     padding:max(10px,env(safe-area-inset-top)) 10px 0 10px;background:radial-gradient(140% 90% at 50% 0%,rgb(var(--p2) / .35),rgba(6,4,14,.96) 65%),#06040e}
   html,body{background:#0e0a18}
+  .mapp{zoom:var(--uiz,1);height:calc(var(--vh,100%) / var(--uiz,1));padding-top:max(10px,calc(env(safe-area-inset-top) / var(--uiz,1)))}
+  .mapp.npx .nph canvas{width:calc(min(84vw,40vh) / var(--uiz,1));height:calc(min(84vw,40vh) / var(--uiz,1))}
+  /* dalla Home iOS dichiara una finestra più bassa dello schermo: in questa modalità l'app non è "fissa" ma occupa 100lvh, cioè lo schermo intero */
+  html.full,html.full body{position:static;height:100lvh;overflow:hidden}
+  html.full .mapp{position:absolute;top:0;left:0;right:0;bottom:auto;height:calc(100lvh / var(--uiz,1))}
   .main{grid-area:main;padding:12px 8px 4px 12px}.np{grid-area:np;overflow:visible}
   /* barra schede agganciata al bordo: lo sfondo arriva fino in fondo, le icone stanno appena sopra la lineetta Home */
   .rail{grid-area:rail;position:relative;flex-direction:row;justify-content:space-around;align-items:center;gap:0;margin:0 -10px;overflow:visible;
@@ -329,9 +334,15 @@ body.djon .tick{opacity:0}
 
 <script>
 /* altezza reale dello schermo visibile: iOS a volte riporta 100lvh più alto dell'area disegnata e la barra finisce tagliata */
-(function(){const D=document.documentElement;function fit(){const h=Math.round((window.visualViewport&&visualViewport.height)||innerHeight)||innerHeight;
+(function(){const D=document.documentElement;
+ try{const z=+(localStorage.getItem('a51_uiz')||'1.25');D.style.setProperty('--uiz',z)}catch(e){D.style.setProperty('--uiz',1.25)}
+ function fit(){const h=Math.round((window.visualViewport&&visualViewport.height)||innerHeight)||innerHeight;
  const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),port=innerHeight>=innerWidth,full=port?L:S;
  D.style.setProperty('--vh',h+'px');
+ /* modalità piena: automatica se la finestra è più bassa dello schermo (app dalla Home), forzabile da Impostazioni */
+ let fm='auto';try{fm=localStorage.getItem('a51_full')||'auto'}catch(e){}
+ const pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;height:100lvh;width:1px;visibility:hidden';document.documentElement.appendChild(pr);const lv=pr.getBoundingClientRect().height;pr.remove();
+ D.classList.toggle('full',port&&(fm==='on'||(fm==='auto'&&lv-h>20)));
  /* se la zona della lineetta Home è già fuori dalla nostra area, niente margine extra sotto le icone */
  if(full-h>24)D.style.setProperty('--rpb','2px');else D.style.removeProperty('--rpb')}
  fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));window.visualViewport&&visualViewport.addEventListener('resize',fit);addEventListener('pageshow',fit)})();
@@ -1286,6 +1297,9 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
     <div class="eqp">${Object.keys(EQP).map(k=>`<button class="pill${eq.p===k?' pri':''}" data-pn data-act="eqSet" data-v="${k}">${EQP[k][0]}</button>`).join('')}</div>
     ${['Bassi','Medi','Alti'].map((n,i)=>`<label class="eqb"><span>${n}</span><input type="range" min="-12" max="12" step="1" value="${eq.g[i]}" data-eq="${i}" data-pn aria-label="${n}"><output>${(eq.g[i]>0?'+':'')+eq.g[i]} dB</output></label>`).join('')}
     <small class="note">Vale con l'app aperta e nel rave. Con lo schermo spento iOS suona il file direttamente, senza effetti.</small></div></div>
+  <h4>Schermo</h4><div class="sgrp">
+    <div class="srow"><span>Dimensione dell'app<small>Ingrandisce testi e pulsanti in verticale</small></span>${segHTML('uizSet',String(uizNow()),[['1','100%'],['1.15','115%'],['1.25','125%']])}</div>
+    <div class="srow"><span>Altezza piena<small>Se in basso resta una fascia vuota prova On, se qualcosa esce dallo schermo prova Off</small></span>${segHTML('fullSet',fullNow(),[['auto','Auto'],['on','On'],['off','Off']])}</div></div>
   <h4>Grafica e batteria</h4><div class="sgrp">
     <div class="srow"><span>Modalità<small>${perf==='eco'?'30 fotogrammi, meno alieni, niente scie: scalda meno e dura di più':'60 fotogrammi, si adatta da sola se il telefono fatica'}</small></span>${segHTML('perfSet',perf,[['full','Piena'],['eco','Risparmio']])}</div></div>
   <h4>Libreria</h4><div class="sgrp">
@@ -1295,11 +1309,13 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
   <div class="note" style="text-align:center;padding:10px 0 4px">Area 51 Music · Shadowland</div>
   <div class="note" id="diag" style="text-align:center;padding:0 0 8px;font-size:11px;opacity:.75">${diagTxt()}</div></div>`}
 /* misure dello schermo come le vede la pagina: servono a capire la fascia vuota in basso sui diversi iOS */
+const uizNow=()=>{try{return +(localStorage.getItem('a51_uiz')||'1.25')}catch(e){return 1.25}};
+const fullNow=()=>{try{return localStorage.getItem('a51_full')||'auto'}catch(e){return 'auto'}};
 function diagTxt(){const p=document.createElement('div');p.style.cssText='position:fixed;left:0;bottom:0;height:env(safe-area-inset-bottom);top:env(safe-area-inset-top);width:1px;visibility:hidden';document.body.appendChild(p);
   const cs=getComputedStyle(p),sb=cs.height,st=cs.top;p.remove();const vv=window.visualViewport;
   const mode=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'Home':window.top!==window?'Incorporata':'Browser';
   const l=document.createElement('div');l.style.cssText='position:fixed;top:0;height:100lvh;width:1px;visibility:hidden';document.body.appendChild(l);const lv=l.getBoundingClientRect().height;l.style.height='100svh';const sv=l.getBoundingClientRect().height;l.remove();
-  return `Schermo ${screen.width}×${screen.height} · finestra ${innerWidth}×${innerHeight} · vv ${vv?Math.round(vv.height)+'+'+Math.round(vv.offsetTop):'-'} · lvh ${Math.round(lv)} svh ${Math.round(sv)} · safe ${st}/${sb} · ${mode}`}
+  return `Schermo ${screen.width}×${screen.height} · finestra ${innerWidth}×${innerHeight} · vv ${vv?Math.round(vv.height)+'+'+Math.round(vv.offsetTop):'-'} · lvh ${Math.round(lv)} svh ${Math.round(sv)} · safe ${st}/${sb} · ${mode}${document.documentElement.classList.contains('full')?' · piena':''} · zoom ${uizNow()}`}
 function applyPerf(){const eco=perf==='eco';if(typeof trails!=='undefined'&&trails)trails.enabled=!eco;crowdLimit=Math.min(crowdLimit,eco?140:inst.length||200);if(!eco&&crowdLimit<140)crowdLimit=Math.min(inst.length||200,160);resize()}
 /* ---- testo del brano: letto dai tag (USLT / ©lyr) oppure incollato; se ha i tempi [mm:ss] scorre col brano ---- */
 let lyrT=null,lyrSync=null;
@@ -1389,7 +1405,9 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   if(A==='lyrSeek'){const E=AE();if(E&&lyrT===curId){E.currentTime=+b.dataset.t;if(E.paused)togglePlay()}}
   if(A==='lyrEdit')lyrEdit(b.dataset.id);
   if(A==='lyrSave'||A==='lyrDel'){const t=trk(b.dataset.id);if(t){t.lyr=A==='lyrDel'?'':($('#lyrIn').value||'').trim();mdb.put(t).catch(()=>{});toast(A==='lyrDel'?'Testo cancellato':'Testo salvato');openLyrics(t.id)}}
-  if(A==='eqSet'){eqSet(b.dataset.v);renderList()}});
+  if(A==='eqSet'){eqSet(b.dataset.v);renderList()}
+  if(A==='uizSet'){try{localStorage.setItem('a51_uiz',b.dataset.v)}catch(e){}document.documentElement.style.setProperty('--uiz',b.dataset.v);dispatchEvent(new Event('resize'));renderList()}
+  if(A==='fullSet'){try{localStorage.setItem('a51_full',b.dataset.v)}catch(e){}dispatchEvent(new Event('resize'));setTimeout(renderList,60)}});
 $('#dj').addEventListener('input',e=>{if(e.target.id==='qIn'){q2=e.target.value;renderBody()}});
 $('#pFiles').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;initAudio();const ids=await importFiles(fs);if(ids.length&&!playing)playList(lib.map(x=>x.id),lib.findIndex(x=>x.id===ids[0]))});
 $('#dj').addEventListener('click',e=>{if(!PORTRAIT.matches)return;const np=e.target.closest('.np');if(!np)return;
