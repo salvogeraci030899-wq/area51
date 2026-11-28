@@ -622,7 +622,40 @@ function buildActors(){
 function clearGLB(){if(glbGroup){scene.remove(glbGroup);glbGroup=null}actors=[];inst=[];glbMode=false;glbSlots=new Set()}
 async function useCustom(buf,save){try{const g=await parseBuf(buf);models=[prepAlien(g,1.42)];custom=true;buildActors();$('#bRot').hidden=false;$('#bReset').hidden=false;
   toast(models[0].clip?'Il tuo alieno è in pista':'Modello caricato · ballo simulato');if(save){glbData=buf;idb.put('alien',buf).catch(()=>{})}}catch(e){toast('File non valido: serve un .glb')}}
-async function useDefault(){if(!DANCE&&BUF.dance)DANCE=parseDances(BUF.dance);try{const g=await getModel('idle');models=[prepAlien(g,1.42)];custom=false;buildActors()}catch(e){toast('Alieno 3D non caricato: uso i grigi base')}}
+/* ---- conversione delle animazioni da uno scheletro Mixamo all'altro ----
+   balli e posa ferma sono registrati sull'alieno "idle"; la folla usa il primo alieno (Alien Walk).
+   Per ogni osso: rotazione nel mondo della sorgente, riportata alla posa di legame del bersaglio, poi di nuovo in locale. */
+const bnN=o=>o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'');
+function rigInfo(root){root.updateMatrixWorld(true);let sm=null;root.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o});const B={};root.traverse(o=>{if(o.isBone){const n=bnN(o);if(!B[n])B[n]=o}});
+  const BW=new Map();if(sm){const S=sm.skeleton,pre=new THREE.Matrix4().copy(sm.matrixWorld).multiply(new THREE.Matrix4().copy(sm.bindMatrix).invert());S.bones.forEach((b,i)=>BW.set(b,pre.clone().multiply(new THREE.Matrix4().copy(S.boneInverses[i]).invert())))}
+  const bindW=b=>BW.get(b)||b.matrixWorld;return{root,B,bindW}}
+function mkRetarget(S,T){const _q=()=>new THREE.Quaternion(),_v=()=>new THREE.Vector3();
+  const names=Object.keys(S.B).filter(n=>T.B[n]);const set=new Set(names);const dep=o=>{let d=0;while(o.parent){o=o.parent;d++}return d};names.sort((a,b)=>dep(S.B[a])-dep(S.B[b]));
+  const par=(B,o)=>{let p=o.parent;while(p){if(p.isBone&&set.has(bnN(p))&&B[bnN(p)]===p)return bnN(p);p=p.parent}return null};
+  const rot=m=>{const q=_q();m.decompose(_v(),q,_v());return q},pos=m=>_v().setFromMatrixPosition(m);
+  const info=names.map(n=>{const s=S.B[n],t=T.B[n];return{n,s,t,corr:rot(S.bindW(s)).invert().multiply(rot(T.bindW(t))),ps:par(S.B,s),pt:par(T.B,t),
+    baseS:s.parent.getWorldQuaternion(_q()),baseTi:t.parent.getWorldQuaternion(_q()).invert(),rest:s.quaternion.clone()}});
+  const footY=R=>Math.min(...['LeftFoot','RightFoot','LeftToeBase','RightToeBase'].filter(k=>R.B[k]).map(k=>pos(R.bindW(R.B[k])).y));
+  const hs=S.B.Hips,ht=T.B.Hips,hS=pos(S.bindW(hs)),hT=pos(T.bindW(ht)),k=(hT.y-footY(T))/Math.max(1e-6,hS.y-footY(S));
+  const PS=hs.parent.matrixWorld.clone(),PTi=ht.parent.matrixWorld.clone().invert();
+  const restT={};info.forEach(I=>restT[I.n]=I.t.quaternion.clone());
+  return (clip,damp)=>{const byNode={};let hp=null;clip.tracks.forEach(tr=>{const i=tr.name.lastIndexOf('.'),node=tr.name.slice(0,i),prop=tr.name.slice(i+1);
+      const o=S.root.getObjectByName(node)||S.root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(node));if(!o||!o.isBone)return;const n=bnN(o);
+      if(prop==='quaternion')byNode[n]=tr.createInterpolant();else if(prop==='position'&&n==='Hips')hp=tr.createInterpolant()});
+    const F=Math.max(2,Math.round(clip.duration*30)+1),times=new Float32Array(F);for(let f=0;f<F;f++)times[f]=f/30*(clip.duration/((F-1)/30||1));
+    const out={};info.forEach(I=>out[I.n]=new Float32Array(F*4));const pv=hp?new Float32Array(F*3):null;const Ws={},Wt={},ql=_q(),v=_v();
+    for(let f=0;f<F;f++){const t=times[f];
+      for(const I of info){const it=byNode[I.n];if(it){const r=it.evaluate(t);ql.set(r[0],r[1],r[2],r[3])}else ql.copy(I.rest);
+        Ws[I.n]=(I.ps?Ws[I.ps].clone():I.baseS.clone()).multiply(ql);Wt[I.n]=Ws[I.n].clone().multiply(I.corr);
+        const l=(I.pt?Wt[I.pt].clone().invert():I.baseTi.clone()).multiply(Wt[I.n]);if(damp&&damp[I.n])l.slerp(restT[I.n],damp[I.n]);const o=out[I.n];
+        if(f&&o[f*4-4]*l.x+o[f*4-3]*l.y+o[f*4-2]*l.z+o[f*4-1]*l.w<0){l.x=-l.x;l.y=-l.y;l.z=-l.z;l.w=-l.w}o.set([l.x,l.y,l.z,l.w],f*4)}
+      if(pv){const r=hp.evaluate(t);v.set(r[0],r[1],r[2]).applyMatrix4(PS).sub(hS).multiplyScalar(k).add(hT).applyMatrix4(PTi);pv.set([v.x,v.y,v.z],f*3)}}
+    const tr=info.map(I=>new THREE.QuaternionKeyframeTrack(I.t.name+'.quaternion',times,out[I.n]));if(pv)tr.push(new THREE.VectorKeyframeTrack(ht.name+'.position',times,pv));
+    return new THREE.AnimationClip(clip.name,clip.duration,tr)}}
+async function useDefault(){if(!DANCE&&BUF.dance)DANCE=parseDances(BUF.dance);try{const [ga,gi]=await Promise.all([getModel('alien'),getModel('idle')]);
+  const S=rigInfo(gi.scene),T=rigInfo(ga.scene),RT=mkRetarget(S,T);
+  if(DANCE&&!DCLIPS){buildDanceClips(S.B);for(const k in DCLIPS)DCLIPS[k].clip=RT(DCLIPS[k].clip)}
+  const g={scene:ga.scene,animations:gi.animations&&gi.animations[0]?[RT(gi.animations[0],{Head:.85,Neck:.8,Spine2:.5,Spine1:.5,Spine:.4})]:[]};models=[prepAlien(g,1.57)];custom=false;buildActors()}catch(e){toast('Alieno 3D non caricato: uso i grigi base')}}
 const U=new THREE.Vector3(0,1,0);
 function charDir(h,x,y,z){return _d.set(x,y,z).normalize().applyQuaternion(h.quaternion)}
 function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
