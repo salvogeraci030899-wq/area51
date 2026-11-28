@@ -121,6 +121,8 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
 .logo{width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;font-weight:800;font-size:11.5px;letter-spacing:.02em;margin-bottom:4px;background:linear-gradient(135deg,rgb(var(--p1)),rgb(var(--p2)));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgb(var(--p1) / .4)}
 .rb{width:54px;height:44px;flex:none;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9.5px;font-weight:600;color:#c9cfdd;padding:0;background:transparent;box-shadow:none}
 .rb .ic{width:20px;height:20px}
+.grip{flex:none;width:34px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;touch-action:none;cursor:grab;color:var(--dim)}.grip i{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;opacity:.7}
+.tr2{transition:transform .18s ease}.tr2.drag{transition:none;position:relative;z-index:5;background:rgba(255,255,255,.1);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.45)}body.dragging{user-select:none;-webkit-user-select:none}
 .lyr{display:flex;flex-direction:column;gap:14px;padding:18px 4px 40vh}.lyr p{margin:0;font-size:22px;line-height:1.3;font-weight:700;color:var(--txt,#fff);opacity:.9}.lyr.sync p{opacity:.32;transition:opacity .3s,transform .3s;transform-origin:left center;cursor:pointer}.lyr.sync p.on{opacity:1;color:var(--acc);transform:scale(1.04)}
 .lyr0{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:40px 18px;color:var(--dim)}.lyr0 .ic{width:40px;height:40px;color:var(--acc)}.lyr0 b{color:#fff;font-size:17px}.lyrin{width:100%;min-height:50vh;background:rgba(255,255,255,.06);color:#fff;border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:14px;font:inherit;font-size:16px;resize:vertical}
 .lyrd .gtop b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dlg.lyrd{background:rgba(14,10,24,.96);-webkit-backdrop-filter:none;backdrop-filter:none}
@@ -1182,7 +1184,7 @@ let artTick=0;function drawArts(t){if(artTick++%2)return;if(djOpen())paintArt($(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let q2='';
 function rowHTML(id,i,ctx){const t=trk(id);if(!t)return'';const cur=id===curId;
-  return `<div class="tr2${cur?' cur':''}"><button class="tb" data-pn data-act="play" data-ctx="${ctx}" data-i="${i}"><span class="art" style="${artCSS(t)}">${cur&&playing?'<i class="eq"><b></b><b></b><b></b></i>':artTxt(t)}</span><span class="tt"><b>${esc(t.name)}</b><small>${esc(sub(t))}</small></span><span class="du">${t.dur?fmt(t.dur):id==='demo'?'Loop':''}</span></button><button class="gb sm" data-pn data-act="more" data-ctx="${ctx}" data-i="${i}" data-id="${id}" aria-label="Altre azioni">${I('more')}</button></div>`}
+  return `<div class="tr2${cur?' cur':''}"><button class="tb" data-pn data-act="play" data-ctx="${ctx}" data-i="${i}"><span class="art" style="${artCSS(t)}">${cur&&playing?'<i class="eq"><b></b><b></b><b></b></i>':artTxt(t)}</span><span class="tt"><b>${esc(t.name)}</b><small>${esc(sub(t))}</small></span><span class="du">${t.dur?fmt(t.dur):id==='demo'?'Loop':''}</span></button><button class="gb sm" data-pn data-act="more" data-ctx="${ctx}" data-i="${i}" data-id="${id}" aria-label="Altre azioni">${I('more')}</button>${ctx==='q'||ctx==='pl'?`<span class="grip" data-grip="${i}" aria-label="Trascina per spostare"><i></i><i></i><i></i></span>`:''}</div>`}
 let sortBy=(()=>{try{return localStorage.getItem('a51_sort')||'recent'}catch(e){return 'recent'}})();const SORTS={recent:'Aggiunti di recente',title:'Titolo',artist:'Artista',dur:'Durata'};
 function sortedLib(){const L=lib.slice(),c=(a,b)=>String(a||'').localeCompare(String(b||''),'it',{sensitivity:'base'});
   if(sortBy==='title')L.sort((a,b)=>c(a.name,b.name));else if(sortBy==='artist')L.sort((a,b)=>c(a.artist||'~',b.artist||'~')||c(a.album,b.album)||c(a.name,b.name));else if(sortBy==='dur')L.sort((a,b)=>(b.dur||0)-(a.dur||0));else L.sort((a,b)=>b.added-a.added);return L}
@@ -1225,6 +1227,21 @@ function renderBody(){const L=$('#pList');if(!L)return;let h='';const P=pls.find
   else{h=queue.map((id,i)=>rowHTML(id,i,'q')).join('');if(!queue.length)h=`<div class="empty">${I('queue')}Niente in coda. Scegli un brano o una playlist.</div>`}
   L.innerHTML=h;pfi=Math.max(0,Math.min(pfi,pnavs().length-1));pmark()}
 function renderList(){renderHead();renderBody();document.querySelectorAll('[data-eq]').forEach(fillR)}
+/* ---- riordino trascinando la maniglia (coda e playlist) ---- */
+(()=>{const L=$('#pList');let D=null;
+  function moveArr(a,f,t){const[x]=a.splice(f,1);a.splice(t,0,x)}
+  L.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-grip]');if(!g)return;e.preventDefault();const row=g.closest('.tr2'),rows=[...L.querySelectorAll('.tr2')];
+    D={row,rows,i0:rows.indexOf(row),ni:rows.indexOf(row),y0:e.clientY,st0:L.scrollTop,h:row.getBoundingClientRect().height+parseFloat(getComputedStyle(L).rowGap||0)||64,id:e.pointerId,ctx:tab==='q'?'q':'pl',lastY:e.clientY};
+    try{g.setPointerCapture(e.pointerId)}catch(_){}row.classList.add('drag');document.body.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}});
+  function upd(){if(!D)return;const dy=(D.lastY-D.y0)+(L.scrollTop-D.st0);D.row.style.transform=`translateY(${dy}px)`;
+    const ni=Math.max(0,Math.min(D.rows.length-1,D.i0+Math.round(dy/D.h)));D.ni=ni;
+    D.rows.forEach((r,j)=>{if(r===D.row)return;let sh=0;if(j>D.i0&&j<=ni)sh=-D.h;else if(j<D.i0&&j>=ni)sh=D.h;r.style.transform=sh?`translateY(${sh}px)`:''})}
+  L.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;D.lastY=e.clientY;const r=L.getBoundingClientRect();
+    if(e.clientY<r.top+50)L.scrollTop-=10;else if(e.clientY>r.bottom-50)L.scrollTop+=10;upd()});
+  function end(e){if(!D||(e&&e.pointerId!==D.id))return;const{i0,ni,ctx}=D;D.rows.forEach(r=>r.style.transform='');D.row.classList.remove('drag');document.body.classList.remove('dragging');D=null;
+    if(ni===i0)return;if(ctx==='q'){const cur=queue[qi];moveArr(queue,i0,ni);qi=queue.indexOf(cur);saveState()}else{const P=pls.find(p=>p.id===openPl);if(!P)return;moveArr(P.ids,i0,ni);savePls()}
+    renderList()}
+  L.addEventListener('pointerup',end);L.addEventListener('pointercancel',end)})();
 /* ---- fogli: azioni sul brano, playlist, info ---- */
 function sheet(html,id='#pPick'){const k=$(id);k.innerHTML=html;k.hidden=false;pfi=0;pmark()}
 function closeSheets(){$('#pPick').hidden=true;$('#pInfoS').hidden=true;pfi=0;pmark()}
@@ -1237,6 +1254,7 @@ function openMore(id,ctx,i){const t=trk(id);if(!t)return;
     ${id!=='demo'?`<button class="ai" data-pn data-act="favT" data-id="${id}">${I(isFav(id)?'heartf':'heart')}${isFav(id)?'Togli dai preferiti':'Aggiungi ai preferiti'}</button>`:''}
     <button class="ai" data-pn data-act="pickPl" data-id="${id}">${I('playlist')}Aggiungi a una playlist</button>
     ${ctx==='pl'?`<button class="ai" data-pn data-act="rm" data-ctx="pl" data-i="${i}">${I('close')}Togli da questa playlist</button>`:''}
+    ${ctx==='q'&&+i!==qi?`<button class="ai" data-pn data-act="rm" data-ctx="q" data-i="${i}">${I('close')}Togli dalla coda</button>`:''}
     ${ctx==='q'?`<button class="ai" data-pn data-act="rm" data-ctx="q" data-i="${i}">${I('close')}Togli dalla coda</button>`:''}
     ${isThr(t)&&id===curId?`<button class="ai" data-pn data-act="thrHere" data-id="${id}">${I('play')}Fai partire la coreografia da qui</button>`:''}
     ${id!=='demo'?`<button class="ai" data-pn data-act="genre" data-id="${id}">${I('note')}Stile di ballo<small>${t.genre&&t.genre!=='auto'?GENRES[t.genre]:'Automatico'+(t.autoGenre?' ('+GENRES[t.autoGenre]+')':'')}</small></button>`:''}
