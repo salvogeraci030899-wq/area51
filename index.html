@@ -1251,11 +1251,34 @@ function autoGoal(){const here=Math.atan2(pos[0],pos[2]),R0=Math.hypot(pos[0],po
     else{const a=here+(Math.random()-.5)*1.3,r=Math.max(7,Math.min(14.5,(R0>6?R0:10)+(Math.random()-.5)*5));x=Math.sin(a)*r;z=Math.cos(a)*r}
     const i=cellOf(x,z);if(!short&&z<0)continue;if(i<0||!aMask[i]||cH(i)>.55||aCrowd[i]>=2||Math.hypot(x,z)<6.5||Math.hypot(x,z)>14.8)continue;
     const path=findPath(pos[0],pos[2],x,z);if(path&&path.length)return path}return null}
+/* ---- il nostro personaggio: visibile in terza persona quando va da solo ---- */
+let avatar=null,camBlend=0;const tpPos=new THREE.Vector3(),tpLook=new THREE.Vector3(),_fpQ=new THREE.Quaternion(),_camDummy=new THREE.Object3D(),_fpPos=new THREE.Vector3();let tpInit=false;
+function getAvatar(){if(avatar)return avatar;const M=models[0];if(!M||!glbMode)return null;const c=SkeletonUtils.clone(M.src);const holder=new THREE.Group();holder.add(c);holder.visible=false;scene.add(holder);
+  c.traverse(o=>{if(o.isMesh)o.frustumCulled=false});const bones={};c.traverse(o=>{if(o.isBone){const n=o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'');if(!bones[n])bones[n]=o}});
+  const mixer=new THREE.AnimationMixer(c);let idleAct=null;if(M.clip){idleAct=mixer.clipAction(M.clip);idleAct.play()}
+  return avatar={holder,mixer,bones,idleAct,sl:{x:0,y:0,z:0,dj:false},baseY:0,ts:1,style:0,off:7.3,dz:null,procW:1,mode:''}}
+function avatarUpdate(t,dt){const want=!!auto&&glbMode&&!PORTRAIT.matches;camBlend+=((want?1:0)-camBlend)*Math.min(1,dt*(want?1.1:3.5));
+  const A=want||camBlend>.02?getAvatar():avatar;if(!A)return;const h=A.holder;h.visible=camBlend>.02;if(!h.visible)return;
+  /* camminata o ballo */
+  const walking=auto&&auto.st==='walk',mode=walking?'walk':'dance';
+  if(mode!==A.mode){A.mode=mode;if(walking&&DCLIPS&&DCLIPS.Walk)djPlayClip(A,'Walk',.35);else if(A.dz){A.dz.until=0;A.dz.genre=null}}
+  if(walking&&A.dz&&A.dz.act){const sp=Math.hypot(vel.x,vel.z);A.dz.act.setEffectiveTimeScale(Math.max(.4,Math.min(1.4,sp/1.1)));A.procW=0}
+  A.mixer.update(dt);h.position.set(pos[0],feet+autoY,pos[2]);
+  let d=(yaw+Math.PI+glbRot)-h.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));h.rotation.y+=d*Math.min(1,dt*8);h.updateMatrixWorld(true);
+  if(!walking&&DCLIPS){rigDance(A,3,t,dt,eB);danceMove(A,A.bones,h,t*BPM/60*Math.PI+A.off,eB,beat,t)}
+  if(FOOT){h.updateMatrixWorld(true);const c=footMin(A);A.corr=(A.corr??c)+(c-(A.corr??c))*Math.min(1,dt*25);h.position.y=feet+autoY-A.corr;h.updateMatrixWorld(true)}
+  /* inquadratura: dietro le spalle mentre cammina, di tre quarti che gira piano mentre balla */
+  const ry=h.rotation.y-glbRot,fx=Math.sin(ry),fz=Math.cos(ry),R=walking?2.7:2.5;
+  const th=Math.atan2(-fx,-fz)+(walking?0:.95*Math.sin(t*.13));
+  const want3=_camDummy.position.set(h.position.x+Math.sin(th)*R,h.position.y+(walking?2.05:1.85),h.position.z+Math.cos(th)*R);
+  const look=_fpPos.set(h.position.x+fx*(walking?1.4:.5),h.position.y+1.05,h.position.z+fz*(walking?1.4:.5));
+  if(!tpInit){tpPos.copy(want3);tpLook.copy(look);tpInit=true}tpPos.lerp(want3,Math.min(1,dt*2.2));tpLook.lerp(look,Math.min(1,dt*3));
+  if(camBlend<.03)tpInit=false}
 const wrapA=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
 function autoStep(dt,want){const t=clock.elapsedTime;
   if(!auto){autoMaps();const onFloor=cH(Math.max(0,cellOf(pos[0],pos[2])))<.6&&Math.hypot(pos[0],pos[2])>6;
     auto={st:onFloor?'dance':'plan',until:t+3+Math.random()*4,path:null,wi:0,chk:t,lx:pos[0],lz:pos[2],spd:1+Math.random()*.25,look:0,lookT:t+3,lookD:0,drift:Math.random()*.6-.3};
-    if(t-autoTold>60){autoTold=t;toast('Balli da solo · tocca per riprendere il controllo')}}
+    if(t-autoTold>60){autoTold=t;toast('Il tuo alieno va a ballare · tocca per tornare nei suoi occhi')}}
   let face=yaw,pt=.02;
   if(auto.st==='plan'){const path=autoGoal();if(path){auto.path=path;auto.wi=0;auto.st='walk';auto.chk=t;auto.lx=pos[0];auto.lz=pos[2];auto.spd=.95+Math.random()*.3}else{auto.st='dance';auto.until=t+4}}
   if(auto.st==='walk'){const P=auto.path,w=P[auto.wi],dx=w[0]-pos[0],dz=w[1]-pos[2],d=Math.hypot(dx,dz);
@@ -1271,7 +1294,7 @@ function autoStep(dt,want){const t=clock.elapsedTime;
     const dist=Math.hypot(pos[0],pos[2]+2.9);pt=Math.min(.32,Math.atan2(5.2-1.6,Math.max(3,dist)))*.8+Math.sin(t*.27)*.04;
     if(lastBeat!==auto.lb){auto.lb=lastBeat;if(autoY===0&&(forceWave||eB>.8&&Math.random()<.18))autoVy=1.6+Math.random()*.6}}
   /* corpo che segue la musica: rimbalzo sulle ginocchia, peso che passa da un piede all'altro */
-  const ph=t*BPM/60*Math.PI,dancing=auto.st==='dance';autoBob=dancing&&autoY===0?-Math.abs(Math.sin(ph))*.05*(.4+eB):0;
+  const ph=t*BPM/60*Math.PI,dancing=auto.st==='dance'&&camBlend<.5;autoBob=dancing&&autoY===0?-Math.abs(Math.sin(ph))*.05*(.4+eB):0;
   autoSway+=((dancing?Math.sin(ph*.5)*.05*(.4+eB):0)-autoSway)*Math.min(1,dt*8);autoRoll+=((dancing?Math.sin(ph*.5)*.025:0)-autoRoll)*Math.min(1,dt*6);
   yaw+=wrapA(face-yaw)*Math.min(1,dt*(auto.st==='walk'?2.2:1.4));pitch+=(pt-pitch)*Math.min(1,dt*1.6)}
 
@@ -1343,7 +1366,9 @@ function frame(){
   hueShift=(t*.025+beatCount*.013)%1;if(beat>.95)beatCount++;
   const C=PC().map(c=>c.offsetHSL(hueShift,0,0));
   /* camera */
-  {camera.position.set(pos[0]+Math.cos(yaw)*autoSway,pos[1],pos[2]-Math.sin(yaw)*autoSway);camera.rotation.set(pitch,yaw,autoRoll+Math.max(-.12,Math.min(.12,-vel.dot(new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)))*.012)))}
+  {camera.position.set(pos[0]+Math.cos(yaw)*autoSway,pos[1],pos[2]-Math.sin(yaw)*autoSway);camera.rotation.set(pitch,yaw,autoRoll+Math.max(-.12,Math.min(.12,-vel.dot(new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)))*.012)));
+    avatarUpdate(t,dt);if(camBlend>.003&&avatar&&avatar.holder.visible){const k=camBlend*camBlend*(3-2*camBlend);_fpQ.copy(camera.quaternion);_camDummy.position.copy(tpPos);_camDummy.lookAt(tpLook);
+      camera.position.lerp(tpPos,k);camera.quaternion.slerpQuaternions(_fpQ,_camDummy.quaternion,k)}}
   /* luci */
   stageLight.color.copy(C[0]).lerp(C[1],.5+.5*Math.sin(t*.5));stageLight.intensity=.6+eB*1.5+beat*.7;
   flash*=.9;strobe.intensity=(eH>.75&&Math.sin(t*50)>.3?2.6:0)+flash*5+(t<strobeUntil&&Math.sin(t*62)>.2?3.4:0);
