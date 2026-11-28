@@ -135,7 +135,7 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
   background:rgba(28,20,44,.72);-webkit-backdrop-filter:blur(30px) saturate(180%);backdrop-filter:blur(30px) saturate(180%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.12),0 24px 60px rgba(0,0,0,.6)}
 .dh{display:flex;align-items:center;gap:12px;padding:2px 4px 8px}
 .ai{display:flex;align-items:center;gap:12px;min-height:46px;padding:0 14px;border-radius:14px;text-align:left;font-size:15px;font-weight:500;background:rgba(255,255,255,.06);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
-.ai .ic{color:#d6dbe7}.ai.danger{color:#ff8a98}.ai.danger .ic{color:#ff8a98}.ai.cancel{justify-content:center;font-weight:600;margin-top:4px}
+.ai .ic{color:#d6dbe7}.ai.on{box-shadow:inset 0 0 0 1.5px rgb(var(--p1) / .9)}.ai.danger{color:#ff8a98}.ai.danger .ic{color:#ff8a98}.ai.cancel{justify-content:center;font-weight:600;margin-top:4px}
 .ai small{margin-left:auto;color:var(--dim);font-size:12px}
 .info{width:min(640px,100%)}
 .info h3{margin:6px 4px 4px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
@@ -420,7 +420,7 @@ function animCrowd(t,e,b){
 }
 
 /* ================= modelli 3D (alieni veri + fari) ================= */
-const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',mixer:'assets/mixer.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb'};
+const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',mixer:'assets/mixer.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb'};
 let glbMode=false,glbGroup=null,actors=[],glbRot=0,glbData=null,glbSlots=new Set(),models=[],custom=false;
 const loader=new GLTFLoader();
 const idb={open(){return new Promise((r,j)=>{const q=indexedDB.open('a51',1);q.onupgradeneeded=()=>q.result.createObjectStore('m');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})},
@@ -456,8 +456,9 @@ function buildMass(M){
   for(let k=0;k<NRIG;k++){const c=SkeletonUtils.clone(M.src);const holder=new THREE.Group();holder.add(c);glbGroup.add(holder);let sm=null;c.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o});if(!sm)return false;
     c.traverse(o=>{if(o.isMesh)o.visible=false});
     const bones={};c.traverse(o=>{if(o.isBone){const n=o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'');if(!bones[n])bones[n]=o}});
-    let mixer=null;if(M.clip){mixer=new THREE.AnimationMixer(c);const a=mixer.clipAction(M.clip);a.play();a.time=(k*.53)%M.clip.duration}
-    actors.push({holder,mixer,bones,sl:{x:0,y:0,z:0,dj:false},baseY:0,ts:M.ts,style:[0,1,3,2][k%4],off:k*1.7});rigs.push(sm)}
+    let mixer=new THREE.AnimationMixer(c),idleAct=null;if(M.clip){idleAct=mixer.clipAction(M.clip);idleAct.play();idleAct.time=(k*.53)%M.clip.duration}
+    if(k===0)buildDanceClips(bones);
+    actors.push({holder,mixer,bones,sl:{x:0,y:0,z:0,dj:false},baseY:0,ts:M.ts,style:[0,1,3,2][k%4],off:k*1.7,rig:k,idleAct});rigs.push(sm)}
   const sm0=rigs[0],hiGeo=sm0.geometry.clone();hiGeo.applyMatrix4(sm0.bindMatrix);const loGeo=decimate(hiGeo,46);
   let n=0;crowd.slots.forEach((sl,i)=>{if(sl.dj||n>=NCROWD)return;n++;const r=rigs[i%NRIG];const holder=new THREE.Group();holder.position.set(sl.x,sl.y,sl.z);holder.rotation.y=sl.ry+glbRot;holder.scale.setScalar(sl.sc||1);
     const mk=g=>{const m=new THREE.SkinnedMesh(g,r.material);m.bindMode=THREE.DetachedBindMode;m.bind(r.skeleton,new THREE.Matrix4());m.frustumCulled=false;holder.add(m);return m};
@@ -487,7 +488,7 @@ function buildActors(){
 function clearGLB(){if(glbGroup){scene.remove(glbGroup);glbGroup=null}actors=[];inst=[];glbMode=false;glbSlots=new Set()}
 async function useCustom(buf,save){try{const g=await parseBuf(buf);models=[prepAlien(g,1.42)];custom=true;buildActors();$('#bRot').hidden=false;$('#bReset').hidden=false;
   toast(models[0].clip?'Il tuo alieno è in pista':'Modello caricato · ballo simulato');if(save){glbData=buf;idb.put('alien',buf).catch(()=>{})}}catch(e){toast('File non valido: serve un .glb')}}
-async function useDefault(){try{const g=await getModel('idle');models=[prepAlien(g,1.42)];custom=false;buildActors()}catch(e){toast('Alieno 3D non caricato: uso i grigi base')}}
+async function useDefault(){if(!DANCE&&BUF.dance)DANCE=parseDances(BUF.dance);try{const g=await getModel('idle');models=[prepAlien(g,1.42)];custom=false;buildActors()}catch(e){toast('Alieno 3D non caricato: uso i grigi base')}}
 const U=new THREE.Vector3(0,1,0);
 function charDir(h,x,y,z){return _d.set(x,y,z).normalize().applyQuaternion(h.quaternion)}
 function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
@@ -496,9 +497,66 @@ function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
     h.position.y=a.baseY+(a.mixer?0:Math.abs(Math.sin(ph))*.05*(.4+e));h.updateMatrixWorld(true);
     const w=Math.min(1,Math.max(0,(e-.25)*2.2));const sw=Math.sin(ph)*.35;
     if(a.style===9&&!djUser)djPlay(a,B,h,t,dt,e,b);
-    else if(!a.sl.dj||djUser){danceMove(a,B,h,ph,e,b,t)}
+    else if(!a.sl.dj||djUser){if(a.rig!==undefined)rigDance(a,a.rig,t,dt,e);danceMove(a,B,h,ph,e,b,t)}
     if(a.sl.dj&&!djUser){_ax.set(1,0,0).applyQuaternion(h.quaternion);turn(B.Head,_ax,.3+Math.sin(ph)*(.16+a.djBang*.3)*(.4+e)+b*.06);turn(B.Neck,U,Math.sin(t*.6)*.25)}
   })}
+/* ================= balli registrati (Mixamo) e generi musicali ================= */
+const GENRES={techno:'Techno e house',hiphop:'Hip hop',latin:'Latino e reggaeton',pop:'Pop e funk',slow:'Lento'};
+/* 'proc' = mosse calcolate dal codice (pugni, braccia in alto, testa), adatte a techno e brani lenti */
+const POOLS={techno:['proc','proc','proc','Silly_Dancing','Twist_Dance','proc'],hiphop:['Hip_Hop_Dancing','Breakdance_Uprock_Var_2','Moonwalk','Hip_Hop_Dancing','Silly_Dancing'],
+  latin:['Rumba_Dancing','Dancing_Twerk','Rumba_Dancing'],pop:['Thriller_Part_1','Thriller_Part_2','Thriller_Part_3','Twist_Dance','Silly_Dancing','Moonwalk'],slow:['Thriller_Idle','proc','Thriller_Idle']};
+let DANCE=null,DCLIPS=null;
+/* i balli viaggiano dentro un contenitore GLB: intestazione nel JSON, dati nel blocco binario */
+function parseDances(buf){try{const dv=new DataView(buf);const jl=dv.getUint32(12,true);const J=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl)));const H=J.extras.a51dances;const bo=20+jl+8,bl=dv.getUint32(20+jl,true);H.data=new Int16Array(buf.slice(bo,bo+bl));return H}catch(e){return null}}
+/* costruisce le AnimationClip sui nomi delle ossa dell'alieno */
+function buildDanceClips(bones){if(!DANCE||DCLIPS)return;DCLIPS={};const B=DANCE.bones,nb=B.length,stride=nb*4+3,hips=bones.Hips;if(!hips)return;
+  const sc=hips.position.y/DANCE.hipsRestY,r0=hips.position.clone();
+  DANCE.clips.forEach(c=>{const tr=[],times=new Float32Array(c.frames);for(let f=0;f<c.frames;f++)times[f]=f/DANCE.fps;const base=c.off>>1;
+    B.forEach((bn,k)=>{const bone=bones[bn];if(!bone)return;const v=new Float32Array(c.frames*4);for(let f=0;f<c.frames;f++){const o=base+f*stride+k*4;for(let q=0;q<4;q++)v[f*4+q]=DANCE.data[o+q]/32767}
+      tr.push(new THREE.QuaternionKeyframeTrack(bone.name+'.quaternion',times,v))});
+    const pv=new Float32Array(c.frames*3);for(let f=0;f<c.frames;f++){const o=base+f*stride+nb*4;pv[f*3]=r0.x+DANCE.data[o]/DANCE.posScale*sc;pv[f*3+1]=r0.y+DANCE.data[o+1]/DANCE.posScale*sc;pv[f*3+2]=r0.z+DANCE.data[o+2]/DANCE.posScale*sc}
+    tr.push(new THREE.VectorKeyframeTrack(hips.name+'.position',times,pv));
+    DCLIPS[c.name]={clip:new THREE.AnimationClip(c.name,c.dur,tr),bpm:c.bpm,dur:c.dur}})}
+/* ogni scheletro della folla sceglie un ballo del genere che sta suonando, lo cambia ogni tanto e lo sfuma nel successivo */
+function rigDance(a,k,t,dt,e){if(!DCLIPS||!a.mixer)return;const D=a.dz||(a.dz={cur:'proc',act:null,until:t+1+k*.3,genre:null});
+  const g=curGenre,changed=D.genre!==g;
+  if(changed&&!D.pend){D.pend=t+(k%8)*.25+Math.random()*.4}
+  if((D.pend&&t>=D.pend)||t>=D.until){const pool=POOLS[g]||POOLS.techno;let pick=pool[Math.floor(Math.random()*pool.length)];
+    if(pool.length>1&&pick===D.cur)pick=pool[(pool.indexOf(pick)+1)%pool.length];
+    if(e<.3&&g!=='slow'&&Math.random()<.6)pick='proc';
+    D.genre=g;D.pend=0;const C=DCLIPS[pick];
+    if(!C||pick==='proc'){if(D.act){if(a.idleAct){a.idleAct.enabled=true;a.idleAct.setEffectiveTimeScale(1);a.idleAct.play();a.idleAct.crossFadeFrom(D.act,.7,false)}else D.act.fadeOut(.7);D.act=null}D.cur='proc';D.until=t+8+Math.random()*8}
+    else{const na=a.mixer.clipAction(C.clip);na.reset();na.setLoop(THREE.LoopRepeat,Infinity);na.time=Math.random()*C.dur;na.enabled=true;na.setEffectiveWeight(1);na.play();
+      if(D.act)na.crossFadeFrom(D.act,.7,false);else if(a.idleAct)na.crossFadeFrom(a.idleAct,.7,false);else na.fadeIn(.7);D.act=na;D.cur=pick;D.clipBpm=C.bpm;D.until=t+Math.max(6,Math.min(C.dur,9+Math.random()*7))}}
+  if(D.act){let r=curBPM&&D.clipBpm?curBPM/D.clipBpm:1;while(r>1.35)r/=2;while(r<.7)r*=2;r=Math.max(.8,Math.min(1.25,r));D.act.setEffectiveTimeScale(D.act.getEffectiveTimeScale()+(r-D.act.getEffectiveTimeScale())*Math.min(1,dt*2))}
+  a.procW=(a.procW??1)+((D.cur==='proc'?1:0)-(a.procW??1))*Math.min(1,dt*1.6)}
+/* ---- riconoscimento del genere dall'audio: BPM, cassa dritta, energia ---- */
+const OR=50,ON=400;const onK=new Float32Array(ON),onC=new Float32Array(ON);let onI=0,onT=-1,prevKB=0,prevMB=0,kAcc=0,cAcc=0,eAcc=0,eN=0,lastCls=0,votes=[],curGenre='techno',curBPM=128,genreSince=0;
+/* onset a passo fisso (50 al secondo), indipendente dagli fps: cassa da sola e cassa+rullante */
+function onsetFeed(t,B,M){const fk=Math.max(0,B-prevKB),fm=Math.max(0,M-prevMB);prevKB=B;prevMB=M;kAcc=Math.max(kAcc,fk);cAcc=Math.max(cAcc,fk+fm*.8);eAcc+=B;eN++;
+  if(onT<0||t-onT>1)onT=t;while(onT+1/OR<=t){onT+=1/OR;onK[onI%ON]=kAcc;onC[onI%ON]=cAcc;onI++;kAcc=0;cAcc=0}}
+function acorr(arr,lag){const m=Math.min(ON,onI);let mu=0;for(let i=0;i<m;i++)mu+=arr[(onI-m+i)%ON];mu/=Math.max(1,m);let s=0,n=0;for(let i=lag;i<m;i++){s+=(arr[(onI-m+i)%ON]-mu)*(arr[(onI-m+i-lag)%ON]-mu);n++}return n?s/n:0}
+function classify(t){const tr=trk(curId);
+  if(curId==='demo'||mode==='demo'){curGenre='techno';curBPM=128;return}
+  if(tr&&tr.genre&&tr.genre!=='auto'){curGenre=tr.genre;}
+  if(onI<OR*5)return;const eAvg=eAcc/Math.max(1,eN);eAcc=0;eN=0;
+  const c0=acorr(onC,0)+1e-6,r0=acorr(onK,0)+1e-6;let best=0,bl=0;
+  /* BPM: periodicità di cassa+rullante tra 60 e 190, con preferenza per i tempi da ballo; lag frazionari interpolati */
+  for(let L=16;L<=50;L++){const bpm=60*OR/L,w=Math.exp(-Math.pow(Math.log2(bpm/112),2)*1.2),r=acorr(onC,L)/c0*w;if(r>best){best=r;bl=L}}
+  let lag=bl;if(bl>16&&bl<50){const a1=acorr(onC,bl-1),a2=acorr(onC,bl),a3=acorr(onC,bl+1),den=a1-2*a2+a3;if(den<0)lag=bl+.5*(a1-a3)/den}
+  /* se la cassa da sola ha un battito regolare e forte, il tempo è il suo (reggaeton, techno) */
+  let kb=0,kbest=0;for(let L=16;L<=50;L++){const bp=60*OR/L,w=Math.exp(-Math.pow(Math.log2(bp/112),2)*1.2),r=acorr(onK,L)/r0*w;if(r>kbest){kbest=r;kb=L}}
+  if(kbest>.35&&60*OR/kb>=80)lag=kb;
+  const bpm=lag?60*OR/lag:0;
+  /* cassa dritta: la cassa si ripete su ogni battito, non solo ogni due */
+  const kl=Math.round(lag),k1=acorr(onK,kl)/r0,k2=acorr(onK,Math.min(ON-1,kl*2))/r0;const four=k1>.3&&k1>k2*.7;
+  let g;if(eAvg<.2||best<.12)g='slow';else if(four){g=bpm<110?'latin':'techno'}else{g=bpm>=150?'techno':bpm<112?'hiphop':'pop'}
+  curBPM=bpm?Math.round(bpm):curBPM;
+  if(tr&&tr.genre&&tr.genre!=='auto')return;
+  votes.push(g);if(votes.length>4)votes.shift();const cnt={};votes.forEach(v=>cnt[v]=(cnt[v]||0)+1);const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
+  if(cnt[top]>=3&&top!==curGenre){curGenre=top;genreSince=t}
+  if(tr&&!tr.autoGenre&&votes.length>=4&&cnt[top]>=3){tr.autoGenre=top;tr.autoBpm=curBPM;mdb.put(tr).catch(()=>{})}}
+function genreReset(){votes=[];onI=0;const tr=trk(curId);if(curId==='demo'){curGenre='techno';curBPM=128}else if(tr){if(tr.genre&&tr.genre!=='auto')curGenre=tr.genre;else if(tr.autoGenre){curGenre=tr.autoGenre;curBPM=tr.autoBpm||curBPM}}}
 /* il DJ suona davvero: i gesti seguono gli eventi del demo set (filtro, pausa, drop, stab) */
 const DJPOSE={mix:[[.25,-.55,.8],[-.1,-.25,1]],up:[[.35,1,.15],[.15,1,.1]],phones:[[.85,.15,.2],[-.3,.95,.05]],point:[[.2,.5,.85],[.1,.6,.8]]};
 const STABS=[0,3,6,10,13];let djUpHold=0;
@@ -524,9 +582,10 @@ function djPlay(a,B,h,t,dt,e,b){
 /* repertorio di mosse: ogni scheletro cambia mossa ogni ~8 battute, scegliendo in base all'energia della musica */
 const MOVES={low:['nod','sway','swing','nod'],mid:['pump','wave','robot','point','swing','clap'],high:['vup','clap','pump','headbang','wave','vup']};
 function danceMove(a,B,h,ph,e,b,t){
+  const pw=a.procW??1;if(pw<.03)return;
   const tier=e<.38?'low':e<.66?'mid':'high',win=Math.floor((t+a.off*3)/15),list=MOVES[tier];
   const hsh=Math.sin((win+1)*(a.off+1)*7.13)*43758.5;const mv=list[Math.floor((hsh-Math.floor(hsh))*list.length)];
-  const w=.55+.45*Math.min(1,e*1.6),sw=Math.sin(ph*.5),A=(bn,ch,x,y,z)=>aim(B[bn],B[ch],charDir(h,x,y,z).clone(),w);
+  const w=(.55+.45*Math.min(1,e*1.6))*pw,sw=Math.sin(ph*.5),A=(bn,ch,x,y,z)=>aim(B[bn],B[ch],charDir(h,x,y,z).clone(),w);
   _ax.set(1,0,0).applyQuaternion(h.quaternion);const nodX=_ax.clone();
   switch(mv){
     case 'pump':A('RightArm','RightForeArm',-.2,.65+b*.45,.55);A('RightForeArm','RightHand',-.05,1,.2+b*.3);break;
@@ -703,8 +762,9 @@ function renderSw(){const S=$('#pSw');if(!S)return;S.innerHTML=PALS.map((P,i)=>`
 const fmtMB=b=>(b/1048576).toFixed(1).replace('.',',')+' MB';
 const fmtOf=t=>{const ty=(t.blob&&t.blob.type)||t.type||'',nm=(t.blob&&t.blob.name)||'';const e=(nm.split('.').pop()||'').toLowerCase();
   return /mpeg|mp3/.test(ty)||e==='mp3'?'MP3':/flac/.test(ty)||e==='flac'?'FLAC':/wav/.test(ty)||e==='wav'?'WAV':/ogg|opus/.test(ty)||/ogg|opus/.test(e)?'OGG':/mp4|m4a|aac/.test(ty)||/m4a|aac|mp4/.test(e)?'AAC':'Audio'};
+const gLabel=t=>{if(!t)return '';if(t.id==='demo')return 'Techno · 128 BPM';const g=t.genre&&t.genre!=='auto'?t.genre:(t.id===curId?curGenre:t.autoGenre);return g?GENRES[g]+(t.id===curId&&curBPM?' · '+curBPM+' BPM':''):''};
 const sub=t=>t.id==='demo'?'Demo set · suonato dal vivo dal DJ':t.url?'Stream da link':fmtOf(t)+(t.blob&&t.blob.size?' · '+fmtMB(t.blob.size):'');
-function setNow(n){$('#track').textContent=n;$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'Area 51 Music';updNow(true);renderList();
+function setNow(n){genreReset();$('#track').textContent=n;$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'Area 51 Music';updNow(true);renderList();
   try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:n,artist:'Shadowland Area 51',album:curId==='demo'?'Demo set':'La mia musica'})}}catch(e){}}
 try{if('mediaSession' in navigator){const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(!playing)togglePlay()});ms.setActionHandler('pause',()=>{if(playing)togglePlay()});ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);
   ms.setActionHandler('seekto',d=>{if(curId!=='demo'&&el&&isFinite(el.duration))el.currentTime=d.seekTime})}}catch(e){}
@@ -714,7 +774,7 @@ function updNow(force){if(force||shownPlay!==playing){shownPlay=playing;$('#pPla
     document.querySelectorAll('.tr2.cur .art').forEach(a=>{const t=trk(curId);a.innerHTML=playing?'<i class="eq"><b></b><b></b><b></b></i>':esc(ini(t?t.name:''))})}
   let c=0,d=0;if(curId==='demo'){const s=((demoStep()%512)+512)%512;c=s*STEP;d=512*STEP}else if(el&&curId){c=el.currentTime||0;d=isFinite(el.duration)?el.duration:0}
   $('#tC').textContent=fmt(c);$('#tD').textContent=curId==='demo'?'Battuta '+(Math.floor(((demoStep()%512)+512)%512/16)+1)+' di 32':(d?'-'+fmt(d-c):'0:00');
-  $('#npK').textContent=!curId?'Pronto':playing?'In riproduzione':'In pausa';$('#mS').textContent=!curId?'Area 51 Music':playing?(djUser?'Stai suonando':'In riproduzione'):'In pausa';
+  $('#npK').textContent=!curId?'Pronto':playing?'In riproduzione':'In pausa';{const t=trk(curId);if(t){const gl=gLabel(t);$('#npA').textContent=gl&&playing?'Ballano: '+gl:sub(t)}}$('#mS').textContent=!curId?'Area 51 Music':playing?(djUser?'Stai suonando':'In riproduzione'):'In pausa';
   if(!seeking){$('#pSeek').value=d?Math.round(c/d*1000):0;fillR($('#pSeek'))}}
 let seeking=false;
 $('#pSeek').addEventListener('input',e=>{seeking=true;fillR(e.target)});$('#pSeek').addEventListener('change',e=>{seeking=false;const v=+e.target.value/1000;
@@ -769,6 +829,7 @@ function openMore(id,ctx,i){const t=trk(id);if(!t)return;
     <button class="ai" data-pn data-act="pickPl" data-id="${id}">${I('playlist')}Aggiungi a una playlist</button>
     ${ctx==='pl'?`<button class="ai" data-pn data-act="rm" data-ctx="pl" data-i="${i}">${I('close')}Togli da questa playlist</button>`:''}
     ${ctx==='q'?`<button class="ai" data-pn data-act="rm" data-ctx="q" data-i="${i}">${I('close')}Togli dalla coda</button>`:''}
+    ${id!=='demo'?`<button class="ai" data-pn data-act="genre" data-id="${id}">${I('note')}Stile di ballo<small>${t.genre&&t.genre!=='auto'?GENRES[t.genre]:'Automatico'+(t.autoGenre?' ('+GENRES[t.autoGenre]+')':'')}</small></button>`:''}
     <button class="ai" data-pn data-act="info1" data-id="${id}">${I('info')}Informazioni</button>
     ${id!=='demo'?`<button class="ai danger" data-pn data-act="del" data-id="${id}">${I('trash')}Elimina dalla libreria</button>`:''}
     <button class="ai cancel" data-pn data-act="pickX">Annulla</button></div>`)}
@@ -789,15 +850,15 @@ async function openInfo(id){const t=trk(id||curId);let used='';try{const e=await
     <div class="kv"><span>Origine</span><b>${t.id==='demo'?'Generato dal vivo nell\'app':t.url?'Link':'File importato'}</b>
     ${t.id==='demo'?'<span>Struttura</span><b>Techno 128 BPM, 32 battute: intro, crescendo, break, drop</b>':''}
     ${t.url?`<span>Indirizzo</span><b>${esc(t.url)}</b>`:''}${t.blob?`<span>Formato</span><b>${fmtOf(t)}</b><span>Dimensione</span><b>${fmtMB(t.blob.size||0)}</b>`:''}
-    ${t.dur?`<span>Durata</span><b>${fmt(t.dur)}</b>`:''}${t.added?`<span>Aggiunto</span><b>${new Date(t.added).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</b>`:''}
+    ${t.dur?`<span>Durata</span><b>${fmt(t.dur)}</b>`:''}${gLabel(t)?`<span>Ballo</span><b>${gLabel(t)}</b>`:''}${t.added?`<span>Aggiunto</span><b>${new Date(t.added).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</b>`:''}
     ${pls.some(p=>p.ids.includes(t.id))?`<span>Playlist</span><b>${pls.filter(p=>p.ids.includes(t.id)).map(p=>esc(p.name)).join(', ')}</b>`:''}</div></div>`:'';
   const cards=[tr,
     `<div class="box" data-pn tabindex="0"><h3>Colori</h3><p>Cambiano luci, laser, schermi e tasti dell'app.</p><div class="big-sw">${PALS.map((P,k)=>`<button class="ai${k===pal?' on':''}" data-pn data-act="pal" data-i="${k}"><i style="${palCSS(k)}"></i>${P.n[0].toUpperCase()+P.n.slice(1)}</button>`).join('')}</div></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Libreria</h3><div class="kv"><span>Brani</span><b>${lib.length}</b><span>Playlist</span><b>${pls.length}</b><span>Musica</span><b>${fmtMB(libMB)}</b>${used?`<span>Memoria</span><b>${used}</b>`:''}</div></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Aggiungere musica</h3><ul><li>Tocca + in Brani e scegli uno o più file dall'app File: iCloud Drive, Download o le cartelle di altre app.</li><li>Formati: MP3, M4A/AAC, WAV, FLAC, OGG.</li><li>Con il tasto link aggiungi un indirizzo diretto a un file audio o a uno stream.</li><li>Spotify e Apple Music proteggono l'audio e non lo lasciano usare ad altre app.</li></ul></div>`,
-    `<div class="box" data-pn tabindex="0"><h3>Consolle e deck</h3><ul><li>Filtro: a sinistra il suono si chiude, a destra spariscono i bassi.</li><li>Break abbassa tutto, Drop fa esplodere la pista e saltare la folla.</li><li>Laser, Strobo e Fuochi comandano le luci del palco.</li><li>Quando esci, il DJ continua con la tua coda.</li></ul></div>`,
+    `<div class="box" data-pn tabindex="0"><h3>Consolle e deck</h3><ul><li>Filtro: a sinistra il suono si chiude, a destra spariscono i bassi.</li><li>Break abbassa tutto, Drop fa esplodere la pista e saltare la folla.</li><li>Laser, Strobo e Fuochi comandano le luci del palco.</li><li>Gli alieni ballano in base al genere: techno, hip hop, latino, pop o lento. Puoi fissarlo per ogni brano dal menu del brano, alla voce Stile di ballo.</li><li>Quando esci, il DJ continua con la tua coda.</li></ul></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Controller</h3><ul><li>Croce o stick: ti muovi tra i comandi; a destra e sinistra regoli i cursori.</li><li>A conferma, B indietro, X play e pausa, Y drop.</li></ul></div>`,
-    `<div class="box" data-pn tabindex="0"><h3>Crediti</h3><p>Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Andres Torres, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz.</p></div>`].filter(Boolean);
+    `<div class="box" data-pn tabindex="0"><h3>Crediti</h3><p>Animazioni di ballo da Mixamo (Adobe). Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Andres Torres, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz.</p></div>`].filter(Boolean);
   sheet(`<div class="dlg info"><div class="ih"><div class="logo" style="margin:0">A51</div><h2>Area 51 Music</h2><button class="gb sm" data-pn data-act="pickX" aria-label="Chiudi">${I('close')}</button></div>
     <div class="hs" id="infoHs">${cards.join('')}</div><div class="dots" id="infoDots">${cards.map((_,k)=>`<i${k?'':' class="on"'}></i>`).join('')}</div></div>`,'#pInfoS');
   const hs=$('#infoHs');hs.addEventListener('scroll',()=>{const bx=[...hs.children],k=bx.reduce((b,x,ix)=>Math.abs(x.offsetLeft-hs.scrollLeft)<Math.abs(bx[b].offsetLeft-hs.scrollLeft)?ix:b,0);[...$('#infoDots').children].forEach((d,ix)=>d.classList.toggle('on',ix===k))},{passive:true})}
@@ -826,6 +887,8 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='pickTo'){const P=pls.find(p=>p.id===b.dataset.pl);if(P&&!P.ids.includes(id)){P.ids.push(id);savePls();toast('Aggiunto a '+P.name)}else if(P)toast('Già in '+P.name);closeSheets();renderList()}
   else if(A==='pickQ'){queue.splice(qi+1,0,id);closeSheets();toast('Suonerà dopo questo brano');renderList()}
   else if(A==='qClear'){const c=queue[qi];queue=c?[c]:[];qi=c?0:-1;renderList()}
+  else if(A==='genre'){const t=trk(id);sheet(`<div class="dlg">${dlgHead(t)}<div class="note" style="padding:0 6px 6px">Come ballano gli alieni su questo brano. Automatico ascolta il ritmo e lo riconosce da solo.</div>${[['auto','Automatico'+(t.autoGenre?' · ora: '+GENRES[t.autoGenre]:'')],...Object.entries(GENRES)].map(([k,l])=>`<button class="ai${(t.genre||'auto')===k?' on':''}" data-pn data-act="genreSet" data-g="${k}" data-id="${id}">${(t.genre||'auto')===k?I('play'):I('note')}${l}</button>`).join('')}<button class="ai cancel" data-pn data-act="pickX">Annulla</button></div>`)}
+  else if(A==='genreSet'){const t=trk(id);t.genre=b.dataset.g;mdb.put(t).catch(()=>{});if(id===curId)genreReset();closeSheets();toast(t.genre==='auto'?'Stile automatico':'Ballano: '+GENRES[t.genre]);updNow(true)}
   else if(A==='pal'){setPal(i);toast('Colori: '+PALS[i].n);paintArt($('#pArt'),0)}
   else if(A==='pickX')closeSheets()});
 $('#dj').addEventListener('input',e=>{if(e.target.id==='qIn'){q2=e.target.value;renderBody()}});
@@ -888,7 +951,7 @@ function analyse(t){
   if(an&&mode!=='idle'){an.getByteFrequencyData(data);const n=data.length;
     for(let i=0;i<32;i++){const a=Math.floor(Math.pow(i/32,1.6)*n*.7)+1,b=Math.floor(Math.pow((i+1)/32,1.6)*n*.7)+2;let s=0;for(let j=a;j<b;j++)s+=data[j];fft[i]=fft[i]*.6+s/(b-a)/255*.4}
     const avg=(a,b)=>{let s=0;for(let j=a;j<b;j++)s+=data[j];return s/(b-a)/255};const B=avg(1,6),M=avg(8,60),H=avg(70,200);
-    eB+=(B-eB)*.5;eM+=(M-eM)*.3;eH+=(H*1.6-eH)*.3;avgB=avgB*.97+B*.03;if(B>avgB*1.18&&B>.45&&t-lastBeat>.28){beat=1;lastBeat=t}
+    onsetFeed(t,B,M);if(t-lastCls>2){lastCls=t;classify(t)}eB+=(B-eB)*.5;eM+=(M-eM)*.3;eH+=(H*1.6-eH)*.3;avgB=avgB*.97+B*.03;if(B>avgB*1.18&&B>.45&&t-lastBeat>.28){beat=1;lastBeat=t}
   }else{const k=Math.pow(1-((t*128/60)%1),4);eB=.3+.5*k;eM=.35+.15*Math.sin(t);eH=.3+.2*Math.sin(t*1.7);for(let i=0;i<32;i++)fft[i]=Math.max(0,.55+.35*Math.sin(t*2+i*.5)*Math.cos(t*.7+i*.13)-i*.008+(i<6?k*.2:0));if(k>.95&&t-lastBeat>.3){beat=1;lastBeat=t}}
   beat*=.9}
 
@@ -1023,7 +1086,7 @@ function autoStep(dt,want){const t=clock.elapsedTime;
 /* ================= loop ================= */
 setPal((()=>{try{return Math.min(PALS.length-1,+localStorage.getItem('a51_pal')||0)}catch(e){return 0}})());setQ(q);
 /* ================= pacchetto completo: download obbligatorio ================= */
-const SIZES={idle:2424844,ufo:1909532,mixer:3588948,arr:1268836,stage:8088104,rock:785416,beam:349304,wash:218432};
+const SIZES={idle:2424844,ufo:1909532,mixer:3588948,arr:1268836,stage:8088104,rock:785416,beam:349304,wash:218432,dance:747160};
 const BUF={};
 function getModel(k){return BUF[k]?parseBuf(BUF[k]):loader.loadAsync(URLS[k])}
 async function fetchBuf(k,onBytes){const r=await fetch(URLS[k],{cache:'force-cache'});if(!r.ok)throw new Error(k+' '+r.status);
@@ -1036,7 +1099,7 @@ async function preloadAll(){
   $('#lT').textContent=first?'Scarico il pacchetto completo':'Carico il festival';$('#lR').hidden=true;
   const upd=()=>{const p=Math.min(100,got/total*100);$('#lP').style.width=p+'%';$('#lN').textContent=`${MB(got)} / ${MB(total)} MB · ${Math.floor(p)}%`};upd();
   const queue=[...keys];let fail=null;
-  async function worker(){while(queue.length&&!fail){const k=queue.shift();$('#lS').textContent='Scarico: '+({alien:'alieno',rumba:'ballerini',idle:'alieno principale',ufo:'UFO',mixer:'mixer DJ',arr:'casse',stage:'arena',rock:'rocce',beam:'teste mobili',wash:'luci wash'}[k]);
+  async function worker(){while(queue.length&&!fail){const k=queue.shift();$('#lS').textContent='Scarico: '+({alien:'alieno',rumba:'ballerini',idle:'alieno principale',ufo:'UFO',mixer:'mixer DJ',arr:'casse',stage:'arena',rock:'rocce',beam:'teste mobili',wash:'luci wash',dance:'balli'}[k]);
     try{BUF[k]=await fetchBuf(k,n=>{got+=n;upd()})}catch(e){fail=e}}}
   await Promise.all([worker(),worker(),worker()]);
   if(fail){$('#lT').textContent='Download interrotto';$('#lS').textContent='Controlla la connessione e riprova.';$('#lR').hidden=false;
