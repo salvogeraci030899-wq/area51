@@ -5,7 +5,7 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 **Sito:** https://salvogeraci030899-wq.github.io/area51/ (dopo aver attivato GitHub Pages, vedi sotto)
 
 ## Cosa c'è
-- Due location: **arena** a 360° con palco centrale e maxischermo, oppure **deserto** con palco frontale, ledwall e UFO.
+- Arena a 360° con palco centrale e maxischermo: ci cammini dentro a piedi, in mezzo a circa 180 alieni, e puoi salire sul palco.
 - Folla di alieni animati che reagiscono alla musica (pugni al cielo, braccia alzate, teste che annuiscono), DJ alieno con mixer.
 - Teste mobili, wash, coni di luce nel fumo, laser, strobo, fuochi, bloom.
 - Musica: demo set techno 128 BPM generato dal codice, oppure carichi un tuo brano.
@@ -15,10 +15,12 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 ## Comandi
 | Controller | Tastiera | Azione |
 |---|---|---|
-| Stick sinistro | WASD | Muoviti |
+| Un dito | – | Cammini verso il punto toccato (in basso: indietro) |
+| Due dita | – | Corri; ruotandole ti giri |
+| Stick sinistro | WASD | Cammina |
 | Stick destro | Frecce | Guarda |
 | A | Spazio | Fuochi |
-| X | C | Cambia camera (folla, vista DJ, drone) |
+| X | C | Torna al punto di partenza |
 | Y | P | Cambia colori |
 | Start | M | Menu |
 | B | Esc | Nascondi / mostra menu |
