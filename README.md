@@ -50,3 +50,11 @@ Tutti da Sketchfab, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/
 | [Moving Head Beam (low Poly)](https://sketchfab.com/3d-models/moving-head-beam-low-poly-51c5372660b44a508cb8a273203da0d9) | Lord Henry | `assets/beam.glb` |
 | [Low Poly Wash Moving Head](https://sketchfab.com/3d-models/low-poly-wash-moving-head-0c87b5fe159f42be8af7c0f0a5b714dd) | CN Entertainment | `assets/wash.glb` |
 | [Eroded Desert Rock](https://sketchfab.com/3d-models/eroded-desert-rock-b6f6b255971d4b91bb708e406671535a) | bilgehan.korkmaz | `assets/rock.glb` |
+
+## Consolle DJ e music player
+- Il DJ suona davvero il demo set: apre il filtro nell'intro, gira la manopola nel crescendo, alza le braccia sul drop e batte sugli stab.
+- Sali sul palco e mettiti dietro la consolle: compare **Prendi la consolle**. Il DJ si sposta di lato e si apre il player.
+- Player: libreria salvata sul telefono (IndexedDB), import multiplo dall'app File, link diretti a MP3/stream, playlist, coda, casuale, ripeti, controlli dalla schermata di blocco.
+- Effetti dal vivo: filtro (passa-basso a sinistra, passa-alto a destra), volume, DROP, BREAK, LASER, STROBO, FUOCHI. La folla reagisce.
+- Controller in consolle: A conferma, X play/pausa, Y drop, B chiude il pannello, frecce/stick per muoverti tra i comandi.
+- Spotify e Apple Music non permettono di prendere il loro audio: si usano file audio propri.
