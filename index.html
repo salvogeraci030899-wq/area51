@@ -57,7 +57,7 @@ h1{margin:0;font-weight:800;font-size:clamp(30px,min(10.5vh,5.3vw),80px);white-s
   box-shadow:inset 0 1px 0 rgba(255,255,255,.38),inset 0 0 0 1px rgba(255,255,255,.11),inset 0 -8px 16px rgba(255,255,255,.03),0 6px 18px rgba(0,0,0,.32);
   transition:transform .12s ease,background .2s,box-shadow .2s,color .2s}
 .btn:active,.gb:active,.pill:active,.chip:active,.ai:active,.rb:active{transform:scale(.95)}
-.pri,.btn.pri,.gb.pri,.pill.pri{background:linear-gradient(180deg,rgb(var(--p1) / .95),rgb(var(--p2) / .88));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.2),0 8px 26px rgb(var(--p1) / .4)}
+.pri,.btn.pri,.gb.pri,.pill.pri{color:var(--on,#fff);background:linear-gradient(180deg,rgb(var(--p1) / .95),rgb(var(--p2) / .88));box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.2),0 8px 26px rgb(var(--p1) / .4)}
 .gb{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;padding:0;flex:none}
 .gb.sm{width:34px;height:34px}.gb.sm .ic{width:18px;height:18px}
 .gb.big{width:52px;height:52px}.gb.big .ic{width:24px;height:24px}
@@ -66,7 +66,7 @@ h1{margin:0;font-weight:800;font-size:clamp(30px,min(10.5vh,5.3vw),80px);white-s
 .pill .ic{width:18px;height:18px}
 .chip{height:32px;border-radius:12px;font-size:11.5px;font-weight:600;letter-spacing:0;padding:0 2px}
 .pill.on{background:linear-gradient(180deg,rgb(var(--p1) / .5),rgb(var(--p2) / .35))}
-.chip.on{background:linear-gradient(180deg,rgb(var(--p1) / .95),rgb(var(--p2) / .88))}
+.chip.on{color:var(--on,#fff);background:linear-gradient(180deg,rgb(var(--p1) / .95),rgb(var(--p2) / .88))}
 .btn{border-radius:16px;padding:11px 18px;min-height:46px;font-weight:500;white-space:nowrap}
 body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 3px var(--acc2),0 0 22px rgb(var(--p3) / .35)!important}
 .take{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;height:48px;padding:0 22px 0 18px;border-radius:24px;font-weight:600}
@@ -78,7 +78,8 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
 @keyframes fxin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .fxp.out{animation:fxout .2s ease forwards}@keyframes fxout{to{opacity:0;transform:scale(.85)}}
 .fxr{display:flex;gap:6px;align-items:center}.fxr .chip{flex:1;height:40px;font-size:13px}.fxr .sl{flex:1;color:var(--dim)}.fxr .sws{gap:8px}
-.fxn{font-size:11px;color:var(--dim);text-align:right;padding-right:4px;margin-top:-4px}
+.fxn{font-size:11px;color:var(--dim);text-align:right;padding-right:4px;min-width:96px}
+.sws.scr{overflow-x:auto;padding:5px 3px;gap:9px;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.sws.scr::-webkit-scrollbar{display:none}
 .fxp .sw{width:24px;height:24px}
 /* mini player */
 .mini{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 6px;border-radius:24px;width:min(400px,46vw);
@@ -259,8 +260,8 @@ body.djon .tick{opacity:0}
 <button class="pri take" id="bTake" hidden><svg class="ic" aria-hidden="true"><use href="#i-head"/></svg>Prendi la consolle</button>
 <div class="fxp" id="fxp" hidden>
   <div class="fxr"><button class="chip" id="fDrop">Drop</button><button class="chip" id="fBreak">Break</button><button class="chip" id="fLaser">Laser</button><button class="chip" id="fStrobe">Strobo</button><button class="chip" id="fFire">Fuochi</button></div>
-  <div class="fxr"><div class="sws" id="pSw"></div><div class="sl"><svg class="ic" aria-hidden="true"><use href="#i-knob"/></svg><input type="range" class="acc" id="pFilt" min="-100" max="100" value="0" aria-label="Filtro"></div></div>
-  <div class="fxn" id="fVal">Filtro aperto</div>
+  <div class="sws scr" id="pSw"></div>
+  <div class="fxr"><div class="sl"><svg class="ic" aria-hidden="true"><use href="#i-knob"/></svg><input type="range" class="acc" id="pFilt" min="-100" max="100" value="0" aria-label="Filtro"></div><span class="fxn" id="fVal">Filtro aperto</span></div>
 </div>
 <div class="mini" id="mini" hidden>
   <canvas id="mArt" width="132" height="132"></canvas>
@@ -313,7 +314,9 @@ try{
 $('#lS').textContent='Motore pronto.';
 
 /* ================= renderer & scena ================= */
-const PALS=[{n:'festival',c:[0xff2fd0,0x30e0ff,0xffb830]},{n:'acid',c:[0x55ff30,0xe8ff20,0x20b0ff]},{n:'ghiaccio',c:[0x70c8ff,0xffffff,0x4060ff]},{n:'area 51',c:[0x30ff90,0x20ffd0,0xb0ff40]}];
+const PALS=[{n:'festival',c:[0xff2fd0,0x30e0ff,0xffb830]},{n:'acid',c:[0x55ff30,0xe8ff20,0x20b0ff]},{n:'ghiaccio',c:[0x70c8ff,0xffffff,0x4060ff]},{n:'area 51',c:[0x30ff90,0x20ffd0,0xb0ff40]},
+  {n:'tramonto',c:[0xff5a36,0xff2f8e,0xffb347]},{n:'inferno',c:[0xff2a10,0xff8a00,0xffd000]},{n:'oceano',c:[0x0090ff,0x00e5d0,0x3050ff]},{n:'ultravioletto',c:[0x8a2bff,0xff2bd6,0x3b6bff]},
+  {n:'oro',c:[0xffb400,0xfff0c0,0xff7a00]},{n:'tossico',c:[0xa6ff00,0xb026ff,0x00ffb0]},{n:'vaporwave',c:[0xff71ce,0x01cdfe,0xb967ff]},{n:'bianco',c:[0xffffff,0xc8d2ff,0xffe6d0]}];
 let pal=0;const PC=()=>PALS[pal].c.map(c=>new THREE.Color(c));
 const QUAL=[{n:'bassa',px:.55,crowd:70,bloom:false,aa:false},{n:'media',px:.8,crowd:130,bloom:true,aa:false},{n:'alta',px:1,crowd:200,bloom:true,aa:false}];
 let q=2;
@@ -849,7 +852,7 @@ const vel=new THREE.Vector3();const touches=new Map();let twistPrev=null;
 function setCam(i){if(djUser){feet=groundAt(DJP.x,DJP.z);pos=[DJP.x,feet+1.62,DJP.z];yaw=Math.PI;pitch=-.08;vel.set(0,0,0);return}cam=0;pos=[...CAMSETS[venue][0].p];feet=groundAt(pos[0],pos[2]);pos[1]=feet+1.62;yaw=0;pitch=.04;vel.set(0,0,0);if(i!==-1)return;toast('Camera: '+CAMS[i].n)}
 function setPal(i){pal=i;$('#bPal').textContent='Colori: '+PALS[i].n;const c=PC(),R=document.documentElement.style,trip=k=>[k.r,k.g,k.b].map(v=>Math.round(v*255)).join(' ');
   const a=c[0].clone(),b=c[0].clone().offsetHSL(.07,0,-.16),acc=c[0].clone().offsetHSL(0,0,.1),f=(c[1].r+c[1].g+c[1].b>2.7)?c[2]:c[1];
-  R.setProperty('--acc','#'+acc.getHexString());R.setProperty('--acc2','#'+f.getHexString());R.setProperty('--p1',trip(a));R.setProperty('--p2',trip(b));R.setProperty('--p3',trip(f));
+  R.setProperty('--acc','#'+acc.getHexString());R.setProperty('--on',(a.r*.3+a.g*.59+a.b*.11)>.72?'#141018':'#fff');R.setProperty('--acc2','#'+f.getHexString());R.setProperty('--p1',trip(a));R.setProperty('--p2',trip(b));R.setProperty('--p3',trip(f));
   try{localStorage.setItem('a51_pal',i)}catch(e){}document.querySelectorAll('[data-act="pal"]').forEach(x=>x.classList.toggle('on',+x.dataset.i===i))}
 function setQ(i){q=i;$('#bQ').textContent='Qualità: '+QUAL[i].n;try{localStorage.setItem('a51_q',i)}catch(e){}resize();buildCrowd(QUAL[i].crowd);buildActors()}
 
@@ -1022,7 +1025,7 @@ const hue=s=>{let h=7;for(const c of String(s))h=(h*31+c.charCodeAt(0))>>>0;retu
 const ini=n=>n===DEMO.name?'A51':(String(n).match(/[A-Za-zÀ-ÿ0-9]+/g)||['?']).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const artCSS=t=>{const A=artOf(t);if(A)return `background:#1a1424 url("${A.url}") center/cover`;if(t.id==='demo')return 'background:linear-gradient(135deg,rgb(var(--p1)),rgb(var(--p2)))';const h=hue(t.name);return `background:linear-gradient(135deg,hsl(${h} 78% 55%),hsl(${(h+64)%360} 72% 26%))`};
 const palCSS=i=>`background:linear-gradient(135deg,${PALS[i].c.map(c=>'#'+c.toString(16).padStart(6,'0')).join(',')})`;
-function renderSw(){const S=$('#pSw');if(!S)return;S.innerHTML=PALS.map((P,i)=>`<button class="sw${i===pal?' on':''}" data-pn data-act="pal" data-i="${i}" style="${palCSS(i)}" aria-label="Colori ${P.n}"></button>`).join('')}
+function renderSw(){const S=$('#pSw');if(!S)return;setTimeout(()=>{const on=S.querySelector('.on');on&&on.scrollIntoView&&on.scrollIntoView({inline:'center',block:'nearest'})},0);S.innerHTML=PALS.map((P,i)=>`<button class="sw${i===pal?' on':''}" data-pn data-act="pal" data-i="${i}" style="${palCSS(i)}" aria-label="Colori ${P.n}"></button>`).join('')}
 const fmtMB=b=>(b/1048576).toFixed(1).replace('.',',')+' MB';
 const fmtOf=t=>{const ty=(t.blob&&t.blob.type)||t.type||'',nm=(t.blob&&t.blob.name)||'';const e=(nm.split('.').pop()||'').toLowerCase();
   return /mpeg|mp3/.test(ty)||e==='mp3'?'MP3':/flac/.test(ty)||e==='flac'?'FLAC':/wav/.test(ty)||e==='wav'?'WAV':/ogg|opus/.test(ty)||/ogg|opus/.test(e)?'OGG':/mp4|m4a|aac/.test(ty)||/m4a|aac|mp4/.test(e)?'AAC':'Audio'};
