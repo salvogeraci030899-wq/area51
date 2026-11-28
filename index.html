@@ -69,6 +69,15 @@ h1{margin:0;font-weight:800;font-size:clamp(30px,min(10.5vh,5.3vw),80px);white-s
 body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 3px var(--acc2),0 0 22px rgb(var(--p3) / .35)!important}
 .take{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;height:48px;padding:0 22px 0 18px;border-radius:24px;font-weight:600}
 .take:active{transform:translateX(-50%) scale(.96)}
+/* pannello effetti a comparsa (tieni premuto sulla scena) */
+.fxp{position:fixed;z-index:5;width:min(400px,92vw);display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px;border-radius:24px;
+  background:rgba(20,14,34,.5);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 1px rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.5);transform-origin:var(--ox,50%) var(--oy,50%);animation:fxin .22s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes fxin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.fxp.out{animation:fxout .2s ease forwards}@keyframes fxout{to{opacity:0;transform:scale(.85)}}
+.fxr{display:flex;gap:6px;align-items:center}.fxr .chip{flex:1;height:40px;font-size:13px}.fxr .sl{flex:1;color:var(--dim)}.fxr .sws{gap:8px}
+.fxn{font-size:11px;color:var(--dim);text-align:right;padding-right:4px;margin-top:-4px}
+.fxp .sw{width:24px;height:24px}
 /* mini player */
 .mini{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:3;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 6px;border-radius:24px;width:min(400px,46vw);
   background:rgba(20,14,34,.55);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),inset 0 0 0 1px rgba(255,255,255,.12),0 10px 30px rgba(0,0,0,.45)}
@@ -112,7 +121,8 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
 .empty .ic{width:34px;height:34px;color:#7d859a}
 .np{display:flex;flex-direction:column;gap:6px;padding:10px 11px;overflow-y:auto;scrollbar-width:none}.np::-webkit-scrollbar{display:none}
 .nph{display:flex;gap:12px;align-items:center}
-.nph canvas{width:70px;height:70px;border-radius:16px;flex:none;box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.1)}
+.np{justify-content:space-evenly}.nph{flex-direction:column;align-items:stretch;gap:10px}.npt{text-align:center;align-items:center}
+.nph canvas{width:min(150px,30vh);height:min(150px,30vh);align-self:center;border-radius:20px;flex:none;box-shadow:0 10px 26px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.1)}
 .npt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
 .npt small{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--acc);font-weight:700}
 .npt b{font-size:15px;font-weight:700;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -124,11 +134,11 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
 .dl{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);font-weight:700}.dl #fVal{letter-spacing:.02em;text-transform:none;font-weight:500;color:#cfd5e2}
 .fx{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
 /* cursori */
-.mapp input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;--a:0%;--b:0%}
-.mapp input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.2) var(--a),#fff var(--a),#fff var(--b),rgba(255,255,255,.2) var(--b))}
-.mapp input[type=range].acc::-webkit-slider-runnable-track{background:linear-gradient(90deg,rgba(255,255,255,.2) var(--a),var(--acc) var(--a),var(--acc) var(--b),rgba(255,255,255,.2) var(--b))}
-.mapp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;margin-top:-6px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.55),inset 0 -2px 3px rgba(0,0,0,.12)}
-.mapp input[type=range].f{box-shadow:none!important}body.kbnav .mapp input[type=range].f{outline:2px solid var(--acc2);outline-offset:2px;border-radius:6px}
+.mapp input[type=range],.fxp input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;--a:0%;--b:0%}
+.mapp input[type=range]::-webkit-slider-runnable-track,.fxp input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:3px;background:linear-gradient(90deg,rgba(255,255,255,.2) var(--a),#fff var(--a),#fff var(--b),rgba(255,255,255,.2) var(--b))}
+.mapp input[type=range].acc::-webkit-slider-runnable-track,.fxp input[type=range].acc::-webkit-slider-runnable-track{background:linear-gradient(90deg,rgba(255,255,255,.2) var(--a),var(--acc) var(--a),var(--acc) var(--b),rgba(255,255,255,.2) var(--b))}
+.mapp input[type=range]::-webkit-slider-thumb,.fxp input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:17px;height:17px;border-radius:50%;margin-top:-6px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.55),inset 0 -2px 3px rgba(0,0,0,.12)}
+.mapp input[type=range].f,.fxp input[type=range].f{box-shadow:none!important}body.kbnav .mapp input[type=range].f,.fxp input[type=range].f{outline:2px solid var(--acc2);outline-offset:2px;border-radius:6px}
 /* fogli (azioni, info) */
 .sheet{position:absolute;inset:0;z-index:6;display:grid;place-items:center;background:rgba(0,0,0,.42);padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .dlg{width:min(380px,100%);max-height:100%;overflow:auto;display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:26px;
@@ -155,7 +165,7 @@ body.djon .tick{opacity:0}
   .btn{min-height:44px;padding:9px 14px}.card{gap:10px 28px}.keys{font-size:12px}}
 @media (orientation:landscape) and (max-height:380px){.cred{display:none}.keys span:last-child{display:none}.nph canvas{width:76px;height:76px}.gb.big{width:52px;height:52px}}
 @media (min-width:930px){.mapp{grid-template-columns:72px minmax(0,1fr) 296px}}
-@media (min-height:420px){.nph canvas{width:84px;height:84px}.gb.big{width:58px;height:58px}.rb{height:48px}.np{gap:8px}}
+@media (min-height:420px){.nph canvas{width:min(170px,32vh);height:min(170px,32vh)}.gb.big{width:58px;height:58px}.rb{height:48px}.np{gap:8px}}
 .sws{display:flex;gap:7px;align-items:center}
 .sw{width:20px;height:20px;border-radius:50%;border:0;padding:0;cursor:pointer;flex:none;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35),0 2px 6px rgba(0,0,0,.4);transition:transform .15s}
 .sw.on{transform:scale(1.18);box-shadow:0 0 0 2px #fff,0 0 12px rgba(255,255,255,.45)}
@@ -168,7 +178,7 @@ body.djon .tick{opacity:0}
 .big-sw i{width:34px;height:20px;border-radius:10px;flex:none}
 /* ===== verticale: Area 51 Music come app per iPhone (lista, mini player, barra schede) ===== */
 @media (orientation:portrait){
-  .rot,.ui,.take,.mini,.tick,#joy{display:none!important}
+  .rot,.ui,.take,.mini,.tick,#joy,.fxp{display:none!important}
   .mapp{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"main" "np" "rail";gap:8px;
     padding:max(10px,env(safe-area-inset-top)) 10px max(6px,env(safe-area-inset-bottom)) 10px;background:radial-gradient(140% 90% at 50% 0%,rgb(var(--p2) / .35),rgba(6,4,14,.96) 65%)}
   .main{grid-area:main;padding:12px 8px 4px 12px}.np{grid-area:np;overflow:visible}.rail{grid-area:rail;flex-direction:row;justify-content:space-around;align-items:center;padding:4px;gap:0}
@@ -176,7 +186,8 @@ body.djon .tick{opacity:0}
   .rb{flex:1;width:auto;height:50px}
   .ht h2{font-size:28px}
   .np{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h t" "s s";gap:2px 8px;padding:8px 10px 6px;cursor:pointer}
-  .np>.nph{grid-area:h;gap:10px}.np>.tp{grid-area:t;gap:2px;padding:0}.np>div:has(#pSeek){grid-area:s}
+  .np>.nph{grid-area:h;gap:10px;flex-direction:row;align-items:center}.np .npt{text-align:left;align-items:flex-start}
+  .mapp.npx .npt{text-align:left;align-items:flex-start}.np>.tp{grid-area:t;gap:2px;padding:0}.np>div:has(#pSeek){grid-area:s}
   .np .deck,.np .sl,#pShuf,#pRep,.np .tm{display:none}
   .nph canvas{width:46px;height:46px;border-radius:11px}
   .npt small{display:none}.npt b{-webkit-line-clamp:1;font-size:14.5px}.npt span{font-size:11.5px}
@@ -226,7 +237,7 @@ body.djon .tick{opacity:0}
         <span><b>Touch</b> pollice sinistro cammina (fino in fondo corri) · pollice destro guarda · doppio tocco fuochi</span>
         <span><b>Controller</b> stick muovi e guarda · A fuochi · X play e pausa · Y colori · B nascondi · Start menu</span>
         <span><b>Consolle</b> sali sul palco dietro il DJ · A conferma · X play · Y drop · B chiudi</span>
-        <span><b>Fermo 7 s</b> il tuo personaggio va a ballare da solo</span>
+        <span><b>Tieni premuto</b> effetti, colori e filtro · <b>Fermo 7 s</b> balli da solo</span>
       </div>
     </div>
     <div class="cred">Modelli 3D Sketchfab CC BY 4.0: "Alien Walk" e "Grey Alien idle" di ShaxerTakkuY · "Alien Rumba Dancing" di renatosg182 · "Moving Head Beam (low Poly)" di Lord Henry · "Low Poly Wash Moving Head" di CN Entertainment · "Metaverse Concert Stage" di AGUNG.IHACKSTUFF · "UFO" di sebslom · "DJ Mixer desk" di Andres Torres · "Line Array" di Wilmer Jose Saumeth Suarez · "Eroded Desert Rock" di bilgehan.korkmaz</div>
@@ -238,6 +249,11 @@ body.djon .tick{opacity:0}
 <div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="i-play" viewBox="0 0 24 24"><path d="M7.5 5.2v13.6a1.1 1.1 0 0 0 1.66.95l11.2-6.8a1.1 1.1 0 0 0 0-1.9L9.16 4.25A1.1 1.1 0 0 0 7.5 5.2z" fill="currentColor"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.3" fill="currentColor"/></symbol><symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 6.1v11.8a1 1 0 0 1-1.55.83L9.6 13.3a1.6 1.6 0 0 1 0-2.6l7.85-5.43A1 1 0 0 1 19 6.1z" fill="currentColor"/><rect x="5" y="5" width="2.6" height="14" rx="1.2" fill="currentColor"/></symbol><symbol id="i-next" viewBox="0 0 24 24"><path d="M5 6.1v11.8a1 1 0 0 0 1.55.83l7.85-5.43a1.6 1.6 0 0 0 0-2.6L6.55 5.27A1 1 0 0 0 5 6.1z" fill="currentColor"/><rect x="16.4" y="5" width="2.6" height="14" rx="1.2" fill="currentColor"/></symbol><symbol id="i-shuffle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h3.2c2 0 3.1.9 4.2 2.7l2.6 4.6c1.1 1.8 2.2 2.7 4.2 2.7H20"/><path d="M3 17h3.2c1.2 0 2.1-.3 2.9-1M14.1 8c.8-.7 1.8-1 3.1-1H20"/><path d="M17.5 4.5 20 7l-2.5 2.5M17.5 14.5 20 17l-2.5 2.5"/></g></symbol><symbol id="i-repeat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/></g></symbol><symbol id="i-repeat1" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l3 3-3 3"/><path d="M4 11V9.5A3.5 3.5 0 0 1 7.5 6H20"/><path d="M7 21l-3-3 3-3"/><path d="M20 13v1.5a3.5 3.5 0 0 1-3.5 3.5H4"/><path d="M11 10.6l1.3-.9v4.8"/></g></symbol><symbol id="i-note" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5.5l11-2v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></g></symbol><symbol id="i-playlist" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h11M3.5 11h11M3.5 16h6"/><path d="M18 17.5V8l3-.8"/><circle cx="15.8" cy="17.6" r="2.2"/></g></symbol><symbol id="i-queue" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 6h17M3.5 11h17M3.5 16h9"/><path d="M16 14.2v5.6l4.6-2.8z" fill="currentColor"/></g></symbol><symbol id="i-info" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.5M12 7.6v.01"/></g></symbol><symbol id="i-exit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h3.5A2.5 2.5 0 0 1 20 6.5v11a2.5 2.5 0 0 1-2.5 2.5H14"/><path d="M10 16.5 5.5 12 10 7.5M5.5 12H15"/></g></symbol><symbol id="i-down" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5l6 6 6-6"/></g></symbol><symbol id="i-up" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14.5l6-6 6 6"/></g></symbol><symbol id="i-back" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6l-6 6 6 6"/></g></symbol><symbol id="i-plus" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></g></symbol><symbol id="i-link" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 14a4 4 0 0 0 5.66 0l3-3A4 4 0 0 0 13 5.34l-1 1"/><path d="M14 10a4 4 0 0 0-5.66 0l-3 3A4 4 0 0 0 11 18.66l1-1"/></g></symbol><symbol id="i-search" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></g></symbol><symbol id="i-more" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></symbol><symbol id="i-trash" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.8 7l.9 12.2h8.6L17.2 7M10 11v5M14 11v5"/></g></symbol><symbol id="i-close" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></g></symbol><symbol id="i-head" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15.5V12a8 8 0 0 1 16 0v3.5"/><rect x="3.5" y="14" width="4.5" height="6.5" rx="1.6"/><rect x="16" y="14" width="4.5" height="6.5" rx="1.6"/></g></symbol><symbol id="i-vol" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.2L11.5 6v12l-4.3-3.5H4z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.2 6.5a7.8 7.8 0 0 1 0 11"/></g></symbol><symbol id="i-knob" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M12 12l3.8-3.8"/></g></symbol><symbol id="i-rave" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18M6 20V9l6-5 6 5v11"/><path d="M9.5 20v-5h5v5"/></g></symbol><symbol id="i-edit" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3z"/></g></symbol><symbol id="i-file" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3.5H7.5A2 2 0 0 0 5.5 5.5v13a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2V8z"/><path d="M14 3.5V8h4.5M12 11.5v5M9.5 14l2.5 2.5 2.5-2.5"/></g></symbol></defs></svg>
 <button class="pri take" id="bTake" hidden><svg class="ic" aria-hidden="true"><use href="#i-head"/></svg>Prendi la consolle</button>
+<div class="fxp" id="fxp" hidden>
+  <div class="fxr"><button class="chip" id="fDrop">Drop</button><button class="chip" id="fBreak">Break</button><button class="chip" id="fLaser">Laser</button><button class="chip" id="fStrobe">Strobo</button><button class="chip" id="fFire">Fuochi</button></div>
+  <div class="fxr"><div class="sws" id="pSw"></div><div class="sl"><svg class="ic" aria-hidden="true"><use href="#i-knob"/></svg><input type="range" class="acc" id="pFilt" min="-100" max="100" value="0" aria-label="Filtro"></div></div>
+  <div class="fxn" id="fVal">Filtro aperto</div>
+</div>
 <div class="mini" id="mini" hidden>
   <canvas id="mArt" width="132" height="132"></canvas>
   <div class="mtx" id="mOpen2"><b id="mT">Nessun brano</b><span id="mS">Area 51 Music</span></div>
@@ -263,11 +279,7 @@ body.djon .tick{opacity:0}
     <div><input type="range" id="pSeek" min="0" max="1000" value="0" data-pn aria-label="Posizione"><div class="tm"><span id="tC">0:00</span><span id="tD">0:00</span></div></div>
     <div class="tp"><button class="gb sm" data-pn id="pShuf" aria-label="Casuale"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></button><button class="gb" data-pn id="pPrev" aria-label="Precedente"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><button class="gb big pri" data-pn id="pPlay" aria-label="Play o pausa"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button><button class="gb" data-pn id="pNext" aria-label="Successivo"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button class="gb sm" data-pn id="pRep" aria-label="Ripeti"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg></button></div>
     <div class="sl"><svg class="ic" aria-hidden="true"><use href="#i-vol"/></svg><input type="range" id="pVol" min="0" max="100" value="80" data-pn aria-label="Volume"></div>
-    <div class="deck"><div class="dl"><div class="sws" id="pSw"></div><span id="fVal">Filtro aperto</span></div>
-      <div class="sl"><svg class="ic" aria-hidden="true"><use href="#i-knob"/></svg><input type="range" class="acc" id="pFilt" min="-100" max="100" value="0" data-pn aria-label="Filtro"></div>
-      <div class="fx"><button class="chip" data-pn id="fDrop">Drop</button><button class="chip" data-pn id="fBreak">Break</button><button class="chip" data-pn id="fLaser">Laser</button><button class="chip" data-pn id="fStrobe">Strobo</button><button class="chip" data-pn id="fFire">Fuochi</button></div>
-    </div>
-  </aside>
+    </aside>
   <div class="sheet" id="pPick" hidden></div>
   <div class="sheet" id="pInfoS" hidden></div>
   <input type="file" id="pFiles" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple hidden>
@@ -984,10 +996,10 @@ async function openInfo(id){const t=trk(id||curId);let used='';try{const e=await
     ${t.dur?`<span>Durata</span><b>${fmt(t.dur)}</b>`:''}${gLabel(t)?`<span>Ballo</span><b>${gLabel(t)}</b>`:''}${t.added?`<span>Aggiunto</span><b>${new Date(t.added).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'})}</b>`:''}
     ${pls.some(p=>p.ids.includes(t.id))?`<span>Playlist</span><b>${pls.filter(p=>p.ids.includes(t.id)).map(p=>esc(p.name)).join(', ')}</b>`:''}</div></div>`:'';
   const cards=[tr,
-    `<div class="box" data-pn tabindex="0"><h3>Colori</h3><p>Cambiano luci, laser, schermi e tasti dell'app.</p><div class="big-sw">${PALS.map((P,k)=>`<button class="ai${k===pal?' on':''}" data-pn data-act="pal" data-i="${k}"><i style="${palCSS(k)}"></i>${P.n[0].toUpperCase()+P.n.slice(1)}</button>`).join('')}</div></div>`,
+    `<div class="box" data-pn tabindex="0"><h3>Colori</h3><p>Cambiano luci, laser, schermi e tasti dell'app. Puoi sceglierli anche tenendo premuto sulla scena.</p><div class="big-sw">${PALS.map((P,k)=>`<button class="ai${k===pal?' on':''}" data-pn data-act="pal" data-i="${k}"><i style="${palCSS(k)}"></i>${P.n[0].toUpperCase()+P.n.slice(1)}</button>`).join('')}</div></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Libreria</h3><div class="kv"><span>Brani</span><b>${lib.length}</b><span>Playlist</span><b>${pls.length}</b><span>Musica</span><b>${fmtMB(libMB)}</b>${used?`<span>Memoria</span><b>${used}</b>`:''}</div></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Aggiungere musica</h3><ul><li>Tocca + in Brani e scegli uno o più file dall'app File: iCloud Drive, Download o le cartelle di altre app.</li><li>Formati: MP3, M4A/AAC, WAV, FLAC, OGG.</li><li>Con il tasto link aggiungi un indirizzo diretto a un file audio o a uno stream.</li><li>Spotify e Apple Music proteggono l'audio e non lo lasciano usare ad altre app.</li></ul></div>`,
-    `<div class="box" data-pn tabindex="0"><h3>Consolle e deck</h3><ul><li>Filtro: a sinistra il suono si chiude, a destra spariscono i bassi.</li><li>Break abbassa tutto, Drop fa esplodere la pista e saltare la folla.</li><li>Laser, Strobo e Fuochi comandano le luci del palco.</li><li>Gli alieni ballano in base al genere: techno, hip hop, latino, pop o lento. E c'è una sorpresa per un certo brano del 1982. Puoi fissarlo per ogni brano dal menu del brano, alla voce Stile di ballo.</li><li>Quando esci, il DJ continua con la tua coda.</li></ul></div>`,
+    `<div class="box" data-pn tabindex="0"><h3>Consolle e deck</h3><ul><li>Filtro: a sinistra il suono si chiude, a destra spariscono i bassi.</li><li>Break abbassa tutto, Drop fa esplodere la pista e saltare la folla.</li><li>Laser, Strobo e Fuochi comandano le luci del palco.</li><li>Per effetti, colori e filtro tieni premuto sulla scena del rave: compare il pannello, sparisce da solo o tenendo premuto di nuovo.</li><li>Gli alieni ballano in base al genere: techno, hip hop, latino, pop o lento. E c'è una sorpresa per un certo brano del 1982. Puoi fissarlo per ogni brano dal menu del brano, alla voce Stile di ballo.</li><li>Quando esci, il DJ continua con la tua coda.</li></ul></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Controller</h3><ul><li>Croce o stick: ti muovi tra i comandi; a destra e sinistra regoli i cursori.</li><li>A conferma, B indietro, X play e pausa, Y drop.</li></ul></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Crediti</h3><p>Animazioni di ballo da Mixamo (Adobe). Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Andres Torres, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz.</p></div>`].filter(Boolean);
   sheet(`<div class="dlg info"><div class="ih"><div class="logo" style="margin:0">A51</div><h2>Area 51 Music</h2><button class="gb sm" data-pn data-act="pickX" aria-label="Chiudi">${I('close')}</button></div>
@@ -1042,6 +1054,24 @@ let userFilt=0,breakT0=0,laserUntil=0,strobeUntil=0,forceWave=false,djUser=false
 function fxDrop(){const t=clock.elapsedTime;breakT0=0;userFilt=0;$('#pFilt').value=0;fillR($('#pFilt'));filtLabel(0);
   if(mode==='demo'&&timer){demoJump(18)}else burst();forceWave=true;flash=1;laserUntil=Math.max(laserUntil,t+6);toast('DROP')}
 function fxBreak(){const t=clock.elapsedTime;if(mode==='demo'&&timer){demoJump(16);toast('Break: tra 2 battute il drop')}else{breakT0=t;toast('Break: premi DROP per farli saltare')}}
+/* ---- pannello effetti: tieni premuto sulla scena ---- */
+let fxHide=0,lp=null;
+function fxOpen(x,y){const P=$('#fxp');P.classList.remove('out');P.hidden=false;renderSw();const w=P.offsetWidth,h=P.offsetHeight,m=12;
+  let L=x-w/2,T=y-h-28;if(T<m)T=y+28;L=Math.max(m,Math.min(innerWidth-w-m,L));T=Math.max(m,Math.min(innerHeight-h-m,T));
+  P.style.left=L+'px';P.style.top=T+'px';P.style.setProperty('--ox',(x-L)+'px');P.style.setProperty('--oy',(y-T)+'px');fxPoke()}
+function fxClose(){const P=$('#fxp');if(P.hidden)return;P.classList.add('out');setTimeout(()=>{if(P.classList.contains('out')){P.hidden=true;P.classList.remove('out')}},200)}
+function fxPoke(){fxHide=performance.now()+4500}
+function fxTick(){const P=$('#fxp');if(!P.hidden&&!P.classList.contains('out')&&performance.now()>fxHide&&!fxDrag)fxClose()}
+let fxDrag=false;
+$('#fxp').addEventListener('pointerdown',e=>{e.stopPropagation();fxPoke();if(e.target.type==='range')fxDrag=true});
+addEventListener('pointerup',()=>{if(fxDrag){fxDrag=false;fxPoke()}});
+$('#fxp').addEventListener('input',fxPoke);
+$('#fxp').addEventListener('click',e=>{fxPoke();const b=e.target.closest('[data-act="pal"]');if(b){setPal(+b.dataset.i);toast('Colori: '+PALS[+b.dataset.i].n)}});
+function lpStart(e){if(lp)clearTimeout(lp.tm);lp={id:e.pointerId,x:e.clientX,y:e.clientY,tm:setTimeout(()=>{const id=lp&&lp.id;lp=null;
+    if(id===joyId){joyId=null;$('#joy').hidden=true}touches.delete(id);
+    const P=$('#fxp');if(P.hidden||P.classList.contains('out'))fxOpen(e.clientX,e.clientY);else fxClose()},480)}}
+addEventListener('pointermove',e=>{if(lp&&e.pointerId===lp.id&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>12){clearTimeout(lp.tm);lp=null}});
+const lpEnd=e=>{if(lp&&e.pointerId===lp.id){clearTimeout(lp.tm);lp=null}};addEventListener('pointerup',lpEnd);addEventListener('pointercancel',lpEnd);
 $('#fDrop').onclick=fxDrop;$('#fBreak').onclick=fxBreak;$('#fFire').onclick=()=>burst();
 $('#fLaser').onclick=()=>{laserUntil=clock.elapsedTime+8};$('#fStrobe').onclick=()=>{strobeUntil=clock.elapsedTime+4};
 function fxState(t){$('#fLaser').classList.toggle('on',t<laserUntil);$('#fStrobe').classList.toggle('on',t<strobeUntil);$('#fBreak').classList.toggle('on',!!breakT0||(mode==='demo'&&!!timer&&Math.floor(((demoStep()%512)+512)%512/16)>=16&&Math.floor(((demoStep()%512)+512)%512/16)<18))}
@@ -1062,7 +1092,7 @@ function takeOver(){if(djUser)return;djUser=true;const g=groundAt(DJP.x,DJP.z);d
 function leaveDJ(){if(!djUser)return;djUser=false;userFilt=0;breakT0=0;$('#pFilt').value=0;fillR($('#pFilt'));filtLabel(0);closePanel(true);
   const dj=actors.find(a=>a.sl.dj);if(dj&&(dj.show||'booth')==='booth'){dj.holder.position.set(dj.sl.x,dj.sl.y,dj.sl.z);dj.baseY=dj.sl.y;dj.holder.rotation.y=glbRot}
   const back=djAside||[0,-1.9];if(canStand(back[0],back[1])){pos[0]=back[0];pos[2]=back[1];feet=groundAt(back[0],back[1]);pos[1]=feet+1.62}toast(playing&&curId!=='demo'?'Il DJ continua con la tua musica':'Il DJ torna in consolle');lastInput=clock.elapsedTime}
-function openPanel(){document.body.classList.add('djon');$('#dj').hidden=false;$('#mini').hidden=true;renderList();renderSw();updNow(true);pfi=0;pmark()}
+function openPanel(){document.body.classList.add('djon');$('#fxp').hidden=true;$('#dj').hidden=false;$('#mini').hidden=true;renderList();renderSw();updNow(true);pfi=0;pmark()}
 function closePanel(all){document.body.classList.remove('djon');$('#dj').hidden=true;$('#pPick').hidden=true;$('#pInfoS').hidden=true;$('#mini').hidden=!!all||!djUser;if(!$('#mini').hidden)updNow(true)}
 const djOpen=()=>!$('#dj').hidden;
 $('#pHide').onclick=()=>closePanel(false);$('#pLeave').onclick=leaveDJ;$('#bTake').onclick=takeOver;$('#pInfo').onclick=()=>openInfo();
@@ -1128,7 +1158,7 @@ addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT'&&e.target
 addEventListener('keyup',e=>{kd[e.key.toLowerCase()]=0});
 let lastTap=0;
 const JR=60;let joyId=null,joy={x:0,y:0,sx:0,sy:0};
-renderer.domElement.addEventListener('pointerdown',e=>{lastInput=clock.elapsedTime;const left=e.clientX<innerWidth/2&&!djUser;
+renderer.domElement.addEventListener('pointerdown',e=>{lastInput=clock.elapsedTime;lpStart(e);const left=e.clientX<innerWidth/2&&!djUser;
   if(left&&joyId===null){joyId=e.pointerId;joy={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};const j=$('#joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.hidden=false;$('#knob').style.transform=''}
   else{touches.set(e.pointerId,{x:e.clientX,y:e.clientY});const n=performance.now();if(n-lastTap<280)burst();lastTap=n}});
 addEventListener('pointermove',e=>{
@@ -1279,7 +1309,8 @@ function frame(){
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
   analyse(t);pollPad(dt);updFilter(t);thrUpdate();fitDJ(t);
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
-  if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow();if(djOpen())fxState(t)}
+  if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow()}
+  if(!$('#fxp').hidden)fxState(t);fxTick();
   drawArts(t);
   if(mode!=='idle'&&eB>.82&&t-lastAuto>14){lastAuto=t;burst()}
   hueShift=(t*.025+beatCount*.013)%1;if(beat>.95)beatCount++;
