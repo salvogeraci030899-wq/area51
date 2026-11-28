@@ -57,4 +57,6 @@ Tutti da Sketchfab, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/
 - Player: libreria salvata sul telefono (IndexedDB), import multiplo dall'app File, link diretti a MP3/stream, playlist, coda, casuale, ripeti, controlli dalla schermata di blocco.
 - Effetti dal vivo: filtro (passa-basso a sinistra, passa-alto a destra), volume, DROP, BREAK, LASER, STROBO, FUOCHI. La folla reagisce.
 - Controller in consolle: A conferma, X play/pausa, Y drop, B chiude il pannello, frecce/stick per muoverti tra i comandi.
+- Quando lasci la consolle il DJ continua con la tua musica (la coda riparte da capo alla fine).
+- Se non tocchi niente per qualche secondo il tuo personaggio va a ballare da solo: cammina tra la folla, si ferma, balla e salta sui drop.
 - Spotify e Apple Music non permettono di prendere il loro audio: si usano file audio propri.

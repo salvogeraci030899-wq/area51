@@ -83,17 +83,14 @@ h1{margin:0;font-weight:800;font-size:clamp(36px,8vw,88px);line-height:.95;backg
       <button class="btn pri" data-nav id="bDemo">Avvia il demo set</button>
       <button class="btn" data-nav id="bGoDJ">Vai in consolle</button>
       <label class="btn" data-nav>Carica brani<input type="file" id="fileA" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple hidden></label>
-      <label class="btn" data-nav>Carica alieno 3D (.glb)<input type="file" id="fileM" accept=".glb,model/gltf-binary" hidden></label>
     </div>
     <div class="row">
       <button class="btn" data-nav id="bCam">Torna al punto di partenza</button>
       <button class="btn" data-nav id="bPal">Colori: festival</button>
       <button class="btn" data-nav id="bQ" hidden>Qualità: alta</button>
       <button class="btn" data-nav id="bVenue" hidden>Location</button>
-      <button class="btn" data-nav id="bRot" hidden>Gira il modello</button>
-      <button class="btn" data-nav id="bReset" hidden>Torna agli alieni del festival</button>
     </div>
-    <div class="keys"><span><b>Pollice sinistro</b> joystick: cammina, spingi fino in fondo per correre</span><span><b>Pollice destro</b> trascina per guardarti intorno</span><span><b>Doppio tocco a destra</b> fuochi</span><span><b>In consolle</b>: A conferma, X play/pausa, Y drop, B chiude il pannello</span><span>Sali sul palco e mettiti dietro la consolle per prendere il posto del DJ</span><span><b>A / doppio tocco</b> fuochi</span><span><b>X</b> torna al punto di partenza</span><span><b>Y</b> colori</span><span><b>Start</b> menu</span><span><b>B</b> nascondi</span></div>
+    <div class="keys"><span><b>Pollice sinistro</b> joystick: cammina, spingi fino in fondo per correre</span><span><b>Pollice destro</b> trascina per guardarti intorno</span><span><b>Doppio tocco a destra</b> fuochi</span><span><b>In consolle</b>: A conferma, X play/pausa, Y drop, B chiude il pannello</span><span>Sali sul palco e mettiti dietro la consolle per prendere il posto del DJ</span><span><b>A / doppio tocco</b> fuochi</span><span><b>X</b> torna al punto di partenza</span><span><b>Y</b> colori</span><span><b>Start</b> menu</span><span><b>B</b> nascondi</span><span>Se non tocchi niente per qualche secondo, il tuo personaggio va a ballare da solo</span></div>
     <div class="keys"><span>Modelli 3D (Sketchfab, CC BY 4.0): "Alien Walk" e "Grey Alien idle" di ShaxerTakkuY · "Alien Rumba Dancing" di renatosg182 · "Moving Head Beam (low Poly)" di Lord Henry · "Low Poly Wash Moving Head" di CN Entertainment · "Metaverse Concert Stage" di AGUNG.IHACKSTUFF · "UFO" di sebslom · "DJ Mixer desk" di Andres Torres · "Line Array" di Wilmer Jose Saumeth Suarez · "Eroded Desert Rock" di bilgehan.korkmaz</span></div>
     <div class="keys"><span>Tastiera: WASD, frecce per guardare, spazio fuochi, C camera, P colori, M menu · Touch: trascina per guardare, doppio tocco fuochi</span></div>
   </div>
@@ -362,7 +359,7 @@ function buildActors(){
 function clearGLB(){if(glbGroup){scene.remove(glbGroup);glbGroup=null}actors=[];inst=[];glbMode=false;glbSlots=new Set()}
 async function useCustom(buf,save){try{const g=await parseBuf(buf);models=[prepAlien(g,1.42)];custom=true;buildActors();$('#bRot').hidden=false;$('#bReset').hidden=false;
   toast(models[0].clip?'Il tuo alieno è in pista':'Modello caricato · ballo simulato');if(save){glbData=buf;idb.put('alien',buf).catch(()=>{})}}catch(e){toast('File non valido: serve un .glb')}}
-async function useDefault(){try{const g=await getModel('idle');models=[prepAlien(g,1.42)];custom=false;buildActors();$('#bRot').hidden=false}catch(e){toast('Alieno 3D non caricato: uso i grigi base')}}
+async function useDefault(){try{const g=await getModel('idle');models=[prepAlien(g,1.42)];custom=false;buildActors()}catch(e){toast('Alieno 3D non caricato: uso i grigi base')}}
 const U=new THREE.Vector3(0,1,0);
 function charDir(h,x,y,z){return _d.set(x,y,z).normalize().applyQuaternion(h.quaternion)}
 function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
@@ -445,9 +442,6 @@ async function loadFixtures(){try{const [bm,ws]=await Promise.all([getModel('bea
 let fixLens=[];
 function animFixtures(t,C,e,b){fixtures.forEach(f=>{if(f.type==='beam'){f.o.position.set(spots[f.i].sp.position.x,spots[f.i].sp.position.y+.55,spots[f.i].sp.position.z);const s=spots[f.i];const dx=s.tg.position.x-f.o.position.x,dz=s.tg.position.z-f.o.position.z;f.o.rotation.y=Math.atan2(dx,dz)}else if(venue!=='arena')f.o.rotation.y=Math.sin(t*.7+f.i)*.4});
   fixLens.forEach(([m,i])=>{const c=C[i%3];if(m.emissive){m.emissive.copy(c);m.emissiveIntensity=.5+e*.8+b*.7}else m.color.copy(c).multiplyScalar(1.1+e*1.2+b)})}
-$('#fileM').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;toast('Carico il modello…');useCustom(await f.arrayBuffer(),true);e.target.value=''});
-$('#bRot').onclick=()=>{glbRot+=Math.PI;actors.forEach(a=>{if(a.sl.dj)a.holder.rotation.y+=Math.PI});inst.forEach(o=>o.ry+=Math.PI)};
-$('#bReset').onclick=()=>{glbData=null;idb.del('alien').catch(()=>{});$('#bReset').hidden=true;toast('Torno agli alieni del festival');useDefault()};
 /* ================= location: festival all'aperto / arena ================= */
 const arenaParts=[];
 {const jb=new THREE.Group();for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.PlaneGeometry(7,3.9),new THREE.MeshBasicMaterial({map:ledTex,color:0x8c8c8c,toneMapped:false,side:THREE.DoubleSide}));const a=k*Math.PI/2;p.position.set(Math.sin(a)*3.6,0,Math.cos(a)*3.6);p.rotation.y=a;jb.add(p)}
@@ -555,7 +549,7 @@ async function importFiles(fs){const ids=[];let fail=0;try{navigator.storage&&na
 async function addUrl(u){u=u.trim();if(!/^https?:\/\//.test(u)){toast('Incolla un link che inizia con https://');return}
   const tr={id:'u'+Date.now().toString(36),name:cleanName(decodeURIComponent(u.split('/').pop().split('?')[0]||'Stream'))||'Stream',url:u,added:Date.now()};await mdb.put(tr).catch(()=>{});lib.push(tr);renderList();playList(lib.map(x=>x.id),lib.length-1)}
 function ensureEl(){if(el)return;el=new Audio();el.crossOrigin='anonymous';el.preload='auto';ac.createMediaElementSource(el).connect(master);
-  el.addEventListener('ended',()=>{if(rep===0&&!shuf&&qi>=queue.length-1){playing=false;updNow();return}next()});
+  el.addEventListener('ended',()=>{if(rep===0&&!shuf&&qi>=queue.length-1){if(!djUser&&queue.length){playAt(0);return}playing=false;updNow();return}next()});
   el.addEventListener('loadedmetadata',()=>{const t=trk(curId);if(t&&t!==DEMO&&!t.dur&&isFinite(el.duration)){t.dur=el.duration;mdb.put(t).catch(()=>{});renderList()}});
   el.addEventListener('error',()=>{if(!el.src)return;const t=trk(curId);toast(t&&t.url?'Questo link non si può riprodurre qui':'Brano non leggibile');playing=false;updNow()})}
 function playList(ids,i){queue=ids.slice();playAt(i)}
@@ -652,7 +646,7 @@ function takeOver(){if(djUser)return;djUser=true;const g=groundAt(DJP.x,DJP.z);d
   $('#bTake').hidden=true;openPanel();renderList();if(!curId)playList(['demo',...lib.map(x=>x.id)],0);toast('Sei il DJ: la folla segue te')}
 function leaveDJ(){if(!djUser)return;djUser=false;userFilt=0;breakT0=0;$('#pFilt').value=0;closePanel(true);
   const dj=actors.find(a=>a.sl.dj);if(dj){dj.holder.position.set(dj.sl.x,dj.sl.y,dj.sl.z);dj.baseY=dj.sl.y;dj.holder.rotation.y=glbRot}
-  const back=djAside||[0,-1.9];if(canStand(back[0],back[1])){pos[0]=back[0];pos[2]=back[1];feet=groundAt(back[0],back[1]);pos[1]=feet+1.62}toast('Il DJ torna in consolle')}
+  const back=djAside||[0,-1.9];if(canStand(back[0],back[1])){pos[0]=back[0];pos[2]=back[1];feet=groundAt(back[0],back[1]);pos[1]=feet+1.62}toast(playing&&curId!=='demo'?'Il DJ continua con la tua musica':'Il DJ torna in consolle');lastInput=clock.elapsedTime}
 function openPanel(){$('#dj').hidden=false;$('#bPill').hidden=true;pfi=0;pmark()}
 function closePanel(all){$('#dj').hidden=true;$('#pPick').hidden=true;$('#bPill').hidden=!!all||!djUser}
 const djOpen=()=>!$('#dj').hidden;
@@ -716,11 +710,11 @@ function press(k){const menu=!ui.classList.contains('off');
 $('#bDemo').onclick=startDemo;$('#bGoDJ').onclick=()=>{hideUI();lock();setCam(0);takeOver()};$('#bCam').onclick=()=>{setCam(0);toast('Sei tornato al punto di partenza')};$('#bPal').onclick=()=>setPal((pal+1)%PALS.length);$('#bQ').onclick=()=>{setQ((q+1)%3);toast('Qualità: '+QUAL[q].n)};
 const KM={Enter:'a',' ':'a',Escape:'b',c:'x',C:'x',p:'y',P:'y',m:'start',M:'start',ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};const kd={};
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT'&&e.target.type!=='range'){if(e.key==='Escape')e.target.blur();if(e.key==='Enter'){e.target.blur();const go=e.target.id==='linkIn'?'linkGo':e.target.id==='plName'?'plNew':'pickNew';const b=$('#dj').querySelector(`[data-act="${go}"]`);b&&b.click()}return}
-  kd[e.key.toLowerCase()]=1;const k=KM[e.key];if(!k)return;const menu=!ui.classList.contains('off');if(!menu&&!djOpen()&&'udlr'.includes(k))return;e.preventDefault();press(k)});
+  kd[e.key.toLowerCase()]=1;lastInput=clock.elapsedTime;const k=KM[e.key];if(!k)return;const menu=!ui.classList.contains('off');if(!menu&&!djOpen()&&'udlr'.includes(k))return;e.preventDefault();press(k)});
 addEventListener('keyup',e=>{kd[e.key.toLowerCase()]=0});
 let lastTap=0;
 const JR=60;let joyId=null,joy={x:0,y:0,sx:0,sy:0};
-renderer.domElement.addEventListener('pointerdown',e=>{const left=e.clientX<innerWidth/2&&!djUser;
+renderer.domElement.addEventListener('pointerdown',e=>{lastInput=clock.elapsedTime;const left=e.clientX<innerWidth/2&&!djUser;
   if(left&&joyId===null){joyId=e.pointerId;joy={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};const j=$('#joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.hidden=false;$('#knob').style.transform=''}
   else{touches.set(e.pointerId,{x:e.clientX,y:e.clientY});const n=performance.now();if(n-lastTap<280)burst();lastTap=n}});
 addEventListener('pointermove',e=>{
@@ -735,7 +729,7 @@ function pollPad(dt){const gp=(navigator.getGamepads?[...navigator.getGamepads()
   if(gp){const B=i=>gp.buttons[i]&&gp.buttons[i].pressed,a=gp.axes||[],dz=v=>Math.abs(v)>.15?v:0;mx=dz(a[0]||0);mz=dz(a[1]||0);lx2=dz(a[2]||0);ly2=dz(a[3]||0);
     const st={a:B(0),b:B(1),x:B(2),y:B(3),start:B(9),u:B(12),d:B(13),l:B(14),r:B(15)};
     if(menu){if(a[1]<-.6)st.u=1;if(a[1]>.6)st.d=1;if(a[0]<-.6)st.l=1;if(a[0]>.6)st.r=1}else{if(st.u)mz=-1;if(st.d)mz=1;if(st.l)mx=-1;if(st.r)mx=1}
-    for(const k in st){if(st[k]&&!held[k]){held[k]=1;if(menu||!'udlr'.includes(k))press(k)}else if(!st[k])held[k]=0}}
+    for(const k in st){if(st[k])lastInput=clock.elapsedTime;if(st[k]&&!held[k]){held[k]=1;if(menu||!'udlr'.includes(k))press(k)}else if(!st[k])held[k]=0}}
   if(menu)return;
   if(kd.w)mz=-1;if(kd.s)mz=1;if(kd.a)mx=-1;if(kd.d)mx=1;if(kd.arrowleft)lx2=-1;if(kd.arrowright)lx2=1;if(kd.arrowup)ly2=-1;if(kd.arrowdown)ly2=1;
   /* joystick a sinistra: su = avanti, giù = indietro, lati = passo laterale; spinto fino in fondo = corsa */
@@ -746,10 +740,36 @@ function pollPad(dt){const gp=(navigator.getGamepads?[...navigator.getGamepads()
   /* controller e tastiera */
   yaw-=lx2*dt*1.7;pitch=Math.max(-.9,Math.min(.9,pitch-ly2*dt*1.2));
   if(djUser){vel.set(0,0,0);return}
+  const manual=want.lengthSq()>0||mx||mz||lx2||ly2||touches.size>0;if(manual)lastInput=clock.elapsedTime;
+  if(!manual&&autoOK()){autoStep(dt,want)}else{auto=null;autoBob=0}
   if(mx||mz){const c=Math.cos(yaw),s2=Math.sin(yaw);want.x+=(mx*c+mz*s2)*3.4;want.z+=(-mx*s2+mz*c)*3.4}
   vel.lerp(want,1-Math.exp(-dt*(want.lengthSq()?6:8)));vel.y=0;
   collide(vel.x*dt,vel.z*dt);
+  /* salti e rimbalzo a tempo quando balla da solo */
+  autoVy-=9.8*dt;autoY=Math.max(0,autoY+autoVy*dt);if(autoY===0)autoVy=0;pos[1]+=autoY+autoBob;
 }
+/* se non tocchi niente per qualche secondo vai in giro per il rave da solo: cammini tra la folla, ti fermi a ballare, salti sui drop */
+addEventListener('pointerdown',()=>{lastInput=clock.elapsedTime},true);
+let lastInput=0,auto=null,autoY=0,autoVy=0,autoBob=0,autoTold=0;
+function autoOK(){return !djUser&&ui.classList.contains('off')&&!djOpen()&&mode!=='idle'&&clock.elapsedTime-lastInput>7&&crowd}
+function autoTarget(){const S=crowd.slots;for(let k=0;k<40;k++){const sl=S[1+Math.floor(Math.random()*(S.length-1))];if(!sl)continue;
+  const x=sl.x+(Math.random()-.5)*1.8,z=sl.z+(Math.random()-.5)*1.8;if(!blockedAt(x,z)&&groundAt(x,z)<.7&&Math.hypot(x-pos[0],z-pos[2])>2.5)return[x,z]}return null}
+const wrapA=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
+function autoStep(dt,want){const t=clock.elapsedTime;
+  if(!auto){auto={st:'dance',until:t+2+Math.random()*3,tg:null,best:1e9,chk:t,fx:Math.random()*10-5};if(t-autoTold>60){autoTold=t;toast('Vai a ballare da solo · tocca per riprendere il controllo')}}
+  let face;
+  if(auto.st==='walk'){const dx=auto.tg[0]-pos[0],dz=auto.tg[1]-pos[2],d=Math.hypot(dx,dz);
+    if(d<.6){auto.st='dance';auto.until=t+6+Math.random()*12;auto.fx=Math.random()*10-5}
+    else{const sp=auto.run?2.6:1.15;want.set(dx/d*sp,0,dz/d*sp);face=Math.atan2(-dx,-dz);
+      if(t-auto.chk>2){if(auto.best-d<.3){auto.tg=autoTarget()||auto.tg;auto.best=1e9}else auto.best=d;auto.chk=t}}}
+  if(auto.st==='dance'){if(t>auto.until){const tg=autoTarget();if(tg){auto.st='walk';auto.tg=tg;auto.best=1e9;auto.chk=t;auto.run=Math.random()<.15}else auto.until=t+5}
+    const fx=auto.fx+Math.sin(t*.23)*3,fz=-3;face=Math.atan2(-(fx-pos[0]),-(fz-pos[2]))+Math.sin(t*.4)*.35;
+    /* due passi avanti e indietro, a tempo */
+    const ph=t*BPM/60*Math.PI;want.set(Math.sin(ph*.25)*.35,0,Math.cos(ph*.125)*.2);
+    if(lastBeat!==auto.lb){auto.lb=lastBeat;if(autoY===0&&(forceWave||eB>.78&&Math.random()<.28))autoVy=2+Math.random()*.8}}
+  const ph2=t*BPM/60*Math.PI;autoBob=auto.st==='dance'&&autoY===0?Math.abs(Math.sin(ph2))*.05*(.35+eB):0;
+  yaw+=wrapA(face-yaw)*Math.min(1,dt*(auto.st==='walk'?2.5:1.2));
+  const pt=auto.st==='dance'?.12+Math.sin(t*.31)*.08+autoBob*.6:.02;pitch+=(pt-pitch)*Math.min(1,dt*1.5)}
 
 /* ================= loop ================= */
 setPal(0);setQ(q);
@@ -775,7 +795,7 @@ async function preloadAll(){
   got=total;upd();try{localStorage.setItem('a51_pkg','1')}catch(e){}
   $('#lT').textContent='Pacchetto completo';$('#lS').textContent='Monto il palco…';
 }
-(async()=>{ui.classList.add('off');await preloadAll();let saved=null;try{saved=await idb.get('alien')}catch(e){}if(saved){glbData=saved;useCustom(saved,false)}else await useDefault();loadFixtures();await loadProps();loadLib();$('#load').hidden=true;showUI()})();
+(async()=>{ui.classList.add('off');await preloadAll();idb.del('alien').catch(()=>{});await useDefault();loadFixtures();await loadProps();loadLib();$('#load').hidden=true;showUI()})();
 let hueShift=0,beatCount=0;
 const clock=new THREE.Clock();let fpsA=0,fpsN=0;
 /* mappa calpestabile dell'arena (altezza del suolo + ostacoli), ricavata dal modello */
