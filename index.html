@@ -344,11 +344,15 @@ body.djon .tick{opacity:0}
    const h=Math.round((window.visualViewport&&visualViewport.height)||innerHeight)||innerHeight;
    if(o!==lastO||force===true){lastO=o;let fm='auto';try{fm=localStorage.getItem('a51_full')||'auto'}catch(e){}
      const was=D.classList.contains('full');if(was)D.classList.remove('full');
-     const hh=Math.round(innerHeight);fullOn=port&&(fm==='on'||(fm==='auto'&&lvh()-hh>20));D.classList.toggle('full',fullOn);
+     const hh=Math.round(innerHeight);fullOn=port&&(fm==='on'||(fm==='auto'&&lvh()-hh>20));D.classList.toggle('full',fullOn);if(fullOn)nudge(0);
      const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),fs=port?L:S;const r=fs-hh>24?'2px':'';
      if(r!==lastRpb){lastRpb=r;if(r)D.style.setProperty('--rpb',r);else D.style.removeProperty('--rpb')}}
    /* in altezza piena --vh non serve; altrimenti lo aggiorno solo se cambia davvero (tastiera, rotazione) */
    if(!fullOn&&Math.abs(h-lastVh)>2){lastVh=h;D.style.setProperty('--vh',h+'px')}}
+ /* iOS dalla Home a volte disegna solo fino all'altezza "sbagliata" finché la pagina non cambia struttura:
+    spengo e riaccendo l'altezza piena qualche volta finché la finestra non si allarga allo schermo intero */
+ function nudge(n){const L=lvh();if(Math.round(innerHeight)>=L-4||n>5||!fullOn)return;
+   setTimeout(()=>{D.classList.remove('full');requestAnimationFrame(()=>requestAnimationFrame(()=>{D.classList.add('full');try{scrollTo(0,0)}catch(e){}nudge(n+1)}))},n?160:60)}
  window.__fit=fit;fit(true);addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(()=>fit(true),300));addEventListener('pageshow',()=>fit(true))})();
 </script>
 <script>
