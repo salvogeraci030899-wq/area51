@@ -633,7 +633,12 @@ function mkRetarget(S,T){const _q=()=>new THREE.Quaternion(),_v=()=>new THREE.Ve
   const names=Object.keys(S.B).filter(n=>T.B[n]);const set=new Set(names);const dep=o=>{let d=0;while(o.parent){o=o.parent;d++}return d};names.sort((a,b)=>dep(S.B[a])-dep(S.B[b]));
   const par=(B,o)=>{let p=o.parent;while(p){if(p.isBone&&set.has(bnN(p))&&B[bnN(p)]===p)return bnN(p);p=p.parent}return null};
   const rot=m=>{const q=_q();m.decompose(_v(),q,_v());return q},pos=m=>_v().setFromMatrixPosition(m);
-  const info=names.map(n=>{const s=S.B[n],t=T.B[n];return{n,s,t,corr:rot(S.bindW(s)).invert().multiply(rot(T.bindW(t))),ps:par(S.B,s),pt:par(T.B,t),
+  /* oltre alla rotazione, allineo la direzione di ogni osso (verso il figlio) a quella della sorgente: così braccia e gambe
+     finiscono nello stesso punto anche se le due pose di partenza sono diverse (braccia più chiuse, gambe più strette) */
+  const kid=(B,o)=>{for(const c of o.children)if(c.isBone&&set.has(bnN(c))&&B[bnN(c)]===c)return c;return null};
+  const dirOf=(R,o)=>{const c=kid(R.B,o);if(!c)return null;const d=pos(c.matrixWorld).sub(pos(o.matrixWorld));return d.lengthSq()>1e-12?d.normalize():null};
+  const align=(s,t)=>{const ds=dirOf(S,s),dt=dirOf(T,t);return ds&&dt?_q().setFromUnitVectors(dt,ds):_q()};
+  const info=names.map(n=>{const s=S.B[n],t=T.B[n];return{n,s,t,corr:rot(S.bindW(s)).invert().multiply(align(s,t)).multiply(rot(T.bindW(t))),ps:par(S.B,s),pt:par(T.B,t),
     baseS:s.parent.getWorldQuaternion(_q()),baseTi:t.parent.getWorldQuaternion(_q()).invert(),rest:s.quaternion.clone()}});
   const footY=R=>Math.min(...['LeftFoot','RightFoot','LeftToeBase','RightToeBase'].filter(k=>R.B[k]).map(k=>pos(R.bindW(R.B[k])).y));
   const hs=S.B.Hips,ht=T.B.Hips,hS=pos(S.bindW(hs)),hT=pos(T.bindW(ht)),k=(hT.y-footY(T))/Math.max(1e-6,hS.y-footY(S));
