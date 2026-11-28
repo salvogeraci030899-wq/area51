@@ -222,11 +222,11 @@ body.djon .tick{opacity:0}
   .main{grid-area:main;padding:12px 8px 4px 12px}.np{grid-area:np;overflow:visible}
   /* barra schede agganciata al bordo: lo sfondo arriva fino in fondo, le icone stanno appena sopra la lineetta Home */
   .rail{grid-area:rail;position:relative;flex-direction:row;justify-content:space-around;align-items:center;gap:0;margin:0 -10px;overflow:visible;
-    padding:6px 10px var(--rpb,max(4px,calc(env(safe-area-inset-bottom) - 20px)));border-radius:22px 22px 0 0;background:rgba(14,10,24,.94);
+    padding:6px 10px var(--rpb,max(4px,calc(env(safe-area-inset-bottom) - 20px)));border-radius:22px 22px 0 0;background:#0e0a18;border:0;border-bottom:0;-webkit-backdrop-filter:none;backdrop-filter:none;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -8px 24px rgba(0,0,0,.35)}
-  .rail::after{content:'';position:absolute;left:0;right:0;top:100%;height:120px;background:rgba(14,10,24,.94)}
+  .rail::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 2px);height:120px;background:#0e0a18}
   .rail .logo,.rail .sp,#pHide,#pLeave{display:none}
-  .rb{flex:1;width:auto;height:50px}
+  .rb{flex:1;width:auto;height:46px}
   .ht h2{font-size:28px}
   .np{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h t" "s s";gap:2px 8px;padding:8px 10px 6px;cursor:pointer}
   .np>.nph{grid-area:h;gap:10px;flex-direction:row;align-items:center}.np .npt{text-align:left;align-items:flex-start}
@@ -333,7 +333,7 @@ body.djon .tick{opacity:0}
  const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),port=innerHeight>=innerWidth,full=port?L:S;
  D.style.setProperty('--vh',h+'px');
  /* se la zona della lineetta Home è già fuori dalla nostra area, niente margine extra sotto le icone */
- if(full-h>24)D.style.setProperty('--rpb','8px');else D.style.removeProperty('--rpb')}
+ if(full-h>24)D.style.setProperty('--rpb','2px');else D.style.removeProperty('--rpb')}
  fit();addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,250));window.visualViewport&&visualViewport.addEventListener('resize',fit);addEventListener('pageshow',fit)})();
 </script>
 <script>
