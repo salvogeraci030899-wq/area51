@@ -462,7 +462,7 @@ function buildMass(M){
   const sm0=rigs[0],hiGeo=sm0.geometry.clone();hiGeo.applyMatrix4(sm0.bindMatrix);const loGeo=decimate(hiGeo,46);
   let n=0;crowd.slots.forEach((sl,i)=>{if(sl.dj||n>=NCROWD)return;n++;const r=rigs[i%NRIG];const holder=new THREE.Group();holder.position.set(sl.x,sl.y,sl.z);holder.rotation.y=sl.ry+glbRot;holder.scale.setScalar(sl.sc||1);
     const mk=g=>{const m=new THREE.SkinnedMesh(g,r.material);m.bindMode=THREE.DetachedBindMode;m.bind(r.skeleton,new THREE.Matrix4());m.frustumCulled=false;holder.add(m);return m};
-    const hi=mk(hiGeo),lo=mk(loGeo);lo.visible=false;glbGroup.add(holder);glbSlots.add(i);const rr=k=>{const x=Math.sin((i+1)*k*12.9898)*43758.5453;return x-Math.floor(x)};inst.push({holder,hi,lo,baseY:sl.y,ry:sl.ry+glbRot,jumpy:rr(1.3),groove:.5+rr(2.1),ph:rr(3.7)*6.28,y:0,vy:0,jumpAt:0,spinT:-9,dist:Math.hypot(sl.x,sl.z)})});
+    const hi=mk(hiGeo),lo=mk(loGeo);lo.visible=false;glbGroup.add(holder);glbSlots.add(i);const rr=k=>{const x=Math.sin((i+1)*k*12.9898)*43758.5453;return x-Math.floor(x)};inst.push({holder,hi,lo,baseY:sl.y,ry:sl.ry+glbRot,rya:Math.atan2(-sl.x,-sl.z)+glbRot,jumpy:rr(1.3),groove:.5+rr(2.1),ph:rr(3.7)*6.28,y:0,vy:0,jumpAt:0,spinT:-9,dist:Math.hypot(sl.x,sl.z)})});
   return true}
 let lodTick=0;
 function updLOD(){if(!inst.length||(lodTick++%8))return;const cx=camera.position.x,cz=camera.position.z;inst.forEach(o=>{const near=Math.hypot(o.holder.position.x-cx,o.holder.position.z-cz)<7.5;o.hi.visible=near;o.lo.visible=!near})}
@@ -502,9 +502,13 @@ function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
   })}
 /* ================= balli registrati (Mixamo) e generi musicali ================= */
 const GENRES={techno:'Techno e house',hiphop:'Hip hop',latin:'Latino e reggaeton',pop:'Pop e funk',slow:'Lento'};
+const THR_LABEL='Thriller · coreografia completa';
+const isThr=t=>!!t&&t.id!=='demo'&&/thriller/i.test((t.name||'')+' '+((t.blob&&t.blob.name)||''))&&(!t.genre||t.genre==='auto'||t.genre==='thriller');
 /* 'proc' = mosse calcolate dal codice (pugni, braccia in alto, testa), adatte a techno e brani lenti */
 const POOLS={techno:['proc','proc','proc','Silly_Dancing','Twist_Dance','proc'],hiphop:['Hip_Hop_Dancing','Breakdance_Uprock_Var_2','Moonwalk','Hip_Hop_Dancing','Silly_Dancing'],
-  latin:['Rumba_Dancing','Dancing_Twerk','Rumba_Dancing'],pop:['Thriller_Part_1','Thriller_Part_2','Thriller_Part_3','Thriller_Part_4','Twist_Dance','Silly_Dancing','Moonwalk'],slow:['Thriller_Idle','proc','Thriller_Idle']};
+  latin:['Rumba_Dancing','Dancing_Twerk','Rumba_Dancing'],pop:['Twist_Dance','Silly_Dancing','Moonwalk','Hip_Hop_Dancing','proc'],slow:['proc','proc']};
+/* Thriller: le quattro parti della coreografia in sequenza, solo su quella canzone */
+const THR=['Thriller_Part_1','Thriller_Part_2','Thriller_Part_3','Thriller_Part_4'];
 let DANCE=null,DCLIPS=null;
 /* i balli viaggiano dentro un contenitore GLB: intestazione nel JSON, dati nel blocco binario */
 function parseDances(buf){try{const dv=new DataView(buf);const jl=dv.getUint32(12,true);const J=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,20,jl)));const H=J.extras.a51dances;const bo=20+jl+8,bl=dv.getUint32(20+jl,true);H.data=new Int16Array(buf.slice(bo,bo+bl));return H}catch(e){return null}}
@@ -518,7 +522,22 @@ function buildDanceClips(bones){if(!DANCE||DCLIPS)return;DCLIPS={};const B=DANCE
     tr.push(new THREE.VectorKeyframeTrack(hips.name+'.position',times,pv));
     DCLIPS[c.name]={clip:new THREE.AnimationClip(c.name,c.dur,tr),bpm:c.bpm,dur:c.dur}})}
 /* ogni scheletro della folla sceglie un ballo del genere che sta suonando, lo cambia ogni tanto e lo sfuma nel successivo */
-function rigDance(a,k,t,dt,e){if(!DCLIPS||!a.mixer)return;const D=a.dz||(a.dz={cur:'proc',act:null,until:t+1+k*.3,genre:null});
+/* il tempo della coreografia è legato al punto del brano: pausa, salto avanti o indietro restano in sincronia */
+let thrBeats=0,thrPrevBeat=0,thrId=null;
+function thrUpdate(){const tr=trk(curId);if(!isThr(tr)||!el){thrId=null;return}
+  if(thrId!==curId){thrId=curId;thrBeats=0;thrPrevBeat=lastBeat}
+  if(tr.thrT0==null&&playing&&lastBeat!==thrPrevBeat){thrPrevBeat=lastBeat;if(eB>.35)thrBeats++;
+    if(thrBeats>=8){tr.thrT0=Math.max(0,el.currentTime-.04);mdb.put(tr).catch(()=>{});toast('Thriller: tutti in posizione')}}}
+function thrTime(){const tr=trk(curId);return tr&&tr.thrT0!=null&&el?el.currentTime-tr.thrT0:-1}
+function thrRig(a,t,dt){const D=a.dz||(a.dz={cur:'proc',act:null,until:0,genre:null});a.procW=Math.max(0,(a.procW??1)-dt*3);
+  const ct=thrTime();let name,off;
+  if(ct<0){name='Thriller_Idle';off=((el?el.currentTime:t)%DCLIPS[name].dur)}
+  else{const tot=THR.reduce((s2,n)=>s2+DCLIPS[n].dur,0);let x=ct%tot;name=THR[THR.length-1];for(const n of THR){if(x<DCLIPS[n].dur){name=n;break}x-=DCLIPS[n].dur}off=x}
+  const C=DCLIPS[name];if(!C)return;
+  if(D.cur!==name){const na=a.mixer.clipAction(C.clip);na.reset();na.setLoop(THREE.LoopRepeat,Infinity);na.enabled=true;na.setEffectiveWeight(1);na.setEffectiveTimeScale(1);na.play();
+    const from=D.act||a.idleAct;if(from&&from!==na)na.crossFadeFrom(from,.35,false);D.act=na;D.cur=name;D.clipBpm=null}
+  D.genre='thriller';D.pend=0;D.until=t+.5;D.act.time=Math.min(off,C.dur-.001)}
+function rigDance(a,k,t,dt,e){if(!DCLIPS||!a.mixer)return;if(curGenre==='thriller'&&DCLIPS.Thriller_Part_1){thrRig(a,t,dt);return}const D=a.dz||(a.dz={cur:'proc',act:null,until:t+1+k*.3,genre:null});
   const g=curGenre,changed=D.genre!==g;
   if(changed&&!D.pend){D.pend=t+(k%8)*.25+Math.random()*.4}
   if((D.pend&&t>=D.pend)||t>=D.until){const pool=POOLS[g]||POOLS.techno;let pick=pool[Math.floor(Math.random()*pool.length)];
@@ -537,6 +556,7 @@ function onsetFeed(t,B,M){const fk=Math.max(0,B-prevKB),fm=Math.max(0,M-prevMB);
   if(onT<0||t-onT>1)onT=t;while(onT+1/OR<=t){onT+=1/OR;onK[onI%ON]=kAcc;onC[onI%ON]=cAcc;onI++;kAcc=0;cAcc=0}}
 function acorr(arr,lag){const m=Math.min(ON,onI);let mu=0;for(let i=0;i<m;i++)mu+=arr[(onI-m+i)%ON];mu/=Math.max(1,m);let s=0,n=0;for(let i=lag;i<m;i++){s+=(arr[(onI-m+i)%ON]-mu)*(arr[(onI-m+i-lag)%ON]-mu);n++}return n?s/n:0}
 function classify(t){const tr=trk(curId);
+  if(isThr(tr)){curGenre='thriller';curBPM=118;return}
   if(curId==='demo'||mode==='demo'){curGenre='techno';curBPM=128;return}
   if(tr&&tr.genre&&tr.genre!=='auto'){curGenre=tr.genre;}
   if(onI<OR*5)return;const eAvg=eAcc/Math.max(1,eN);eAcc=0;eN=0;
@@ -556,7 +576,7 @@ function classify(t){const tr=trk(curId);
   votes.push(g);if(votes.length>4)votes.shift();const cnt={};votes.forEach(v=>cnt[v]=(cnt[v]||0)+1);const top=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0];
   if(cnt[top]>=3&&top!==curGenre){curGenre=top;genreSince=t}
   if(tr&&!tr.autoGenre&&votes.length>=4&&cnt[top]>=3){tr.autoGenre=top;tr.autoBpm=curBPM;mdb.put(tr).catch(()=>{})}}
-function genreReset(){votes=[];onI=0;const tr=trk(curId);if(curId==='demo'){curGenre='techno';curBPM=128}else if(tr){if(tr.genre&&tr.genre!=='auto')curGenre=tr.genre;else if(tr.autoGenre){curGenre=tr.autoGenre;curBPM=tr.autoBpm||curBPM}}}
+function genreReset(){votes=[];onI=0;const tr=trk(curId);if(isThr(tr)){curGenre='thriller';curBPM=118;return}if(curId==='demo'){curGenre='techno';curBPM=128}else if(tr){if(tr.genre&&tr.genre!=='auto')curGenre=tr.genre;else if(tr.autoGenre){curGenre=tr.autoGenre;curBPM=tr.autoBpm||curBPM}}}
 /* il DJ suona davvero: i gesti seguono gli eventi del demo set (filtro, pausa, drop, stab) */
 const DJPOSE={mix:[[.25,-.55,.8],[-.1,-.25,1]],up:[[.35,1,.15],[.15,1,.1]],phones:[[.85,.15,.2],[-.3,.95,.05]],point:[[.2,.5,.85],[.1,.6,.8]]};
 const STABS=[0,3,6,10,13];let djUpHold=0;
@@ -604,6 +624,7 @@ function danceMove(a,B,h,ph,e,b,t){
 /* ogni alieno della folla: salti sui colpi di cassa, salto collettivo sui drop, ondeggiamento, giravolte */
 let prevBeatT=0,lastDropJump=-99;
 function animInst(t,dt,e,b){if(!inst.length)return;const edge=lastBeat!==prevBeatT;prevBeatT=lastBeat;const ph0=t*128/60*Math.PI;
+  if(curGenre==='thriller'){inst.forEach(o=>{o.vy=0;o.y=Math.max(0,o.y-dt*2);o.jumpAt=0;const h=o.holder;h.position.y=o.baseY+o.y;h.rotation.set(0,h.rotation.y+(o.rya-h.rotation.y)*Math.min(1,dt*3),0)});return}
   if(forceWave||edge&&e>.8&&t-lastDropJump>6){forceWave=false;lastDropJump=t;inst.forEach(o=>{o.jumpAt=t+o.dist*.035+Math.random()*.12})}
   const pj=e>.66?.55:e>.45?.22:e>.3?.05:0;
   inst.forEach(o=>{const h=o.holder;
@@ -762,7 +783,7 @@ function renderSw(){const S=$('#pSw');if(!S)return;S.innerHTML=PALS.map((P,i)=>`
 const fmtMB=b=>(b/1048576).toFixed(1).replace('.',',')+' MB';
 const fmtOf=t=>{const ty=(t.blob&&t.blob.type)||t.type||'',nm=(t.blob&&t.blob.name)||'';const e=(nm.split('.').pop()||'').toLowerCase();
   return /mpeg|mp3/.test(ty)||e==='mp3'?'MP3':/flac/.test(ty)||e==='flac'?'FLAC':/wav/.test(ty)||e==='wav'?'WAV':/ogg|opus/.test(ty)||/ogg|opus/.test(e)?'OGG':/mp4|m4a|aac/.test(ty)||/m4a|aac|mp4/.test(e)?'AAC':'Audio'};
-const gLabel=t=>{if(!t)return '';if(t.id==='demo')return 'Techno · 128 BPM';const g=t.genre&&t.genre!=='auto'?t.genre:(t.id===curId?curGenre:t.autoGenre);return g?GENRES[g]+(t.id===curId&&curBPM?' · '+curBPM+' BPM':''):''};
+const gLabel=t=>{if(!t)return '';if(t.id==='demo')return 'Techno · 128 BPM';if(isThr(t))return THR_LABEL;const g=t.genre&&t.genre!=='auto'?t.genre:(t.id===curId?curGenre:t.autoGenre);return g?GENRES[g]+(t.id===curId&&curBPM?' · '+curBPM+' BPM':''):''};
 const sub=t=>t.id==='demo'?'Demo set · suonato dal vivo dal DJ':t.url?'Stream da link':fmtOf(t)+(t.blob&&t.blob.size?' · '+fmtMB(t.blob.size):'');
 function setNow(n){genreReset();$('#track').textContent=n;$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'Area 51 Music';updNow(true);renderList();
   try{if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:n,artist:'Shadowland Area 51',album:curId==='demo'?'Demo set':'La mia musica'})}}catch(e){}}
@@ -829,6 +850,7 @@ function openMore(id,ctx,i){const t=trk(id);if(!t)return;
     <button class="ai" data-pn data-act="pickPl" data-id="${id}">${I('playlist')}Aggiungi a una playlist</button>
     ${ctx==='pl'?`<button class="ai" data-pn data-act="rm" data-ctx="pl" data-i="${i}">${I('close')}Togli da questa playlist</button>`:''}
     ${ctx==='q'?`<button class="ai" data-pn data-act="rm" data-ctx="q" data-i="${i}">${I('close')}Togli dalla coda</button>`:''}
+    ${isThr(t)&&id===curId?`<button class="ai" data-pn data-act="thrHere" data-id="${id}">${I('play')}Fai partire la coreografia da qui</button>`:''}
     ${id!=='demo'?`<button class="ai" data-pn data-act="genre" data-id="${id}">${I('note')}Stile di ballo<small>${t.genre&&t.genre!=='auto'?GENRES[t.genre]:'Automatico'+(t.autoGenre?' ('+GENRES[t.autoGenre]+')':'')}</small></button>`:''}
     <button class="ai" data-pn data-act="info1" data-id="${id}">${I('info')}Informazioni</button>
     ${id!=='demo'?`<button class="ai danger" data-pn data-act="del" data-id="${id}">${I('trash')}Elimina dalla libreria</button>`:''}
@@ -856,7 +878,7 @@ async function openInfo(id){const t=trk(id||curId);let used='';try{const e=await
     `<div class="box" data-pn tabindex="0"><h3>Colori</h3><p>Cambiano luci, laser, schermi e tasti dell'app.</p><div class="big-sw">${PALS.map((P,k)=>`<button class="ai${k===pal?' on':''}" data-pn data-act="pal" data-i="${k}"><i style="${palCSS(k)}"></i>${P.n[0].toUpperCase()+P.n.slice(1)}</button>`).join('')}</div></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Libreria</h3><div class="kv"><span>Brani</span><b>${lib.length}</b><span>Playlist</span><b>${pls.length}</b><span>Musica</span><b>${fmtMB(libMB)}</b>${used?`<span>Memoria</span><b>${used}</b>`:''}</div></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Aggiungere musica</h3><ul><li>Tocca + in Brani e scegli uno o più file dall'app File: iCloud Drive, Download o le cartelle di altre app.</li><li>Formati: MP3, M4A/AAC, WAV, FLAC, OGG.</li><li>Con il tasto link aggiungi un indirizzo diretto a un file audio o a uno stream.</li><li>Spotify e Apple Music proteggono l'audio e non lo lasciano usare ad altre app.</li></ul></div>`,
-    `<div class="box" data-pn tabindex="0"><h3>Consolle e deck</h3><ul><li>Filtro: a sinistra il suono si chiude, a destra spariscono i bassi.</li><li>Break abbassa tutto, Drop fa esplodere la pista e saltare la folla.</li><li>Laser, Strobo e Fuochi comandano le luci del palco.</li><li>Gli alieni ballano in base al genere: techno, hip hop, latino, pop o lento. Puoi fissarlo per ogni brano dal menu del brano, alla voce Stile di ballo.</li><li>Quando esci, il DJ continua con la tua coda.</li></ul></div>`,
+    `<div class="box" data-pn tabindex="0"><h3>Consolle e deck</h3><ul><li>Filtro: a sinistra il suono si chiude, a destra spariscono i bassi.</li><li>Break abbassa tutto, Drop fa esplodere la pista e saltare la folla.</li><li>Laser, Strobo e Fuochi comandano le luci del palco.</li><li>Gli alieni ballano in base al genere: techno, hip hop, latino, pop o lento. E c'è una sorpresa per un certo brano del 1982. Puoi fissarlo per ogni brano dal menu del brano, alla voce Stile di ballo.</li><li>Quando esci, il DJ continua con la tua coda.</li></ul></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Controller</h3><ul><li>Croce o stick: ti muovi tra i comandi; a destra e sinistra regoli i cursori.</li><li>A conferma, B indietro, X play e pausa, Y drop.</li></ul></div>`,
     `<div class="box" data-pn tabindex="0"><h3>Crediti</h3><p>Animazioni di ballo da Mixamo (Adobe). Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Andres Torres, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz.</p></div>`].filter(Boolean);
   sheet(`<div class="dlg info"><div class="ih"><div class="logo" style="margin:0">A51</div><h2>Area 51 Music</h2><button class="gb sm" data-pn data-act="pickX" aria-label="Chiudi">${I('close')}</button></div>
@@ -887,7 +909,8 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='pickTo'){const P=pls.find(p=>p.id===b.dataset.pl);if(P&&!P.ids.includes(id)){P.ids.push(id);savePls();toast('Aggiunto a '+P.name)}else if(P)toast('Già in '+P.name);closeSheets();renderList()}
   else if(A==='pickQ'){queue.splice(qi+1,0,id);closeSheets();toast('Suonerà dopo questo brano');renderList()}
   else if(A==='qClear'){const c=queue[qi];queue=c?[c]:[];qi=c?0:-1;renderList()}
-  else if(A==='genre'){const t=trk(id);sheet(`<div class="dlg">${dlgHead(t)}<div class="note" style="padding:0 6px 6px">Come ballano gli alieni su questo brano. Automatico ascolta il ritmo e lo riconosce da solo.</div>${[['auto','Automatico'+(t.autoGenre?' · ora: '+GENRES[t.autoGenre]:'')],...Object.entries(GENRES)].map(([k,l])=>`<button class="ai${(t.genre||'auto')===k?' on':''}" data-pn data-act="genreSet" data-g="${k}" data-id="${id}">${(t.genre||'auto')===k?I('play'):I('note')}${l}</button>`).join('')}<button class="ai cancel" data-pn data-act="pickX">Annulla</button></div>`)}
+  else if(A==='genre'){const t=trk(id);sheet(`<div class="dlg">${dlgHead(t)}<div class="note" style="padding:0 6px 6px">Come ballano gli alieni su questo brano. Automatico ascolta il ritmo e lo riconosce da solo.</div>${[['auto','Automatico'+(/thriller/i.test(t.name)?' · Thriller':t.autoGenre?' · ora: '+GENRES[t.autoGenre]:'')],...Object.entries(GENRES)].map(([k,l])=>`<button class="ai${(t.genre||'auto')===k?' on':''}" data-pn data-act="genreSet" data-g="${k}" data-id="${id}">${(t.genre||'auto')===k?I('play'):I('note')}${l}</button>`).join('')}<button class="ai cancel" data-pn data-act="pickX">Annulla</button></div>`)}
+  else if(A==='thrHere'){const t=trk(id);if(el){t.thrT0=el.currentTime;mdb.put(t).catch(()=>{})}closeSheets();toast('Coreografia ripartita da qui')}
   else if(A==='genreSet'){const t=trk(id);t.genre=b.dataset.g;mdb.put(t).catch(()=>{});if(id===curId)genreReset();closeSheets();toast(t.genre==='auto'?'Stile automatico':'Ballano: '+GENRES[t.genre]);updNow(true)}
   else if(A==='pal'){setPal(i);toast('Colori: '+PALS[i].n);paintArt($('#pArt'),0)}
   else if(A==='pickX')closeSheets()});
@@ -1140,7 +1163,7 @@ const PORTRAIT=matchMedia('(orientation: portrait)');
 function frame(){
   if(PORTRAIT.matches){clock.getDelta();requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
-  analyse(t);pollPad(dt);updFilter(t);
+  analyse(t);pollPad(dt);updFilter(t);thrUpdate();
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
   if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow();if(djOpen())fxState(t)}
   drawArts(t);
