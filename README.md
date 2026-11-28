@@ -72,3 +72,7 @@ Se il nome del brano o del file contiene "thriller", tutta la folla esegue all'u
 ## In background e in verticale
 - La musica continua con lo schermo bloccato o con un'altra app aperta: quando esci passa a un lettore diretto (il demo set viene registrato in un file audio al primo ascolto) e quando rientri torna al lettore con effetti, nello stesso punto. Controlli dalla schermata di blocco.
 - In verticale si apre Area 51 Music in formato iPhone: lista, mini player, barra delle schede; toccando il mini player si apre In riproduzione a tutto schermo con deck e colori. In orizzontale torna il rave.
+
+## Piedi a terra
+- Ogni scheletro misura a ogni fotogramma la posizione reale di caviglie e punte (con l'altezza della suola presa dalla mesh) e si abbassa o alza perché il piede più basso tocchi il pavimento, con qualsiasi ballo.
+- La folla sta solo dove il pavimento è piano sotto i piedi (dislivello sotto 2,5 cm), senza ostacoli entro 30 cm, davanti e ai lati del palco: niente alieni dietro il palco, su gradini o bordi.

@@ -438,10 +438,17 @@ function buildCrowd(n){
   const slots=[];
   slots.push({x:0,z:-16.9,y:1.4,ry:0,dj:true});
   const rnd=s=>{let x=Math.sin(s*999)*43758.5453;return x-Math.floor(x)};
-  if(venue==='arena'){slots[0]={x:0,z:-.6,y:groundAt(0,-.6),ry:0,dj:true};let k=0;
-    for(let ring=0;ring<6&&slots.length<n+1;ring++){const R=8.7+ring*1.2,cnt=Math.floor(2*Math.PI*R/1.3);
-      for(let a=0;a<cnt&&slots.length<n+1;a++){k++;const ang=a/cnt*Math.PI*2+ring*.37+(rnd(k)-.5)*.12,rr=R+(rnd(k+.5)-.5)*.5,x=Math.sin(ang)*rr,z=Math.cos(ang)*rr;
-        if(Math.hypot(x-CAMS[0].p[0],z-CAMS[0].p[2])<1.8)continue;if(rnd(k+.3)<.06)continue;if(blockedAt(x,z)||groundAt(x,z)>.7)continue;slots.push({x,z,y:groundAt(x,z),ry:Math.atan2(-x,-z)+(rnd(k+.7)-.5)*.4,dj:false})}}}
+  if(venue==='arena'){slots[0]={x:DJP.x,z:DJP.z,y:groundAt(DJP.x,DJP.z),ry:0,dj:true};
+    /* punti candidati su una griglia irregolare davanti e ai lati del palco; tenuti solo se il pavimento è piano e libero per tutta l'impronta */
+    const ok=(x,z)=>{const g=groundAt(x,z);if(g>.7||blockedAt(x,z))return false;
+      for(let q=0;q<8;q++){const an=q/8*Math.PI*2,c=Math.cos(an),s2=Math.sin(an);if(blockedAt(x+c*.3,z+s2*.3)||Math.abs(groundAt(x+c*.18,z+s2*.18)-g)>.025||Math.abs(groundAt(x+c*.09,z+s2*.09)-g)>.025)return false}return true};
+    const cand=[];let k=0;
+    for(let gz=-16;gz<=16;gz+=.6)for(let gx=-16;gx<=16;gx+=.6){k++;const x=gx+(rnd(k)-.5)*.5,z=gz+(rnd(k+.5)-.5)*.5,r=Math.hypot(x,z);
+      if(r<6.2||r>15||z<-2.2)continue;if(Math.hypot(x-CAMS[0].p[0],z-CAMS[0].p[2])<1.8)continue;if(!ok(x,z))continue;
+      cand.push({x,z,y:groundAt(x,z),pri:r+(z<2?2.5:0)+rnd(k+.9)*1.2,k})}
+    cand.sort((p,q)=>p.pri-q.pri);const taken=[];
+    for(const c of cand){if(taken.length>=n)break;if(taken.some(o=>Math.hypot(o.x-c.x,o.z-c.z)<.6))continue;taken.push(c)}
+    taken.forEach(c=>slots.push({x:c.x,z:c.z,y:c.y,ry:Math.atan2(-(c.x-DJP.x)*.6-c.x*.4,-(c.z-DJP.z))+(rnd(c.k+.7)-.5)*.35,dj:false}))}
   else{let k=0;for(let r=0;r<40&&slots.length<n+1;r++)for(let c=-11;c<=11&&slots.length<n+1;c++){k++;const x=c*1.05+(rnd(k)-.5)*.6,z=-13+r*1.1+(rnd(k+.5)-.5)*.6;
     if(Math.hypot(x-CAMS[0].p[0],z-CAMS[0].p[2])<1.6)continue;if(rnd(k+.3)<.12)continue;slots.push({x,z,y:0,ry:Math.PI+(rnd(k+.7)-.5)*.5,dj:false})}}
   const meshes=PARTS.map(([j,g,m])=>{const im=new THREE.InstancedMesh(g,m,slots.length);im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);im.frustumCulled=false;scene.add(im);return im});
@@ -501,18 +508,31 @@ function decimate(g,cells){g.computeBoundingBox();const bb=g.boundingBox,sz=bb.g
   const I=g.index?g.index.array:null,tri=[];const m3=I?I.length:n;for(let i=0;i<m3;i+=3){const a=remap[I?I[i]:i],b=remap[I?I[i+1]:i+1],c2=remap[I?I[i+2]:i+2];if(a!==b&&b!==c2&&a!==c2)tri.push(a,b,c2)}
   out.setIndex(tri);out.computeBoundingSphere();return out}
 function crowdPos(){if(inst.length)return inst.map(o=>o.holder.position).concat(actors.filter(a=>a.sl.dj).map(a=>a.holder.position));return glbMode?actors.map(a=>a.holder.position):(crowd?crowd.slots:[])}
+/* altezza della suola rispetto a caviglia e punta, misurata una volta sulla mesh vera */
+let FOOT=null;const _fa=new THREE.Vector3(),_fb=new THREE.Vector3();
+function measureFoot(c,bones){const sm=[];c.traverse(o=>{if(o.isSkinnedMesh)sm.push(o)});if(!sm.length||!bones.LeftFoot||!bones.RightFoot)return null;c.updateMatrixWorld(true);
+  let minY=Infinity;const v=new THREE.Vector3();
+  sm.forEach(m=>{const P=m.geometry.attributes.position,n=P.count,step=Math.max(1,Math.floor(n/12000));for(let i=0;i<n;i+=step){m.getVertexPosition(i,v);v.applyMatrix4(m.matrixWorld);if(v.y<minY)minY=v.y}});
+  if(!isFinite(minY))return null;const y=b=>b?b.getWorldPosition(_fa).y:Infinity;
+  const ank=Math.min(y(bones.LeftFoot),y(bones.RightFoot)),toe=Math.min(y(bones.LeftToeBase),y(bones.RightToeBase));
+  return {a:Math.max(0,ank-minY),t:isFinite(toe)?Math.max(0,toe-minY):null}}
+/* quanto il punto più basso dei piedi sta sopra (o sotto) l'origine dello scheletro, in questo istante */
+function footMin(a){const B=a.bones;if(!FOOT||!B.LeftFoot||!B.RightFoot)return 0;const h0=a.holder.position.y;
+  let m=Math.min(B.LeftFoot.getWorldPosition(_fa).y,B.RightFoot.getWorldPosition(_fb).y)-FOOT.a;
+  if(FOOT.t!=null&&B.LeftToeBase&&B.RightToeBase)m=Math.min(m,Math.min(B.LeftToeBase.getWorldPosition(_fa).y,B.RightToeBase.getWorldPosition(_fb).y)-FOOT.t);
+  return m-h0}
 function buildMass(M){
   const rigs=[];
   for(let k=0;k<NRIG;k++){const c=SkeletonUtils.clone(M.src);const holder=new THREE.Group();holder.add(c);glbGroup.add(holder);let sm=null;c.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o});if(!sm)return false;
     c.traverse(o=>{if(o.isMesh)o.visible=false});
     const bones={};c.traverse(o=>{if(o.isBone){const n=o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'');if(!bones[n])bones[n]=o}});
     let mixer=new THREE.AnimationMixer(c),idleAct=null;if(M.clip){idleAct=mixer.clipAction(M.clip);idleAct.play();idleAct.time=(k*.53)%M.clip.duration}
-    if(k===0)buildDanceClips(bones);
-    actors.push({holder,mixer,bones,sl:{x:0,y:0,z:0,dj:false},baseY:0,ts:M.ts,style:[0,1,3,2][k%4],off:k*1.7,rig:k,idleAct});rigs.push(sm)}
+    if(k===0){buildDanceClips(bones);FOOT=measureFoot(c,bones)}
+    actors.push({holder,mixer,bones,sl:{x:0,y:0,z:0,dj:false},baseY:0,ts:M.ts,style:[0,1,3,2][k%4],off:k*1.7,rig:k,idleAct});rigActors[k]=actors[actors.length-1];rigs.push(sm)}
   const sm0=rigs[0],hiGeo=sm0.geometry.clone();hiGeo.applyMatrix4(sm0.bindMatrix);const loGeo=decimate(hiGeo,46);
-  let n=0;crowd.slots.forEach((sl,i)=>{if(sl.dj||n>=NCROWD)return;n++;const r=rigs[i%NRIG];const holder=new THREE.Group();holder.position.set(sl.x,sl.y,sl.z);holder.rotation.y=sl.ry+glbRot;holder.scale.setScalar(sl.sc||1);
+  let n=0;crowd.slots.forEach((sl,i)=>{if(sl.dj||n>=NCROWD)return;n++;const r=rigs[i%NRIG];const holder=new THREE.Group();/* indice coerente con o.rig */holder.position.set(sl.x,sl.y,sl.z);holder.rotation.y=sl.ry+glbRot;holder.scale.setScalar(sl.sc||1);
     const mk=g=>{const m=new THREE.SkinnedMesh(g,r.material);m.bindMode=THREE.DetachedBindMode;m.bind(r.skeleton,new THREE.Matrix4());m.frustumCulled=false;holder.add(m);return m};
-    const hi=mk(hiGeo),lo=mk(loGeo);lo.visible=false;glbGroup.add(holder);glbSlots.add(i);const rr=k=>{const x=Math.sin((i+1)*k*12.9898)*43758.5453;return x-Math.floor(x)};inst.push({holder,hi,lo,baseY:sl.y,ry:sl.ry+glbRot,rya:Math.atan2(-sl.x,-sl.z)+glbRot,jumpy:rr(1.3),groove:.5+rr(2.1),ph:rr(3.7)*6.28,y:0,vy:0,jumpAt:0,spinT:-9,dist:Math.hypot(sl.x,sl.z)})});
+    const hi=mk(hiGeo),lo=mk(loGeo);lo.visible=false;glbGroup.add(holder);glbSlots.add(i);const rr=k=>{const x=Math.sin((i+1)*k*12.9898)*43758.5453;return x-Math.floor(x)};inst.push({holder,hi,lo,rig:i%NRIG,sc:sl.sc||1,baseY:sl.y,ry:sl.ry+glbRot,rya:Math.atan2(-sl.x,-sl.z)+glbRot,jumpy:rr(1.3),groove:.5+rr(2.1),ph:rr(3.7)*6.28,y:0,vy:0,jumpAt:0,spinT:-9,dist:Math.hypot(sl.x,sl.z)})});
   return true}
 let lodTick=0;
 function updLOD(){if(!inst.length||(lodTick++%8))return;const cx=camera.position.x,cz=camera.position.z;inst.forEach(o=>{const near=Math.hypot(o.holder.position.x-cx,o.holder.position.z-cz)<7.5;o.hi.visible=near;o.lo.visible=!near})}
@@ -544,12 +564,14 @@ function charDir(h,x,y,z){return _d.set(x,y,z).normalize().applyQuaternion(h.qua
 function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
   actors.forEach(a=>{const h=a.holder,B=a.bones,ph=ph0+a.off*.15;
     if(a.mixer)a.mixer.update(dt*a.ts*(a.style===8?.85+e*.35:1));
-    h.position.y=a.baseY+(a.mixer?0:Math.abs(Math.sin(ph))*.05*(.4+e));h.updateMatrixWorld(true);
+    h.position.y=a.baseY;h.updateMatrixWorld(true);
+    if(a.sl.dj&&FOOT){const c=footMin(a);a.corr=(a.corr??c)+(c-(a.corr??c))*Math.min(1,dt*25);h.position.y=a.baseY-a.corr;h.updateMatrixWorld(true)}
     const w=Math.min(1,Math.max(0,(e-.25)*2.2));const sw=Math.sin(ph)*.35;
     const shw=a.sl.dj&&djShow(a,t,dt);
     if(shw){}
     else if(a.style===9&&!djUser)djPlay(a,B,h,t,dt,e,b);
     else if(!a.sl.dj||djUser){if(a.rig!==undefined)rigDance(a,a.rig,t,dt,e);danceMove(a,B,h,ph,e,b,t)}
+    if(a.rig!==undefined&&FOOT){h.updateMatrixWorld(true);a.corr=footMin(a)}
     if(a.sl.dj&&!djUser&&!shw){_ax.set(1,0,0).applyQuaternion(h.quaternion);turn(B.Head,_ax,.3+Math.sin(ph)*(.16+a.djBang*.3)*(.4+e)+b*.06);turn(B.Neck,U,Math.sin(t*.6)*.25)}
   })}
 /* ================= balli registrati (Mixamo) e generi musicali ================= */
@@ -722,9 +744,9 @@ function danceMove(a,B,h,ph,e,b,t){
   _ax.set(0,0,1).applyQuaternion(h.quaternion);turn(B.Spine1,_ax,sw*.06);turn(B.Neck,U,Math.sin(t*.6+a.off)*.22);
 }
 /* ogni alieno della folla: salti sui colpi di cassa, salto collettivo sui drop, ondeggiamento, giravolte */
-let prevBeatT=0,lastDropJump=-99;
+let prevBeatT=0,lastDropJump=-99;const rigActors=[];
 function animInst(t,dt,e,b){if(!inst.length)return;const edge=lastBeat!==prevBeatT;prevBeatT=lastBeat;const ph0=t*128/60*Math.PI;
-  if(curGenre==='thriller'){inst.forEach(o=>{o.vy=0;o.y=Math.max(0,o.y-dt*2);o.jumpAt=0;const h=o.holder;h.position.y=o.baseY+o.y;h.rotation.set(0,h.rotation.y+(o.rya-h.rotation.y)*Math.min(1,dt*3),0)});return}
+  if(curGenre==='thriller'){inst.forEach(o=>{o.vy=0;o.y=Math.max(0,o.y-dt*2);o.jumpAt=0;const h=o.holder;const ra=rigActors[o.rig],corr=ra&&ra.corr!=null?ra.corr*o.sc:0;h.position.y=o.baseY+o.y-corr;h.rotation.set(0,h.rotation.y+(o.rya-h.rotation.y)*Math.min(1,dt*3),0)});return}
   if(forceWave||edge&&e>.8&&t-lastDropJump>6){forceWave=false;lastDropJump=t;inst.forEach(o=>{o.jumpAt=t+o.dist*.035+Math.random()*.12})}
   const pj=e>.66?.55:e>.45?.22:e>.3?.05:0;
   inst.forEach(o=>{const h=o.holder;
@@ -732,9 +754,8 @@ function animInst(t,dt,e,b){if(!inst.length)return;const edge=lastBeat!==prevBea
     if(o.jumpAt&&t>=o.jumpAt){o.vy=2.5+Math.random()*1.1;o.jumpAt=0}
     if(edge&&e>.7&&Math.random()<.006)o.spinT=t;
     o.vy-=9.8*dt;o.y+=o.vy*dt;if(o.y<0){o.y=0;o.vy=0}
-    const ph=ph0+o.ph,bob=o.y>0?0:Math.abs(Math.sin(ph))*.045*(.25+e)*o.groove;
-    const spin=t-o.spinT<.7?(t-o.spinT)/.7*Math.PI*2:0;
-    h.position.y=o.baseY+o.y+bob;h.rotation.set(o.y>0?-.08:0,o.ry+Math.sin(t*.5+o.ph)*.16+spin,Math.sin(ph*.5)*.06*o.groove)})}
+    const spin=t-o.spinT<.7?(t-o.spinT)/.7*Math.PI*2:0;const ra=rigActors[o.rig],corr=ra&&ra.corr!=null?ra.corr*o.sc:0;
+    h.position.y=o.baseY+o.y-corr;h.rotation.set(o.y>0?-.06:0,o.ry+Math.sin(t*.5+o.ph)*.16+spin,0)})}
 /* fari: teste mobili appese al truss + wash sul bordo del palco */
 let fixtures=[];
 async function loadFixtures(){try{const [bm,ws]=await Promise.all([getModel('beam'),getModel('wash')]);
