@@ -20,7 +20,7 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 | Stick sinistro | WASD | Cammina |
 | Stick destro | Frecce | Guarda |
 | A | Spazio | Fuochi |
-| X | C | Torna al punto di partenza |
+| X | C | Play e pausa |
 | Y | P | Cambia colori |
 | Start | M | Menu |
 | B | Esc | Nascondi / mostra menu |

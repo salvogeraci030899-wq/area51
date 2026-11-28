@@ -175,13 +175,12 @@ body.djon .tick{opacity:0}
         <button class="btn" data-nav id="bGoDJ">Vai in consolle</button>
         <label class="btn" data-nav>Carica brani<input type="file" id="fileA" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple hidden></label>
         <button class="btn" data-nav id="bPal">Colori: festival</button>
-        <button class="btn wide" data-nav id="bCam">Torna al punto di partenza</button>
         <button class="btn" data-nav id="bQ" hidden>Qualità: alta</button>
         <button class="btn" data-nav id="bVenue" hidden>Location</button>
       </div>
       <div class="keys">
         <span><b>Touch</b> pollice sinistro cammina (fino in fondo corri) · pollice destro guarda · doppio tocco fuochi</span>
-        <span><b>Controller</b> stick muovi e guarda · A fuochi · X partenza · Y colori · B nascondi · Start menu</span>
+        <span><b>Controller</b> stick muovi e guarda · A fuochi · X play e pausa · Y colori · B nascondi · Start menu</span>
         <span><b>Consolle</b> sali sul palco dietro il DJ · A conferma · X play · Y drop · B chiudi</span>
         <span><b>Fermo 7 s</b> il tuo personaggio va a ballare da solo</span>
       </div>
@@ -607,7 +606,7 @@ const DRONE={festival:{c:[0,3,-12],r:24,cz:-4},arena:{c:[0,3,0],r:27,cz:0}};
 let cam=0,pos=[...CAMS[0].p],yaw=CAMS[0].yaw,pitch=CAMS[0].pitch;
 /* drone: velocità attuale e dita sullo schermo */
 const vel=new THREE.Vector3();const touches=new Map();let twistPrev=null;
-function setCam(i){cam=0;pos=[...CAMSETS[venue][0].p];feet=groundAt(pos[0],pos[2]);pos[1]=feet+1.62;yaw=0;pitch=.04;vel.set(0,0,0);$('#bCam').textContent='Torna al punto di partenza';if(i!==-1)return;toast('Camera: '+CAMS[i].n)}
+function setCam(i){cam=0;pos=[...CAMSETS[venue][0].p];feet=groundAt(pos[0],pos[2]);pos[1]=feet+1.62;yaw=0;pitch=.04;vel.set(0,0,0);if(i!==-1)return;toast('Camera: '+CAMS[i].n)}
 function setPal(i){pal=i;$('#bPal').textContent='Colori: '+PALS[i].n;const c=PC();document.documentElement.style.setProperty('--acc','#'+c[0].getHexString());document.documentElement.style.setProperty('--acc2','#'+c[1].getHexString())}
 function setQ(i){q=i;$('#bQ').textContent='Qualità: '+QUAL[i].n;try{localStorage.setItem('a51_q',i)}catch(e){}resize();buildCrowd(QUAL[i].crowd);buildActors()}
 
@@ -901,11 +900,10 @@ function press(k){document.body.classList.add('kbnav');const menu=!ui.classList.
   if(!menu&&djOpen()){pPress(k);return}
   if(!menu&&k==='a'&&!$('#bTake').hidden){takeOver();return}
   if(!menu&&djUser&&k==='b'){openPanel();return}
-  if(!menu&&djUser&&k==='x'){leaveDJ();return}
   if(k==='start'){menu?hideUI():showUI();return}
   if(menu){if(k==='a'){const n=visN()[fi];if(n.tagName==='LABEL')toast('Tocca "'+n.textContent.trim()+'" sullo schermo');else n.click()}else if(k==='b'){if(mode!=='idle')hideUI()}else if('udlr'.includes(k))navMove(k);return}
-  if(k==='a')burst();if(k==='x'){setCam(0);toast('Sei tornato al punto di partenza')}if(k==='y'){setPal((pal+1)%PALS.length);toast('Colori: '+PALS[pal].n)}if(k==='b')showUI()}
-$('#bDemo').onclick=startDemo;$('#bGoDJ').onclick=()=>{hideUI();lock();setCam(0);takeOver()};$('#bCam').onclick=()=>{setCam(0);toast('Sei tornato al punto di partenza')};$('#bPal').onclick=()=>setPal((pal+1)%PALS.length);$('#bQ').onclick=()=>{setQ((q+1)%3);toast('Qualità: '+QUAL[q].n)};
+  if(k==='a')burst();if(k==='x')togglePlay();if(k==='y'){setPal((pal+1)%PALS.length);toast('Colori: '+PALS[pal].n)}if(k==='b')showUI()}
+$('#bDemo').onclick=startDemo;$('#bGoDJ').onclick=()=>{hideUI();lock();setCam(0);takeOver()};$('#bPal').onclick=()=>setPal((pal+1)%PALS.length);$('#bQ').onclick=()=>{setQ((q+1)%3);toast('Qualità: '+QUAL[q].n)};
 const KM={Enter:'a',' ':'a',Escape:'b',c:'x',C:'x',p:'y',P:'y',m:'start',M:'start',ArrowUp:'u',ArrowDown:'d',ArrowLeft:'l',ArrowRight:'r'};const kd={};
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT'&&e.target.type!=='range'){if(e.key==='Escape')e.target.blur();if(e.key==='Enter'){e.target.blur();const go={linkIn:'linkGo',plName:'plNew',pickName:'pickNew',renName:'renGo'}[e.target.id];if(!go)return;const b=$('#dj').querySelector(`[data-act="${go}"]`);b&&b.click()}return}
   kd[e.key.toLowerCase()]=1;lastInput=clock.elapsedTime;const k=KM[e.key];if(!k)return;const menu=!ui.classList.contains('off');if(!menu&&!djOpen()&&'udlr'.includes(k))return;e.preventDefault();press(k)});
@@ -942,7 +940,7 @@ function pollPad(dt){const gp=(navigator.getGamepads?[...navigator.getGamepads()
   if(!manual&&autoOK()){autoStep(dt,want)}else{auto=null;autoBob=0}
   if(mx||mz){const c=Math.cos(yaw),s2=Math.sin(yaw);want.x+=(mx*c+mz*s2)*3.4;want.z+=(-mx*s2+mz*c)*3.4}
   vel.lerp(want,1-Math.exp(-dt*(want.lengthSq()?6:8)));vel.y=0;
-  collide(vel.x*dt,vel.z*dt);
+  collide(vel.x*dt,vel.z*dt);rescue();
   /* salti e rimbalzo a tempo quando balla da solo */
   autoVy-=9.8*dt;autoY=Math.max(0,autoY+autoVy*dt);if(autoY===0)autoVy=0;pos[1]+=autoY+autoBob;
 }
@@ -1015,7 +1013,13 @@ function collide(dx,dz){
   const g=groundAt(pos[0],pos[2]);feet+=(g-feet)*Math.min(1,dtLast*12);
   const sp=Math.hypot(vel.x,vel.z);walkPh+=sp*dtLast*2.2;pos[1]=feet+1.62+Math.sin(walkPh*Math.PI)*.035*Math.min(1,sp/2);
 }
-let dtLast=.016;
+let dtLast=.016,rescueT=0;
+/* non serve un tasto "torna indietro": se resti incastrato o esci dall'area, vieni rimesso nel punto libero più vicino */
+function rescue(){const t=clock.elapsedTime;if(t-rescueT<.5)return;rescueT=t;
+  if(!blockedAt(pos[0],pos[2])&&Math.abs(groundAt(pos[0],pos[2])-feet)<1)return;
+  for(let r=.2;r<8;r+=.2)for(let k=0;k<24;k++){const a=k/24*Math.PI*2,x=pos[0]+Math.cos(a)*r,z=pos[2]+Math.sin(a)*r;
+    if(!blockedAt(x,z)&&Math.hypot(x,z)<15){pos[0]=x;pos[2]=z;feet=groundAt(x,z);pos[1]=feet+1.62;vel.set(0,0,0);return}}
+  setCam(0)}
 const PORTRAIT=matchMedia('(orientation: portrait)');
 function frame(){
   if(PORTRAIT.matches){clock.getDelta();requestAnimationFrame(frame);return}
