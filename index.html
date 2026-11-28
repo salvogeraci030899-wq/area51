@@ -528,9 +528,11 @@ function animCrowd(t,e,b){
 }
 
 /* ================= modelli 3D (alieni veri + fari) ================= */
-const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',mixer:'assets/mixer.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb'};
+const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',mixer:'assets/mixer.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb',cave:'assets/cave.jpg'};
 /* altezza degli occhi: la stessa degli alieni (testa ~1,3 m), così li guardi in faccia */
 const EYE=1.18;
+/* il rave sta dentro una caverna aliena: panorama a 360° come sfondo, attenuato per non coprire le luci */
+new THREE.TextureLoader().load(URLS.cave,t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;scene.background=t;scene.backgroundIntensity=.5});
 let glbMode=false,glbGroup=null,actors=[],glbRot=0,glbData=null,glbSlots=new Set(),models=[],custom=false;
 const loader=new GLTFLoader();
 const idb={open(){return new Promise((r,j)=>{const q=indexedDB.open('a51',1);q.onupgradeneeded=()=>q.result.createObjectStore('m');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})},
@@ -1217,7 +1219,7 @@ function openGuide(){const B=(ic,t,txt)=>`<div class="gb2"><div class="gic">${I(
     ${B('head','Consolle e DJ','<p>Sali sul palco dietro il DJ e tocca <b>Prendi la consolle</b>. Drop fa esplodere la pista e alzare le mani, Break crea l\'attesa, il filtro chiude o apre il suono. Quando lasci la consolle il DJ continua con la tua coda, mixando un brano nell\'altro.</p>')}
     ${B('bolt','Generi e balli','<p>Gli alieni capiscono cosa stai ascoltando, techno, hip hop, latino, pop o lento, e ballano di conseguenza, a tempo coi BPM. Puoi fissare lo stile di ogni brano dal suo menu. E c\'è una sorpresa per un certo brano del 1982.</p>')}
     ${B('pad','Controller','<ul><li>Stick: muoviti e guarda.</li><li>A fuochi, X play e pausa, Y colori.</li><li>Start o B: apre e chiude la musica.</li><li>Nell\'app: croce per muoverti, A conferma, B indietro.</li></ul>')}
-    ${B('info','Crediti','<p>Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Andres Torres, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz. Animazioni di ballo: Mixamo (Adobe).</p>')}
+    ${B('info','Crediti','<p>Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Andres Torres, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz, Jungle Jim (caverna aliena). Animazioni di ballo: Mixamo (Adobe).</p>')}
   </div></div>`,'#pInfoS')}
 function openTrackInfo(id){const t=trk(id);if(!t)return;const kv=[['Artista',t.artist],['Album',t.album&&(t.album+(t.year?' ('+t.year+')':''))],['Origine',t.id==='demo'?'Generato dal vivo nell\'app':t.url?'Link':'File importato'],
     ['Formato',t.blob&&fmtOf(t)],['Dimensione',t.blob&&fmtMB(t.blob.size||0)],['Durata',t.dur&&fmt(t.dur)],['Ballo',gLabel(t)],['File',t.fname&&t.fname!==t.name&&t.fname],
