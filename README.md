@@ -86,3 +86,7 @@ Se il nome del brano o del file contiene "thriller", tutta la folla esegue all'u
 - Titolo, artista, album, anno e copertina letti da MP3 (ID3 v2.2/2.3/2.4) e M4A/AAC (atomi MP4), senza librerie esterne.
 - La copertina (ridotta a 320 px) compare in lista, In riproduzione con lo spettro sopra, mini player, schermata di blocco e sullo schermo LED del palco.
 - La ricerca trova anche artista e album. I brani già importati vengono letti in sottofondo.
+
+## Mix automatico e ordinamento
+- Due piatti con effetti: negli ultimi secondi di un brano il successivo entra in dissolvenza (4, 6 o 10 s, oppure spento) dalla scheda In coda.
+- Libreria ordinabile per aggiunti di recente, titolo, artista (poi album) o durata; la scelta resta salvata.
