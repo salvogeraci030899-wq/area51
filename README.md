@@ -68,3 +68,7 @@ Tutti da Sketchfab, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/
 
 ## Easter egg
 Se il nome del brano o del file contiene "thriller", tutta la folla esegue all'unisono la coreografia completa (Mixamo Thriller 1-4), legata al punto del brano: pausa, avanti e indietro restano in sincronia. Il DJ lascia la consolle, cammina al centro del palco e balla rivolto alla folla; a fine brano torna al suo posto. Le mosse di Thriller non compaiono con nessun'altra musica.
+
+## In background e in verticale
+- La musica continua con lo schermo bloccato o con un'altra app aperta: quando esci passa a un lettore diretto (il demo set viene registrato in un file audio al primo ascolto) e quando rientri torna al lettore con effetti, nello stesso punto. Controlli dalla schermata di blocco.
+- In verticale si apre Area 51 Music in formato iPhone: lista, mini player, barra delle schede; toccando il mini player si apre In riproduzione a tutto schermo con deck e colori. In orizzontale torna il rave.
