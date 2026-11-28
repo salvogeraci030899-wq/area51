@@ -325,7 +325,7 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,220);came
 let composer,bloom;
 let grade,smaa,trails;
 function setupPost(){composer=new EffectComposer(renderer);composer.addPass(new RenderPass(scene,camera));
-  bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),1,.65,.26);composer.addPass(bloom);trails=new AfterimagePass(.8);composer.addPass(trails);composer.addPass(new OutputPass());
+  bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),1,.6,.42);composer.addPass(bloom);trails=new AfterimagePass(.8);composer.addPass(trails);composer.addPass(new OutputPass());
   /* grading cinematografico: grana, vignetta, leggera aberrazione cromatica */
   grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uB:{value:0},uH:{value:0},uW:{value:0}},
     vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -386,6 +386,10 @@ const coneMat=c=>new THREE.ShaderMaterial({transparent:true,depthWrite:false,ble
   vertexShader:`varying float vF;varying vec3 vN;varying vec3 vV;uniform float uH;void main(){vF=position.z/uH;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,
   fragmentShader:`varying float vF;varying vec3 vN;varying vec3 vV;uniform vec3 uC;uniform float uI;void main(){float e=pow(abs(dot(vN,vV)),1.4);float a=pow(1.-clamp(vF,0.,1.),1.6)*e*uI;gl_FragColor=vec4(uC*a,a);}`});
 const spots=[];
+/* se la camera è dentro un fascio di luce (succede sul palco) lo si attenua: da dentro riempirebbe lo schermo di bianco */
+const _cv=new THREE.Vector3(),_ca=new THREE.Vector3();
+function coneFade(cone,tg){_ca.copy(tg.position).sub(cone.position).normalize();_cv.copy(camera.position).sub(cone.position);const al=_cv.dot(_ca);if(al<=0||al>40)return 1;
+  const rad=_cv.addScaledVector(_ca,-al).length(),R=Math.tan(.2)*al;return .12+.88*Math.min(1,Math.max(0,(rad/R-.7)/.9))}
 for(let i=0;i<8;i++){const x=-14+i*4;const sp=new THREE.SpotLight(0xffffff,3,75,.2,.55,1);sp.position.set(x,15,-17);sp.visible=i%2===0;const tg=new THREE.Object3D();scene.add(sp,tg);sp.target=tg;
   const H=40,geo=new THREE.ConeGeometry(Math.tan(.2)*H,H,28,1,true);geo.translate(0,-H/2,0);geo.rotateX(-Math.PI/2);
   const cone=new THREE.Mesh(geo,coneMat(0xffffff));cone.position.copy(sp.position);scene.add(cone);
@@ -396,7 +400,7 @@ for(let i=0;i<10;i++){const g=new THREE.CylinderGeometry(.025,.025,80,6,1,true);
   const m=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false}));
   m.position.set(-11+i*2.45,13.6,-23.5);scene.add(m);lasers.push(m)}
 /* fumo */
-const haze=[];for(let i=0;i<12;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffffff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false}));
+let hazeK=1;const haze=[];for(let i=0;i<12;i++){const s=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex,color:0xffffff,transparent:true,opacity:.05,blending:THREE.AdditiveBlending,depthWrite:false}));
   const sc=6+Math.random()*10;s.scale.set(sc,sc*.6,1);s.position.set((Math.random()-.5)*40,1+Math.random()*7,-22+Math.random()*30);s.userData={v:(Math.random()-.5)*.4,ph:Math.random()*6};scene.add(s);haze.push(s)}
 /* fuochi */
 const SPARK=500;const sparkGeo=new THREE.BufferGeometry();const sPos=new Float32Array(SPARK*3),sVel=new Float32Array(SPARK*3),sCol=new Float32Array(SPARK*3);
@@ -551,7 +555,7 @@ function buildActors(){
     if(dj){const c=SkeletonUtils.clone(M.src);const holder=new THREE.Group();holder.add(c);holder.position.set(dj.x,dj.y,dj.z);holder.rotation.y=glbRot;glbGroup.add(holder);
       const bones={};c.traverse(o=>{if(o.isBone){const n=o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'');if(!bones[n])bones[n]=o}});
       const mixer=new THREE.AnimationMixer(c);let idleAct=null;if(M.clip){idleAct=mixer.clipAction(M.clip);idleAct.play()}
-      actors.push({holder,mixer,bones,sl:dj,baseY:dj.y,ts:M.ts,style:9,off:0,idleAct});glbSlots.add(crowd.slots.indexOf(dj))}
+      actors.push({holder,mixer,bones,sl:dj,baseY:dj.y,ts:M.ts,style:9,off:0,idleAct});if(djUser&&djAside){holder.position.set(djAside[0],groundAt(djAside[0],djAside[1]),djAside[1]);actors[actors.length-1].baseY=holder.position.y;holder.rotation.y=glbRot-.5*Math.sign(djAside[0]||1)};glbSlots.add(crowd.slots.indexOf(dj))}
     if(buildMass(M)){glbMode=true;return}clearGLB()}
   const order=crowd.slots.map((sl,i)=>({i}));
   let plan=[];if(custom)plan=order.slice(0,[10,18,28][q]).map(o=>[o.i,0]);
@@ -722,13 +726,15 @@ function ik2(B1,B2,B3,T,pole,w){B1.getWorldPosition(_S);B2.getWorldPosition(_E);
   B2.getWorldPosition(_E);aim(B2,B3,_D2.copy(T).sub(_E).normalize().clone(),w)}
 /* misura il mixer e avvicina il DJ quanto basta perché le mani ci arrivino con le braccia un po' piegate */
 let MIXTOP=null,djFitT=0;
-function fitDJ(t){if(MIXTOP||!mixer3d||venue!=='arena'||t-djFitT<1)return;djFitT=t;const dj=actors.find(a=>a.sl.dj);if(!dj||!dj.bones.RightArm||(dj.show||'booth')!=='booth'||djUser)return;
+function fitDJ(t){if(MIXTOP||!mixer3d||venue!=='arena'||t-djFitT<1)return;djFitT=t;const dj=actors.find(a=>a.sl.dj);if(!dj||!dj.bones.RightArm)return;
   const box=new THREE.Box3().setFromObject(mixer3d);if(box.isEmpty())return;const h=dj.holder,fz=Math.sign(((box.min.z+box.max.z)/2)-h.position.z)||1;
   const near=fz>0?box.min.z:-box.max.z;   /* bordo vicino misurato lungo la direzione in cui guarda il DJ */
   dj.bones.RightArm.getWorldPosition(_S);dj.bones.RightForeArm.getWorldPosition(_E);dj.bones.RightHand.getWorldPosition(_W);const R=_S.distanceTo(_E)+_E.distanceTo(_W);
   const top=box.max.y,dy=_S.y-(top+.05),dh=Math.sqrt(Math.max(.01,Math.pow(R*.8,2)-dy*dy));
   let z=(near+.14-dh)*fz;const bodyMax=(near-.2)*fz;z=fz>0?Math.min(z,bodyMax):Math.max(z,bodyMax);
-  MIXTOP={y:top,near:near};DJP.z=z;dj.sl.z=z;h.position.z=z;dj.baseY=dj.sl.y=groundAt(h.position.x,z);h.position.y=dj.baseY;djCenterPt=null}
+  MIXTOP={y:top,near:near};DJP.z=z;dj.sl.z=z;dj.sl.y=groundAt(DJP.x,z);djCenterPt=null;
+  if((dj.show||'booth')==='booth'&&!djUser){h.position.z=z;dj.baseY=dj.sl.y;h.position.y=dj.baseY}
+  if(djUser){feet=groundAt(DJP.x,z);pos=[DJP.x,feet+1.62,z]}}
 /* repertorio di mosse: ogni scheletro cambia mossa ogni ~8 battute, scegliendo in base all'energia della musica */
 const MOVES={low:['nod','sway','swing','nod'],mid:['pump','wave','robot','point','swing','clap'],high:['vup','clap','pump','headbang','wave','vup']};
 function danceMove(a,B,h,ph,e,b,t){
@@ -778,7 +784,7 @@ async function loadFixtures(){try{const [bm,ws]=await Promise.all([getModel('bea
   fixLens=lensMats;placeAll()}catch(e){/* restano i fari semplici */}}
 let fixLens=[];
 function animFixtures(t,C,e,b){fixtures.forEach(f=>{if(f.type==='beam'){f.o.position.set(spots[f.i].sp.position.x,spots[f.i].sp.position.y+.55,spots[f.i].sp.position.z);const s=spots[f.i];const dx=s.tg.position.x-f.o.position.x,dz=s.tg.position.z-f.o.position.z;f.o.rotation.y=Math.atan2(dx,dz)}else if(venue!=='arena')f.o.rotation.y=Math.sin(t*.7+f.i)*.4});
-  fixLens.forEach(([m,i])=>{const c=C[i%3];if(m.emissive){m.emissive.copy(c);m.emissiveIntensity=.5+e*.8+b*.7}else m.color.copy(c).multiplyScalar(1.1+e*1.2+b)})}
+  fixLens.forEach(([m,i])=>{const c=C[i%3];if(m.emissive){m.emissive.copy(c);m.emissiveIntensity=.22+e*.35+b*.3}else m.color.copy(c).multiplyScalar(1.1+e*1.2+b)})}
 /* ================= location: festival all'aperto / arena ================= */
 const arenaParts=[];
 {const jb=new THREE.Group();for(let k=0;k<4;k++){const p=new THREE.Mesh(new THREE.PlaneGeometry(7,3.9),new THREE.MeshBasicMaterial({map:ledTex,color:0x8c8c8c,toneMapped:false,side:THREE.DoubleSide}));const a=k*Math.PI/2;p.position.set(Math.sin(a)*3.6,0,Math.cos(a)*3.6);p.rotation.y=a;jb.add(p)}
@@ -793,7 +799,7 @@ function placeAll(){const A=venue==='arena';
   spots.forEach(({sp,cone,head},i)=>{if(A){const a=i/spots.length*Math.PI*2;sp.position.set(Math.sin(a)*12.5,15,Math.cos(a)*12.5)}else sp.position.set(-14+i*4,15,-17);cone.position.copy(sp.position);head.position.copy(sp.position)});
   lasers.forEach((l,i)=>{if(A){const a=i/lasers.length*Math.PI*2;l.position.set(Math.sin(a)*2.2,12.8,Math.cos(a)*2.2)}else l.position.set(-11+i*2.45,13.6,-23.5)});
   haze.forEach(h=>{h.position.z=A?(Math.random()-.5)*36:-22+Math.random()*30});
-  fixtures.filter(f=>f.type==='wash').forEach((f,k)=>{if(A){const a=k/10*Math.PI*2;f.o.position.set(Math.sin(a)*5.6,.55,Math.cos(a)*5.6);f.o.userData.base=a}else f.o.position.set(-13.5+k*3,1.4,-15.4)});
+  fixtures.filter(f=>f.type==='wash').forEach((f,k)=>{if(A){const a=(k+.5)/10*Math.PI*2;f.o.position.set(Math.sin(a)*5.6,.55,Math.cos(a)*5.6);f.o.userData.base=a}else f.o.position.set(-13.5+k*3,1.4,-15.4)});
   stageLight.position.set(0,A?11:9,A?0:-24);stageLight.target.position.set(0,1,A?16:10);strobe.position.set(0,12,A?0:-14);
   table.position.set(0,A?1.15+.475:-99,A?.45:-99);
   if(mixer3d){mixer3d.position.set(0,A?1.15+.95:2.5,A?.45:-16.35)}
@@ -810,7 +816,7 @@ async function loadProps(){
     tune(st);arena=st;scene.add(st);setVenue('arena')}).catch(()=>{});
   getModel('ufo').then(g=>{tune(g.scene);ufo=normW(g.scene,15);ufo.userData.base=venue==='arena'?[16,30,-26]:[0,27,-38];
     const beamC=new THREE.Mesh(new THREE.CylinderGeometry(.6,7,26,24,1,true),new THREE.MeshBasicMaterial({color:0x66ffcc,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));beamC.position.y=-13;ufo.add(beamC);ufo.userData.beam=beamC;scene.add(ufo)}).catch(()=>{});
-  getModel('mixer').then(g=>{tune(g.scene);mixer3d=normW(g.scene,1.5);mixer3d.rotation.y=Math.PI/2;scene.add(mixer3d);placeAll()}).catch(()=>{});
+  getModel('mixer').then(g=>{tune(g.scene);g.scene.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if(x.color)x.color.multiplyScalar(.55);if('envMapIntensity' in x)x.envMapIntensity=.2;if(x.emissiveIntensity!==undefined)x.emissiveIntensity=Math.min(x.emissiveIntensity,.12)})});mixer3d=normW(g.scene,1.5);mixer3d.rotation.y=Math.PI/2;scene.add(mixer3d);placeAll()}).catch(()=>{});
   getModel('rock').then(g=>{tune(g.scene);const src=normalize(g.scene,1);let k=0;const rnd=x=>{x=Math.sin(x*91.7)*43758.5;return x-Math.floor(x)};
     for(let i=0;i<22;i++){k++;const an=i/22*Math.PI*2+rnd(k)*.25,r=32+rnd(k+.3)*40,o=src.clone(true),sc=3+rnd(k+.6)*9;o.scale.setScalar(sc);o.position.set(Math.sin(an)*r,-sc*.12,-5+Math.cos(an)*r);o.rotation.y=rnd(k+.9)*6.28;scene.add(o)}}).catch(()=>{});
   getModel('arr').then(g=>{tune(g.scene);const src=normalize(g.scene,4.2);for(let k=0;k<4;k++){const o=src.clone(true);scene.add(o);arrays.push(o)}placeAll()}).catch(()=>{});
@@ -827,7 +833,7 @@ const DRONE={festival:{c:[0,3,-12],r:24,cz:-4},arena:{c:[0,3,0],r:27,cz:0}};
 let cam=0,pos=[...CAMS[0].p],yaw=CAMS[0].yaw,pitch=CAMS[0].pitch;
 /* drone: velocità attuale e dita sullo schermo */
 const vel=new THREE.Vector3();const touches=new Map();let twistPrev=null;
-function setCam(i){cam=0;pos=[...CAMSETS[venue][0].p];feet=groundAt(pos[0],pos[2]);pos[1]=feet+1.62;yaw=0;pitch=.04;vel.set(0,0,0);if(i!==-1)return;toast('Camera: '+CAMS[i].n)}
+function setCam(i){if(djUser){feet=groundAt(DJP.x,DJP.z);pos=[DJP.x,feet+1.62,DJP.z];yaw=Math.PI;pitch=-.08;vel.set(0,0,0);return}cam=0;pos=[...CAMSETS[venue][0].p];feet=groundAt(pos[0],pos[2]);pos[1]=feet+1.62;yaw=0;pitch=.04;vel.set(0,0,0);if(i!==-1)return;toast('Camera: '+CAMS[i].n)}
 function setPal(i){pal=i;$('#bPal').textContent='Colori: '+PALS[i].n;const c=PC(),R=document.documentElement.style,trip=k=>[k.r,k.g,k.b].map(v=>Math.round(v*255)).join(' ');
   const a=c[0].clone(),b=c[0].clone().offsetHSL(.07,0,-.16),acc=c[0].clone().offsetHSL(0,0,.1),f=(c[1].r+c[1].g+c[1].b>2.7)?c[2]:c[1];
   R.setProperty('--acc','#'+acc.getHexString());R.setProperty('--acc2','#'+f.getHexString());R.setProperty('--p1',trip(a));R.setProperty('--p2',trip(b));R.setProperty('--p3',trip(f));
@@ -1437,10 +1443,11 @@ function frame(now){
   stageLight.color.copy(C[0]).lerp(C[1],.5+.5*Math.sin(t*.5));stageLight.intensity=.6+eB*1.5+beat*.7;
   flash*=.9;strobe.intensity=(eH>.75&&Math.sin(t*50)>.3?2.6:0)+flash*5+(t<strobeUntil&&Math.sin(t*62)>.2?3.4:0);
   spots.forEach(({sp,tg,cone,i})=>{const c=C[i%3];sp.color.copy(c);sp.intensity=2+eM*3+beat*1.6;
-    if(venue==='arena'){const an=t*(.25+i*.03)+i*.785,rr=9+Math.sin(t*.6+i)*4;tg.position.set(Math.sin(an)*rr,0,Math.cos(an)*rr)}else tg.position.set(Math.sin(t*(.5+i*.07)+i*1.3)*14,0,Math.cos(t*(.4+i*.05)+i)*10+2);cone.lookAt(tg.position);cone.material.uniforms.uC.value.copy(c);cone.material.uniforms.uI.value=.13+eM*.24+beat*.16});
+    if(venue==='arena'){const an=t*(.25+i*.03)+i*.785,rr=9+Math.sin(t*.6+i)*4;tg.position.set(Math.sin(an)*rr,0,Math.cos(an)*rr)}else tg.position.set(Math.sin(t*(.5+i*.07)+i*1.3)*14,0,Math.cos(t*(.4+i*.05)+i)*10+2);cone.lookAt(tg.position);cone.material.uniforms.uC.value.copy(c);cone.material.uniforms.uI.value=(.13+eM*.24+beat*.16)*coneFade(cone,tg)});
   lasers.forEach((l,i)=>{const a=Math.sin(t*(.6+i*.07)+i*1.7)*.8,e2=Math.sin(t*.9+i)*.25+.05;if(venue==='arena')l.rotation.set(-e2-.1,i/lasers.length*Math.PI*2+t*.35+a*.3,0);else l.rotation.set(-e2,a,0);const LB=t<laserUntil;if(LB)l.rotation.y+=Math.sin(t*3+i)*.6;l.material.color.copy(C[i%3]).multiplyScalar(LB||eH>.35||beat>.4?2.6:.35);l.visible=LB||eB>.25||mode==='idle'});
   neonMats.forEach((m,i)=>m.color.copy(C[i]).multiplyScalar(1.5+beat*1.6));
-  haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=(.029+eB*.048+.016*Math.sin(t+s.userData.ph))*1.5});
+  hazeK+=((pos[1]-feet>0&&feet>1?.45:1)-hazeK)*Math.min(1,dt*2);
+  haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=(.022+eB*.034+.012*Math.sin(t+s.userData.ph))*hazeK*Math.min(1,Math.max(0,(s.position.distanceTo(camera.position)-s.scale.x*.35)/5))});
   /* fuochi */
   if(sparkLife<4){sparkLife+=dt;for(let i=0;i<SPARK;i++){sVel[i*3+1]-=6*dt;for(let k=0;k<3;k++)sPos[i*3+k]+=sVel[i*3+k]*dt}sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=Math.max(0,1-sparkLife/4);sparks.visible=true}else sparks.visible=false;
   drawLed(t);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);animInst(t,dt,eB,beat);updLOD();animFixtures(t,C,eB,beat);animProps(t,eB,beat);
