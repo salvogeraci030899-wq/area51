@@ -277,7 +277,7 @@ body.djon .tick{opacity:0}
         <span><b>Tieni premuto</b> effetti, colori e filtro · <b>Fermo 7 s</b> balli da solo</span>
       </div>
     </div>
-    <div class="cred">Modelli 3D Sketchfab CC BY 4.0: "Alien Walk" e "Grey Alien idle" di ShaxerTakkuY · "Alien Rumba Dancing" di renatosg182 · "Moving Head Beam (low Poly)" di Lord Henry · "Low Poly Wash Moving Head" di CN Entertainment · "Metaverse Concert Stage" di AGUNG.IHACKSTUFF · "UFO" di sebslom · "DJ Mixer desk" di Andres Torres · "Line Array" di Wilmer Jose Saumeth Suarez · "Eroded Desert Rock" di bilgehan.korkmaz</div>
+    <div class="cred">Modelli 3D Sketchfab CC BY 4.0: "Alien Walk" e "Grey Alien idle" di ShaxerTakkuY · "Alien Rumba Dancing" di renatosg182 · "Moving Head Beam (low Poly)" di Lord Henry · "Low Poly Wash Moving Head" di CN Entertainment · "Metaverse Concert Stage" di AGUNG.IHACKSTUFF · "UFO" di sebslom · "Pioneer DDJ-SB3" di Howie Duhzit · "Line Array" di Wilmer Jose Saumeth Suarez · "Eroded Desert Rock" di bilgehan.korkmaz</div>
   </div>
 </div>
 <div class="rot" id="rot"><div><div class="ph"></div><b>Gira l'iPhone in orizzontale</b><span>Shadowland si usa solo così, anche con gli occhiali.</span></div></div>
@@ -530,7 +530,7 @@ function animCrowd(t,e,b){
 }
 
 /* ================= modelli 3D (alieni veri + fari) ================= */
-const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',mixer:'assets/mixer.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb',cave:'assets/cave.jpg'};
+const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',ddj:'assets/ddj.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb',cave:'assets/cave.jpg'};
 /* altezza degli occhi: la stessa degli alieni (testa ~1,3 m), così li guardi in faccia */
 const EYE=1.18;
 /* il rave sta dentro una caverna aliena: panorama a 360° come sfondo, attenuato per non coprire le luci */
@@ -912,7 +912,8 @@ async function loadProps(){
     tune(st);arena=st;scene.add(st);setVenue('arena')}).catch(()=>{});
   getModel('ufo').then(g=>{tune(g.scene);ufo=normW(g.scene,15);ufo.userData.base=venue==='arena'?[16,30,-26]:[0,27,-38];
     const beamC=new THREE.Mesh(new THREE.CylinderGeometry(.6,7,26,24,1,true),new THREE.MeshBasicMaterial({color:0x66ffcc,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));beamC.position.y=-13;ufo.add(beamC);ufo.userData.beam=beamC;scene.add(ufo)}).catch(()=>{});
-  getModel('mixer').then(g=>{tune(g.scene);g.scene.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if(x.color)x.color.multiplyScalar(.55);if('envMapIntensity' in x)x.envMapIntensity=.2;if(x.emissiveIntensity!==undefined)x.emissiveIntensity=Math.min(x.emissiveIntensity,.12)})});mixer3d=normW(g.scene,1.5);mergeStatic(mixer3d);mixer3d.rotation.y=Math.PI/2;scene.add(mixer3d);placeAll()}).catch(()=>{});
+  /* consolle Pioneer DDJ-SB3: il lato coi comandi verso il DJ, larga quanto basta per leggerla dalla folla */
+  getModel('ddj').then(g=>{tune(g.scene);g.scene.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{if(x.color)x.color.multiplyScalar(.85);if('envMapIntensity' in x)x.envMapIntensity=.35;if(x.emissiveIntensity!==undefined)x.emissiveIntensity=Math.min(x.emissiveIntensity,.6)})});mixer3d=normW(g.scene,1.0);mergeStatic(mixer3d);mixer3d.rotation.y=Math.PI;scene.add(mixer3d);placeAll()}).catch(()=>{});
   getModel('rock').then(g=>{tune(g.scene);const src=normalize(g.scene,1);let k=0;const rnd=x=>{x=Math.sin(x*91.7)*43758.5;return x-Math.floor(x)};
     for(let i=0;i<22;i++){k++;const an=i/22*Math.PI*2+rnd(k)*.25,r=32+rnd(k+.3)*40,o=src.clone(true),sc=3+rnd(k+.6)*9;o.scale.setScalar(sc);o.position.set(Math.sin(an)*r,-sc*.12,-5+Math.cos(an)*r);o.rotation.y=rnd(k+.9)*6.28;scene.add(o)}}).catch(()=>{});
   getModel('arr').then(g=>{tune(g.scene);const src=normalize(g.scene,4.2);mergeStatic(src);for(let k=0;k<4;k++){const o=src.clone(true);scene.add(o);arrays.push(o)}placeAll()}).catch(()=>{});
@@ -1254,7 +1255,7 @@ function openGuide(){const B=(ic,t,txt)=>`<div class="gb2"><div class="gic">${I(
     ${B('head','Consolle e DJ','<p>Sali sul palco dietro il DJ e tocca <b>Prendi la consolle</b>. Drop fa esplodere la pista e alzare le mani, Break crea l\'attesa, il filtro chiude o apre il suono. Quando lasci la consolle il DJ continua con la tua coda, mixando un brano nell\'altro.</p>')}
     ${B('bolt','Generi e balli','<p>Gli alieni capiscono cosa stai ascoltando, techno, hip hop, latino, pop o lento, e ballano di conseguenza, a tempo coi BPM. Puoi fissare lo stile di ogni brano dal suo menu. E c\'è una sorpresa per un certo brano del 1982.</p>')}
     ${B('pad','Controller','<ul><li>Stick: muoviti e guarda.</li><li>A fuochi, X play e pausa, Y colori.</li><li>Start o B: apre e chiude la musica.</li><li>Nell\'app: croce per muoverti, A conferma, B indietro.</li></ul>')}
-    ${B('info','Crediti','<p>Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Andres Torres, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz, Jungle Jim (caverna aliena). Animazioni di ballo: Mixamo (Adobe).</p>')}
+    ${B('info','Crediti','<p>Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Howie Duhzit, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz, Jungle Jim (caverna aliena). Animazioni di ballo: Mixamo (Adobe).</p>')}
   </div></div>`,'#pInfoS')}
 function openTrackInfo(id){const t=trk(id);if(!t)return;const kv=[['Artista',t.artist],['Album',t.album&&(t.album+(t.year?' ('+t.year+')':''))],['Origine',t.id==='demo'?'Generato dal vivo nell\'app':t.url?'Link':'File importato'],
     ['Formato',t.blob&&fmtOf(t)],['Dimensione',t.blob&&fmtMB(t.blob.size||0)],['Durata',t.dur&&fmt(t.dur)],['Ballo',gLabel(t)],['File',t.fname&&t.fname!==t.name&&t.fname],
@@ -1527,7 +1528,7 @@ function autoStep(dt,want){const t=clock.elapsedTime;
 /* ================= loop ================= */
 setPal((()=>{try{return Math.min(PALS.length-1,+localStorage.getItem('a51_pal')||0)}catch(e){return 0}})());setQ(q);
 /* ================= pacchetto completo: download obbligatorio ================= */
-const SIZES={idle:2424844,ufo:1909532,mixer:3588948,arr:1268836,stage:8088104,rock:785416,beam:349304,wash:218432,dance:985540};
+const SIZES={idle:2424844,ufo:1909532,ddj:3720952,arr:1268836,stage:8088104,rock:785416,beam:349304,wash:218432,dance:985540};
 const BUF={};
 function getModel(k){return BUF[k]?parseBuf(BUF[k]):loader.loadAsync(URLS[k])}
 async function fetchBuf(k,onBytes){const r=await fetch(URLS[k],{cache:'force-cache'});if(!r.ok)throw new Error(k+' '+r.status);
