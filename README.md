@@ -81,3 +81,8 @@ Se il nome del brano o del file contiene "thriller", tutta la folla esegue all'u
 - In verticale: Area 51 Music. In orizzontale: se non suona niente sei alla consolle con l'app aperta; se la musica va già, sei direttamente nel rave.
 - Start o B sul controller aprono e chiudono la musica.
 - Leggerezza: massimo 60 fotogrammi al secondo, risoluzione massima 1,75x adattiva, scena a un terzo dei fotogrammi dietro l'app aperta, foschia con meno strati.
+
+## Tag dei brani
+- Titolo, artista, album, anno e copertina letti da MP3 (ID3 v2.2/2.3/2.4) e M4A/AAC (atomi MP4), senza librerie esterne.
+- La copertina (ridotta a 320 px) compare in lista, In riproduzione con lo spettro sopra, mini player, schermata di blocco e sullo schermo LED del palco.
+- La ricerca trova anche artista e album. I brani già importati vengono letti in sottofondo.
