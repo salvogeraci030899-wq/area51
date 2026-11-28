@@ -5,7 +5,7 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 **Sito:** https://salvogeraci030899-wq.github.io/area51/ (dopo aver attivato GitHub Pages, vedi sotto)
 
 ## Cosa c'è
-- Arena a 360° con palco centrale e maxischermo: ci cammini dentro a piedi, in mezzo a circa 180 alieni, e puoi salire sul palco.
+- Arena a 360° con palco centrale e maxischermo: ci cammini dentro a piedi, in mezzo a circa 260 alieni, e puoi salire sul palco.
 - Folla di alieni animati che reagiscono alla musica (pugni al cielo, braccia alzate, teste che annuiscono), DJ alieno con mixer.
 - Teste mobili, wash, coni di luce nel fumo, laser, strobo, fuochi, bloom.
 - Musica: demo set techno 128 BPM generato dal codice, oppure carichi un tuo brano.

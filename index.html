@@ -102,7 +102,7 @@ $('#lS').textContent='Motore pronto.';
 /* ================= renderer & scena ================= */
 const PALS=[{n:'festival',c:[0xff2fd0,0x30e0ff,0xffb830]},{n:'acid',c:[0x55ff30,0xe8ff20,0x20b0ff]},{n:'ghiaccio',c:[0x70c8ff,0xffffff,0x4060ff]},{n:'area 51',c:[0x30ff90,0x20ffd0,0xb0ff40]}];
 let pal=0;const PC=()=>PALS[pal].c.map(c=>new THREE.Color(c));
-const QUAL=[{n:'bassa',px:.55,crowd:70,bloom:false,aa:false},{n:'media',px:.8,crowd:130,bloom:true,aa:false},{n:'alta',px:1,crowd:200,bloom:true,aa:false}];
+const QUAL=[{n:'bassa',px:.55,crowd:70,bloom:false,aa:false},{n:'media',px:.8,crowd:130,bloom:true,aa:false},{n:'alta',px:1,crowd:300,bloom:true,aa:false}];
 let q=2;
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.useLegacyLights=true;
@@ -229,7 +229,7 @@ function buildCrowd(n){
   slots.push({x:0,z:-16.9,y:1.4,ry:0,dj:true});
   const rnd=s=>{let x=Math.sin(s*999)*43758.5453;return x-Math.floor(x)};
   if(venue==='arena'){slots[0]={x:0,z:-.6,y:groundAt(0,-.6),ry:0,dj:true};let k=0;
-    for(let ring=0;ring<5&&slots.length<n+1;ring++){const R=8.7+ring*1.35,cnt=Math.floor(2*Math.PI*R/1.45);
+    for(let ring=0;ring<6&&slots.length<n+1;ring++){const R=8.7+ring*1.2,cnt=Math.floor(2*Math.PI*R/1.3);
       for(let a=0;a<cnt&&slots.length<n+1;a++){k++;const ang=a/cnt*Math.PI*2+ring*.37+(rnd(k)-.5)*.12,rr=R+(rnd(k+.5)-.5)*.5,x=Math.sin(ang)*rr,z=Math.cos(ang)*rr;
         if(Math.hypot(x-CAMS[0].p[0],z-CAMS[0].p[2])<1.8)continue;if(rnd(k+.3)<.06)continue;if(blockedAt(x,z)||groundAt(x,z)>.7)continue;slots.push({x,z,y:groundAt(x,z),ry:Math.atan2(-x,-z)+(rnd(k+.7)-.5)*.4,dj:false})}}}
   else{let k=0;for(let r=0;r<40&&slots.length<n+1;r++)for(let c=-11;c<=11&&slots.length<n+1;c++){k++;const x=c*1.05+(rnd(k)-.5)*.6,z=-13+r*1.1+(rnd(k+.5)-.5)*.6;
@@ -283,7 +283,7 @@ const parseBuf=buf=>new Promise((r,j)=>loader.parse(buf,'',r,j));
 /* conteggi per qualità: [dettagliati, leggeri] */
 const COUNTS=[[16,0,0],[26,0,0],[34,0,0]];
 /* folla numerosa: 12 scheletri animati condivisi da tutti gli alieni, versione leggera per quelli lontani */
-const NCROWD=180,NRIG=12;let inst=[];
+const NCROWD=260,NRIG=16;let inst=[];
 function decimate(g,cells){g.computeBoundingBox();const bb=g.boundingBox,sz=bb.getSize(new THREE.Vector3()),c=Math.max(sz.x,sz.y,sz.z)/cells,P=g.attributes.position,n=P.count;
   const map=new Map(),remap=new Uint32Array(n),keep=[];
   for(let i=0;i<n;i++){const k=Math.floor((P.getX(i)-bb.min.x)/c)+'_'+Math.floor((P.getY(i)-bb.min.y)/c)+'_'+Math.floor((P.getZ(i)-bb.min.z)/c);let j=map.get(k);if(j===undefined){j=keep.length;map.set(k,j);keep.push(i)}remap[i]=j}
@@ -301,7 +301,7 @@ function buildMass(M){
   const sm0=rigs[0],hiGeo=sm0.geometry.clone();hiGeo.applyMatrix4(sm0.bindMatrix);const loGeo=decimate(hiGeo,46);
   let n=0;crowd.slots.forEach((sl,i)=>{if(sl.dj||n>=NCROWD)return;n++;const r=rigs[i%NRIG];const holder=new THREE.Group();holder.position.set(sl.x,sl.y,sl.z);holder.rotation.y=sl.ry+glbRot;holder.scale.setScalar(sl.sc||1);
     const mk=g=>{const m=new THREE.SkinnedMesh(g,r.material);m.bindMode=THREE.DetachedBindMode;m.bind(r.skeleton,new THREE.Matrix4());m.frustumCulled=false;holder.add(m);return m};
-    const hi=mk(hiGeo),lo=mk(loGeo);lo.visible=false;glbGroup.add(holder);glbSlots.add(i);inst.push({holder,hi,lo})});
+    const hi=mk(hiGeo),lo=mk(loGeo);lo.visible=false;glbGroup.add(holder);glbSlots.add(i);const rr=k=>{const x=Math.sin((i+1)*k*12.9898)*43758.5453;return x-Math.floor(x)};inst.push({holder,hi,lo,baseY:sl.y,ry:sl.ry+glbRot,jumpy:rr(1.3),groove:.5+rr(2.1),ph:rr(3.7)*6.28,y:0,vy:0,jumpAt:0,spinT:-9,dist:Math.hypot(sl.x,sl.z)})});
   return true}
 let lodTick=0;
 function updLOD(){if(!inst.length||(lodTick++%8))return;const cx=camera.position.x,cz=camera.position.z;inst.forEach(o=>{const near=Math.hypot(o.holder.position.x-cx,o.holder.position.z-cz)<7.5;o.hi.visible=near;o.lo.visible=!near})}
@@ -337,15 +337,43 @@ function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
     const w=Math.min(1,Math.max(0,(e-.25)*2.2));const sw=Math.sin(ph)*.35;
     if(a.style===9){aim(B.LeftArm,B.LeftForeArm,charDir(h,.25,-.55,.8).clone(),.9);aim(B.LeftForeArm,B.LeftHand,charDir(h,-.1,-.25,1).clone(),.9);
       aim(B.RightArm,B.RightForeArm,charDir(h,-.25,-.55+(b>.6?1.4:0),.8).clone(),.9);aim(B.RightForeArm,B.RightHand,charDir(h,.1,-.25+(b>.6?1.2:0),1).clone(),.9)}
-    else if(a.style===0){aim(B.RightArm,B.RightForeArm,charDir(h,-.25,.7+sw*.3,.55).clone(),w);aim(B.RightForeArm,B.RightHand,charDir(h,-.05,1,.25).clone(),w)}
-    else if(a.style===1){aim(B.LeftArm,B.LeftForeArm,charDir(h,.6+sw*.2,.8,.1).clone(),w);aim(B.LeftForeArm,B.LeftHand,charDir(h,.4+sw*.4,1,.1).clone(),w);
-      aim(B.RightArm,B.RightForeArm,charDir(h,-.6+sw*.2,.8,.1).clone(),w);aim(B.RightForeArm,B.RightHand,charDir(h,-.4+sw*.4,1,.1).clone(),w)}
-    else if(a.style===3){aim(B.LeftArm,B.LeftForeArm,charDir(h,.2,1,.15).clone(),w);aim(B.LeftForeArm,B.LeftHand,charDir(h,.2+sw,1,0).clone(),w);
-      aim(B.RightArm,B.RightForeArm,charDir(h,-.2,1,.15).clone(),w);aim(B.RightForeArm,B.RightHand,charDir(h,-.2+sw,1,0).clone(),w)}
-    if(a.style!==8){_ax.set(1,0,0).applyQuaternion(h.quaternion);turn(B.Head,_ax,(a.style===9?.3:.08)+Math.sin(ph)*.16*(.4+e)+b*.06);
-      _ax.set(0,0,1).applyQuaternion(h.quaternion);turn(B.Spine1,_ax,Math.sin(ph*.5)*.07);turn(B.Neck,U,Math.sin(t*.6+a.off)*.25)}
-    else{_ax.set(1,0,0).applyQuaternion(h.quaternion);turn(B.Head,_ax,b*.12)}
+    else if(!a.sl.dj){danceMove(a,B,h,ph,e,b,t)}
+    if(a.sl.dj){_ax.set(1,0,0).applyQuaternion(h.quaternion);turn(B.Head,_ax,.3+Math.sin(ph)*.16*(.4+e)+b*.06);turn(B.Neck,U,Math.sin(t*.6)*.25)}
   })}
+/* repertorio di mosse: ogni scheletro cambia mossa ogni ~8 battute, scegliendo in base all'energia della musica */
+const MOVES={low:['nod','sway','swing','nod'],mid:['pump','wave','robot','point','swing','clap'],high:['vup','clap','pump','headbang','wave','vup']};
+function danceMove(a,B,h,ph,e,b,t){
+  const tier=e<.38?'low':e<.66?'mid':'high',win=Math.floor((t+a.off*3)/15),list=MOVES[tier];
+  const hsh=Math.sin((win+1)*(a.off+1)*7.13)*43758.5;const mv=list[Math.floor((hsh-Math.floor(hsh))*list.length)];
+  const w=.55+.45*Math.min(1,e*1.6),sw=Math.sin(ph*.5),A=(bn,ch,x,y,z)=>aim(B[bn],B[ch],charDir(h,x,y,z).clone(),w);
+  _ax.set(1,0,0).applyQuaternion(h.quaternion);const nodX=_ax.clone();
+  switch(mv){
+    case 'pump':A('RightArm','RightForeArm',-.2,.65+b*.45,.55);A('RightForeArm','RightHand',-.05,1,.2+b*.3);break;
+    case 'vup':A('LeftArm','LeftForeArm',.6,.85+.1*Math.sin(ph),.1);A('LeftForeArm','LeftHand',.5,1,0);A('RightArm','RightForeArm',-.6,.85+.1*Math.sin(ph+1),.1);A('RightForeArm','RightHand',-.5,1,0);break;
+    case 'clap':{const c=b>.55?-.35:.3;A('LeftArm','LeftForeArm',.3,1,.15);A('LeftForeArm','LeftHand',c,1,.1);A('RightArm','RightForeArm',-.3,1,.15);A('RightForeArm','RightHand',-c,1,.1);break}
+    case 'wave':A('LeftArm','LeftForeArm',.3+sw*.55,1,.1);A('LeftForeArm','LeftHand',.3+sw*.8,1,0);A('RightArm','RightForeArm',-.3+sw*.55,1,.1);A('RightForeArm','RightHand',-.3+sw*.8,1,0);break;
+    case 'robot':{const u=Math.sin(ph);A('LeftArm','LeftForeArm',1,0,.15);A('LeftForeArm','LeftHand',0,u,.4);A('RightArm','RightForeArm',-1,0,.15);A('RightForeArm','RightHand',0,-u,.4);break}
+    case 'point':A('RightArm','RightForeArm',-.1,.3+b*.35,1);A('RightForeArm','RightHand',-.05,.35+b*.35,1);break;
+    case 'swing':A('LeftArm','LeftForeArm',.15,-1,Math.sin(ph)*.7);A('LeftForeArm','LeftHand',.1,-.6,.6+Math.sin(ph)*.5);A('RightArm','RightForeArm',-.15,-1,-Math.sin(ph)*.7);A('RightForeArm','RightHand',-.1,-.6,.6-Math.sin(ph)*.5);break;
+    case 'headbang':turn(B.Spine1,nodX,.18+Math.sin(ph)*.18*(.5+e));break;
+    case 'sway':_ax.set(0,0,1).applyQuaternion(h.quaternion);turn(B.Spine1,_ax,sw*.14);break;
+  }
+  const nod=mv==='headbang'?Math.sin(ph)*.5*(.5+e):Math.sin(ph)*.18*(.35+e)+b*.08;turn(B.Head,nodX,.06+nod);
+  _ax.set(0,0,1).applyQuaternion(h.quaternion);turn(B.Spine1,_ax,sw*.06);turn(B.Neck,U,Math.sin(t*.6+a.off)*.22);
+}
+/* ogni alieno della folla: salti sui colpi di cassa, salto collettivo sui drop, ondeggiamento, giravolte */
+let prevBeatT=0,lastDropJump=-99;
+function animInst(t,dt,e,b){if(!inst.length)return;const edge=lastBeat!==prevBeatT;prevBeatT=lastBeat;const ph0=t*128/60*Math.PI;
+  if(edge&&e>.8&&t-lastDropJump>6){lastDropJump=t;inst.forEach(o=>{o.jumpAt=t+o.dist*.035+Math.random()*.12})}
+  const pj=e>.66?.55:e>.45?.22:e>.3?.05:0;
+  inst.forEach(o=>{const h=o.holder;
+    if(edge&&o.y<=0&&Math.random()<o.jumpy*pj)o.vy=1.9+Math.random()*1.2;
+    if(o.jumpAt&&t>=o.jumpAt){o.vy=2.5+Math.random()*1.1;o.jumpAt=0}
+    if(edge&&e>.7&&Math.random()<.006)o.spinT=t;
+    o.vy-=9.8*dt;o.y+=o.vy*dt;if(o.y<0){o.y=0;o.vy=0}
+    const ph=ph0+o.ph,bob=o.y>0?0:Math.abs(Math.sin(ph))*.045*(.25+e)*o.groove;
+    const spin=t-o.spinT<.7?(t-o.spinT)/.7*Math.PI*2:0;
+    h.position.y=o.baseY+o.y+bob;h.rotation.set(o.y>0?-.08:0,o.ry+Math.sin(t*.5+o.ph)*.16+spin,Math.sin(ph*.5)*.06*o.groove)})}
 /* fari: teste mobili appese al truss + wash sul bordo del palco */
 let fixtures=[];
 async function loadFixtures(){try{const [bm,ws]=await Promise.all([getModel('beam'),getModel('wash')]);
@@ -362,7 +390,7 @@ let fixLens=[];
 function animFixtures(t,C,e,b){fixtures.forEach(f=>{if(f.type==='beam'){f.o.position.set(spots[f.i].sp.position.x,spots[f.i].sp.position.y+.55,spots[f.i].sp.position.z);const s=spots[f.i];const dx=s.tg.position.x-f.o.position.x,dz=s.tg.position.z-f.o.position.z;f.o.rotation.y=Math.atan2(dx,dz)}else if(venue!=='arena')f.o.rotation.y=Math.sin(t*.7+f.i)*.4});
   fixLens.forEach(([m,i])=>{const c=C[i%3];if(m.emissive){m.emissive.copy(c);m.emissiveIntensity=.5+e*.8+b*.7}else m.color.copy(c).multiplyScalar(1.1+e*1.2+b)})}
 $('#fileM').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;toast('Carico il modello…');useCustom(await f.arrayBuffer(),true);e.target.value=''});
-$('#bRot').onclick=()=>{glbRot+=Math.PI;actors.forEach(a=>{if(a.sl.dj)a.holder.rotation.y+=Math.PI});inst.forEach(o=>o.holder.rotation.y+=Math.PI)};
+$('#bRot').onclick=()=>{glbRot+=Math.PI;actors.forEach(a=>{if(a.sl.dj)a.holder.rotation.y+=Math.PI});inst.forEach(o=>o.ry+=Math.PI)};
 $('#bReset').onclick=()=>{glbData=null;idb.del('alien').catch(()=>{});$('#bReset').hidden=true;toast('Torno agli alieni del festival');useDefault()};
 /* ================= location: festival all'aperto / arena ================= */
 const arenaParts=[];
@@ -581,7 +609,7 @@ function frame(){
   haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=.029+eB*.048+.016*Math.sin(t+s.userData.ph)});
   /* fuochi */
   if(sparkLife<4){sparkLife+=dt;for(let i=0;i<SPARK;i++){sVel[i*3+1]-=6*dt;for(let k=0;k<3;k++)sPos[i*3+k]+=sVel[i*3+k]*dt}sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=Math.max(0,1-sparkLife/4);sparks.visible=true}else sparks.visible=false;
-  drawLed(t);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);updLOD();animFixtures(t,C,eB,beat);animProps(t,eB,beat);
+  drawLed(t);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);animInst(t,dt,eB,beat);updLOD();animFixtures(t,C,eB,beat);animProps(t,eB,beat);
   if(QUAL[q].bloom){bloom.strength=.95+eB*.6+beat*.3;trails.uniforms.damp.value=Math.min(.93,.74+eB*.16);grade.uniforms.uT.value=t;grade.uniforms.uB.value=beat;grade.uniforms.uH.value=hueShift*6.283;grade.uniforms.uW.value=Math.max(0,eB-.55)*2+(sparkLife<1.5?1-sparkLife/1.5:0);composer.render()}else renderer.render(scene,camera);
   fpsA+=dt;fpsN++;if(fpsA>2){const f=fpsN/fpsA;fpsA=0;fpsN=0;const old=dynScale;
     /* risoluzione adattiva silenziosa: la qualità resta quella scelta, cambia solo la nitidezza quanto basta */
