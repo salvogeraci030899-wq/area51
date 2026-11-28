@@ -726,7 +726,7 @@ function rigDance(a,k,t,dt,e){if(!DCLIPS||!a.mixer)return;if(curGenre==='thrille
   if(D.act){let r=curBPM&&D.clipBpm?curBPM/D.clipBpm:1;while(r>1.35)r/=2;while(r<.7)r*=2;r=Math.max(.8,Math.min(1.25,r));D.act.setEffectiveTimeScale(D.act.getEffectiveTimeScale()+(r-D.act.getEffectiveTimeScale())*Math.min(1,dt*2))}
   a.procW=(a.procW??1)+((D.cur==='proc'||t<handsUp?1:0)-(a.procW??1))*Math.min(1,dt*(t<handsUp?5:1.6))}
 /* drop: tutta la folla con le mani in alto per circa due battute */
-let handsUp=-99;function cheer(){handsUp=clock.elapsedTime+3.4}
+let handsUp=-99;function cheer(){handsUp=clock.elapsedTime+3.4;typeof co2Fire==='function'&&co2Fire(2.2)}
 /* ---- riconoscimento del genere dall'audio: BPM, cassa dritta, energia ---- */
 const OR=50,ON=400;const onK=new Float32Array(ON),onC=new Float32Array(ON);let onI=0,onT=-1,prevKB=0,prevMB=0,kAcc=0,cAcc=0,eAcc=0,eN=0,lastCls=0,votes=[],curGenre='techno',curBPM=128,genreSince=0;
 /* onset a passo fisso (50 al secondo), indipendente dagli fps: cassa da sola e cassa+rullante */
@@ -1530,6 +1530,41 @@ function autoStep(dt,want){const t=clock.elapsedTime;
   {const sy=Math.atan2(-(0-pos[0]),-(-1-pos[2])),lim=auto.st==='walk'?.95:.6;face=sy+Math.max(-lim,Math.min(lim,wrapA(face-sy)))}
   yaw+=wrapA(face-yaw)*Math.min(1,dt*(auto.st==='walk'?2.2:1.4));pitch+=(pt-pitch)*Math.min(1,dt*1.6)}
 
+
+/* ================= nebbia a terra + getti CO2 ================= */
+/* texture di nebbia: rumore morbido generato una volta, ripetibile senza cuciture */
+const fogTex=(()=>{const N=256,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N);
+  const R=(i,j,p)=>{i=((i%p)+p)%p;j=((j%p)+p)%p;const h=Math.sin(i*127.1+j*311.7+p*74.7)*43758.5453;return h-Math.floor(h)};
+  const vn=(u,v,p)=>{const i=Math.floor(u),j=Math.floor(v),fu=u-i,fv=v-j,a=fu*fu*(3-2*fu),b=fv*fv*(3-2*fv);
+    return (R(i,j,p)*(1-a)+R(i+1,j,p)*a)*(1-b)+(R(i,j+1,p)*(1-a)+R(i+1,j+1,p)*a)*b};
+  for(let y=0;y<N;y++)for(let X=0;X<N;X++){let v=0,am=.55,f=4;for(let o=0;o<4;o++){v+=vn(X/N*f,y/N*f,f)*am;am*=.5;f*=2}
+    v=Math.max(0,Math.min(1,(v-.32)*1.9));const k=(y*N+X)*4;im.data[k]=im.data[k+1]=im.data[k+2]=255;im.data[k+3]=v*255}
+  x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);return t})();
+const fogLayers=[[.16,.2],[.42,.13]].map(([y,o],i)=>{const tx=fogTex.clone();tx.needsUpdate=true;tx.repeat.set(4+i*2,4+i*2);
+  const m=new THREE.Mesh(new THREE.RingGeometry(5.7,17,48,1),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:o,depthWrite:false,color:0xffffff,toneMapped:false}));
+  m.rotation.x=-Math.PI/2;m.position.y=y;m.renderOrder=2;m.userData={o,i};scene.add(m);return m});
+/* getti CO2: 8 ugelli sul bordo del palco, particelle bianche che salgono e si allargano */
+const CO2N=8,CO2P=48,co2Pos=new Float32Array(CO2N*CO2P*3),co2Age=new Float32Array(CO2N*CO2P).fill(9),co2Vel=new Float32Array(CO2N*CO2P*3);
+const co2Geo=new THREE.BufferGeometry();co2Geo.setAttribute('position',new THREE.BufferAttribute(co2Pos,3));
+const co2Sprite=(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,.9)');g.addColorStop(.5,'rgba(255,255,255,.35)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})();
+const co2=new THREE.Points(co2Geo,new THREE.PointsMaterial({map:co2Sprite,size:1.3,transparent:true,opacity:.24,depthWrite:false,sizeAttenuation:true,color:0xaeb8c6,toneMapped:false}));
+co2.frustumCulled=false;co2.visible=false;scene.add(co2);let co2Until=0,co2Next=0;const co2Em=new Float32Array(CO2N);
+function co2Fire(d){co2Until=Math.max(co2Until,clock.elapsedTime+(d||1.8))}
+function updAtmo(t,dt,C,eB){const A=venue==='arena';
+  fogLayers.forEach(m=>{m.visible=A&&(perf!=='eco'||m.userData.i===0);const tx=m.material.map;tx.offset.x=(t*(.012+.006*m.userData.i))%1;tx.offset.y=(t*.008*(m.userData.i?-1:1))%1;
+    m.material.color.copy(C[m.userData.i%3]).lerp(new THREE.Color(1,1,1),.3);m.material.opacity=m.userData.o*(.75+eB*.5)*(breakT0?1.35:1)});
+  const on=A&&t<co2Until;let live=false;const n=CO2N*CO2P;
+  for(let j=0;j<CO2N;j++){const a=(j+.5)/CO2N*Math.PI*2,nx=Math.sin(a)*5.3,nz=Math.cos(a)*5.3;
+    /* flusso continuo: circa 45 particelle al secondo per ugello, così il getto è una colonna e non una palla */
+    if(on)co2Em[j]+=dt*55;else co2Em[j]=0;
+    for(let p=0;p<CO2P;p++){const i=j*CO2P+p;
+      if(co2Age[i]>.85&&co2Em[j]>=1){co2Em[j]-=1;co2Age[i]=0;co2Pos[i*3]=nx;co2Pos[i*3+1]=1.2;co2Pos[i*3+2]=nz;
+        co2Vel[i*3]=(Math.random()-.5)*1.4+Math.sin(a)*.8;co2Vel[i*3+1]=15+Math.random()*3;co2Vel[i*3+2]=(Math.random()-.5)*1.4+Math.cos(a)*.8}
+      if(co2Age[i]<=.85){co2Age[i]+=dt;live=true;const k=Math.exp(-dt*.5);co2Vel[i*3]*=k;co2Vel[i*3+1]*=k;co2Vel[i*3+2]*=k;
+        co2Pos[i*3]+=co2Vel[i*3]*dt;co2Pos[i*3+1]+=co2Vel[i*3+1]*dt;co2Pos[i*3+2]+=co2Vel[i*3+2]*dt}
+      else co2Pos[i*3+1]=-50}}
+  co2.visible=live;if(live){co2Geo.attributes.position.needsUpdate=true;co2.material.size=1.9}}
+
 /* ================= loop ================= */
 setPal((()=>{try{return Math.min(PALS.length-1,+localStorage.getItem('a51_pal')||0)}catch(e){return 0}})());setQ(q);
 /* ================= pacchetto completo: download obbligatorio ================= */
@@ -1619,7 +1654,7 @@ function frame(now){
   haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=(.022+eB*.034+.012*Math.sin(t+s.userData.ph))*hazeK*Math.min(1,Math.max(0,(s.position.distanceTo(camera.position)-s.scale.x*.35)/5))});
   /* fuochi */
   if(sparkLife<4){sparkLife+=dt;for(let i=0;i<SPARK;i++){sVel[i*3+1]-=6*dt;for(let k=0;k<3;k++)sPos[i*3+k]+=sVel[i*3+k]*dt}sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=Math.max(0,1-sparkLife/4);sparks.visible=true}else sparks.visible=false;
-  drawLed(t);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);animInst(t,dt,eB,beat);updLOD();animFixtures(t,C,eB,beat);animProps(t,eB,beat);
+  drawLed(t);updAtmo(t,dt,C,eB);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);animInst(t,dt,eB,beat);updLOD();animFixtures(t,C,eB,beat);animProps(t,eB,beat);
   if(QUAL[q].bloom){bloom.strength=.95+eB*.6+beat*.3;trails.uniforms.damp.value=Math.min(.93,.74+eB*.16);grade.uniforms.uT.value=t;grade.uniforms.uB.value=beat;grade.uniforms.uH.value=hueShift*6.283;grade.uniforms.uW.value=Math.max(0,eB-.55)*2+(sparkLife<1.5?1-sparkLife/1.5:0);composer.render()}else renderer.render(scene,camera);
   fpsA+=dt;fpsN++;if(fpsA>2){const f=fpsN/fpsA;fpsA=0;fpsN=0;const old=dynScale;
     /* risoluzione adattiva silenziosa: la qualità resta quella scelta, cambia solo la nitidezza quanto basta */
