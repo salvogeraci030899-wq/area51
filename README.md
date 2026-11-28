@@ -15,8 +15,8 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 ## Comandi
 | Controller | Tastiera | Azione |
 |---|---|---|
-| Un dito | – | Cammini verso il punto toccato (in basso: indietro) |
-| Due dita | – | Corri; ruotandole ti giri |
+| Pollice sinistro | – | Joystick: cammina, fino in fondo corri |
+| Pollice destro | – | Trascina per guardarti intorno, doppio tocco fuochi |
 | Stick sinistro | WASD | Cammina |
 | Stick destro | Frecce | Guarda |
 | A | Spazio | Fuochi |

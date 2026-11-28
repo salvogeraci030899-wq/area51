@@ -39,6 +39,8 @@ h1{margin:0;font-weight:800;font-size:clamp(36px,8vw,88px);line-height:.95;backg
 .dot{width:8px;height:8px;border-radius:50%;background:var(--acc);box-shadow:0 0 10px var(--acc)}
 .toast{position:fixed;left:50%;top:max(14px,env(safe-area-inset-top));transform:translateX(-50%);background:rgba(20,20,30,.88);padding:10px 18px;border-radius:12px;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
+.joy{position:fixed;width:130px;height:130px;margin:-65px 0 0 -65px;border-radius:50%;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.06);pointer-events:none}
+.knob{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;background:rgba(255,255,255,.5)}
 .load{position:fixed;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--dim);background:#000;z-index:5}
 .load b{display:block;color:#fff;font-size:22px;margin-bottom:6px}
 .lbox{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(460px,86vw)}
@@ -70,13 +72,14 @@ h1{margin:0;font-weight:800;font-size:clamp(36px,8vw,88px);line-height:.95;backg
       <button class="btn" data-nav id="bRot" hidden>Gira il modello</button>
       <button class="btn" data-nav id="bReset" hidden>Torna agli alieni del festival</button>
     </div>
-    <div class="keys"><span><b>Un dito</b> cammini verso il punto (in basso: indietro)</span><span><b>Due dita</b> corri, ruotale per girarti</span><span><b>Nessun dito</b> ti fermi</span><span>Puoi salire sul palco dai gradini</span><span><b>A / doppio tocco</b> fuochi</span><span><b>X</b> torna al punto di partenza</span><span><b>Y</b> colori</span><span><b>Start</b> menu</span><span><b>B</b> nascondi</span></div>
+    <div class="keys"><span><b>Pollice sinistro</b> joystick: cammina, spingi fino in fondo per correre</span><span><b>Pollice destro</b> trascina per guardarti intorno</span><span><b>Doppio tocco a destra</b> fuochi</span><span>Puoi salire sul palco dai gradini</span><span><b>A / doppio tocco</b> fuochi</span><span><b>X</b> torna al punto di partenza</span><span><b>Y</b> colori</span><span><b>Start</b> menu</span><span><b>B</b> nascondi</span></div>
     <div class="keys"><span>Modelli 3D (Sketchfab, CC BY 4.0): "Alien Walk" e "Grey Alien idle" di ShaxerTakkuY · "Alien Rumba Dancing" di renatosg182 · "Moving Head Beam (low Poly)" di Lord Henry · "Low Poly Wash Moving Head" di CN Entertainment · "Metaverse Concert Stage" di AGUNG.IHACKSTUFF · "UFO" di sebslom · "DJ Mixer desk" di Andres Torres · "Line Array" di Wilmer Jose Saumeth Suarez · "Eroded Desert Rock" di bilgehan.korkmaz</span></div>
     <div class="keys"><span>Tastiera: WASD, frecce per guardare, spazio fuochi, C camera, P colori, M menu · Touch: trascina per guardare, doppio tocco fuochi</span></div>
   </div>
 </div>
 <div class="tick"><span class="dot"></span><b id="track">Area 51 · in attesa del set</b></div>
 <div class="toast" id="toast"></div>
+<div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
 
 <script type="module">
 const $=s=>document.querySelector(s);
@@ -482,9 +485,16 @@ const KM={Enter:'a',' ':'a',Escape:'b',c:'x',C:'x',p:'y',P:'y',m:'start',M:'star
 addEventListener('keydown',e=>{kd[e.key.toLowerCase()]=1;const k=KM[e.key];if(!k)return;const menu=!ui.classList.contains('off');if(!menu&&'udlr'.includes(k))return;e.preventDefault();press(k)});
 addEventListener('keyup',e=>{kd[e.key.toLowerCase()]=0});
 let lastTap=0;
-renderer.domElement.addEventListener('pointerdown',e=>{touches.set(e.pointerId,{x:e.clientX,y:e.clientY});twistPrev=null;const n=performance.now();if(n-lastTap<280&&touches.size===1)burst();lastTap=n});
-addEventListener('pointermove',e=>{if(touches.has(e.pointerId))touches.set(e.pointerId,{x:e.clientX,y:e.clientY})});
-const lift=e=>{touches.delete(e.pointerId);twistPrev=null};addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
+const JR=60;let joyId=null,joy={x:0,y:0,sx:0,sy:0};
+renderer.domElement.addEventListener('pointerdown',e=>{const left=e.clientX<innerWidth/2;
+  if(left&&joyId===null){joyId=e.pointerId;joy={x:e.clientX,y:e.clientY,sx:e.clientX,sy:e.clientY};const j=$('#joy');j.style.left=e.clientX+'px';j.style.top=e.clientY+'px';j.hidden=false;$('#knob').style.transform=''}
+  else{touches.set(e.pointerId,{x:e.clientX,y:e.clientY});const n=performance.now();if(n-lastTap<280)burst();lastTap=n}});
+addEventListener('pointermove',e=>{
+  if(e.pointerId===joyId){joy.x=e.clientX;joy.y=e.clientY;let dx=joy.x-joy.sx,dy=joy.y-joy.sy;const d=Math.hypot(dx,dy);if(d>JR){dx*=JR/d;dy*=JR/d}$('#knob').style.transform=`translate(${dx}px,${dy}px)`;return}
+  const p=touches.get(e.pointerId);if(!p)return;
+  /* destra: trascini per guardarti intorno */
+  yaw-=(e.clientX-p.x)*.0055;pitch=Math.max(-.9,Math.min(.9,pitch-(e.clientY-p.y)*.0045));p.x=e.clientX;p.y=e.clientY});
+const lift=e=>{if(e.pointerId===joyId){joyId=null;$('#joy').hidden=true;return}touches.delete(e.pointerId)};addEventListener('pointerup',lift);addEventListener('pointercancel',lift);
 ui.addEventListener('click',e=>{if(e.target===ui&&mode!=='idle')hideUI()});
 const held={};
 function pollPad(dt){const gp=(navigator.getGamepads?[...navigator.getGamepads()]:[]).find(Boolean);let mx=0,mz=0,lx2=0,ly2=0;const menu=!ui.classList.contains('off');
@@ -494,14 +504,11 @@ function pollPad(dt){const gp=(navigator.getGamepads?[...navigator.getGamepads()
     for(const k in st){if(st[k]&&!held[k]){held[k]=1;if(menu||!'udlr'.includes(k))press(k)}else if(!st[k])held[k]=0}}
   if(menu)return;
   if(kd.w)mz=-1;if(kd.s)mz=1;if(kd.a)mx=-1;if(kd.d)mx=1;if(kd.arrowleft)lx2=-1;if(kd.arrowright)lx2=1;if(kd.arrowup)ly2=-1;if(kd.arrowdown)ly2=1;
-  /* a piedi: un dito = cammini verso il punto toccato e ti giri verso di lui; in basso = indietro; due dita = corri, ruotandole giri sul posto */
+  /* joystick a sinistra: su = avanti, giù = indietro, lati = passo laterale; spinto fino in fondo = corsa */
   dtLast=dt;const want=new THREE.Vector3();
-  if(touches.size){let ax=0,ay=0;touches.forEach(p=>{ax+=p.x;ay+=p.y});ax/=touches.size;ay/=touches.size;
-    const nx=(ax/innerWidth)*2-1,ny=-((ay/innerHeight)*2-1);const spd=touches.size>1?5.2:2.2;
-    const back=ny<-.55;const fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
-    want.set(fx*(back?-1:1)+rx*nx*.6,0,fz*(back?-1:1)+rz*nx*.6).normalize().multiplyScalar(spd);
-    yaw-=nx*dt*1.2;
-    if(touches.size>1){const [a,b]=[...touches.values()];const ang=Math.atan2(b.y-a.y,b.x-a.x);if(twistPrev!==null){let d=ang-twistPrev;if(d>Math.PI)d-=2*Math.PI;if(d<-Math.PI)d+=2*Math.PI;yaw-=d}twistPrev=ang}}
+  if(joyId!==null){let jx=(joy.x-joy.sx)/JR,jy=(joy.y-joy.sy)/JR;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
+    if(m>.12){const spd=m>.9?5:2.4*Math.min(1,m/.9);const fx=Math.sin(yaw),fz=-Math.cos(yaw),rx=Math.cos(yaw),rz=Math.sin(yaw);
+      const f=-jy,r=jx,l=Math.hypot(f,r)||1;want.set((fx*f+rx*r)/l*spd,0,(fz*f+rz*r)/l*spd)}}
   /* controller e tastiera */
   yaw-=lx2*dt*1.7;pitch=Math.max(-.9,Math.min(.9,pitch-ly2*dt*1.2));
   if(mx||mz){const c=Math.cos(yaw),s2=Math.sin(yaw);want.x+=(mx*c+mz*s2)*3.4;want.z+=(-mx*s2+mz*c)*3.4}
