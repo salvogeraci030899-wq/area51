@@ -312,7 +312,7 @@ $('#lS').textContent='Motore pronto.';
 /* ================= renderer & scena ================= */
 const PALS=[{n:'festival',c:[0xff2fd0,0x30e0ff,0xffb830]},{n:'acid',c:[0x55ff30,0xe8ff20,0x20b0ff]},{n:'ghiaccio',c:[0x70c8ff,0xffffff,0x4060ff]},{n:'area 51',c:[0x30ff90,0x20ffd0,0xb0ff40]}];
 let pal=0;const PC=()=>PALS[pal].c.map(c=>new THREE.Color(c));
-const QUAL=[{n:'bassa',px:.55,crowd:70,bloom:false,aa:false},{n:'media',px:.8,crowd:130,bloom:true,aa:false},{n:'alta',px:1,crowd:300,bloom:true,aa:false}];
+const QUAL=[{n:'bassa',px:.55,crowd:70,bloom:false,aa:false},{n:'media',px:.8,crowd:130,bloom:true,aa:false},{n:'alta',px:1,crowd:200,bloom:true,aa:false}];
 let q=2;
 const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});
 renderer.useLegacyLights=true;
@@ -340,7 +340,7 @@ function setupPost(){composer=new EffectComposer(renderer);composer.addPass(new 
   composer.addPass(grade);smaa=new SMAAPass(innerWidth,innerHeight);composer.addPass(smaa)}
 setupPost();
 let dynScale=1;
-function resize(){const pr=Math.min(2.2,(devicePixelRatio||1)*QUAL[q].px*.75*dynScale);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);if(smaa)smaa.enabled=QUAL[q].aa;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function resize(){const pr=Math.min(2,(devicePixelRatio||1)*QUAL[q].px*.75*dynScale);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);if(smaa)smaa.enabled=QUAL[q].aa;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
 
 /* environment: stanza buia con pannelli neon, per i riflessi su pelle e occhi */
@@ -356,7 +356,7 @@ const _fp0=scene.children.length;
 const deck=new THREE.Mesh(new THREE.BoxGeometry(30,1.4,9),metal);deck.position.set(0,.7,-19.5);scene.add(deck);
 const backW=new THREE.Mesh(new THREE.BoxGeometry(44,18,1),metal);backW.position.set(0,9,-25);scene.add(backW);
 /* ledwall */
-const lc=document.createElement('canvas');lc.width=1024;lc.height=512;const lx=lc.getContext('2d');
+const lc=document.createElement('canvas');lc.width=512;lc.height=256;const lx=lc.getContext('2d');let ledTick=0;
 const ledTex=new THREE.CanvasTexture(lc);ledTex.colorSpace=THREE.SRGBColorSpace;
 const led=new THREE.Mesh(new THREE.PlaneGeometry(22,11),new THREE.MeshBasicMaterial({map:ledTex,color:0x8c8c8c,toneMapped:false}));led.position.set(0,8.6,-24.4);scene.add(led);
 const sideLeds=[-1,1].map(s=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(5,14),new THREE.MeshBasicMaterial({map:ledTex,color:0x8c8c8c,toneMapped:false}));m.position.set(s*15.5,8,-24.3);scene.add(m);return m});
@@ -500,7 +500,7 @@ const parseBuf=buf=>new Promise((r,j)=>loader.parse(buf,'',r,j));
 /* conteggi per qualità: [dettagliati, leggeri] */
 const COUNTS=[[16,0,0],[26,0,0],[34,0,0]];
 /* folla numerosa: 12 scheletri animati condivisi da tutti gli alieni, versione leggera per quelli lontani */
-const NCROWD=260,NRIG=16;let inst=[];
+const NCROWD=200,NRIG=16;let crowdLimit=200;let inst=[];
 function decimate(g,cells){g.computeBoundingBox();const bb=g.boundingBox,sz=bb.getSize(new THREE.Vector3()),c=Math.max(sz.x,sz.y,sz.z)/cells,P=g.attributes.position,n=P.count;
   const map=new Map(),remap=new Uint32Array(n),keep=[];
   for(let i=0;i<n;i++){const k=Math.floor((P.getX(i)-bb.min.x)/c)+'_'+Math.floor((P.getY(i)-bb.min.y)/c)+'_'+Math.floor((P.getZ(i)-bb.min.z)/c);let j=map.get(k);if(j===undefined){j=keep.length;map.set(k,j);keep.push(i)}remap[i]=j}
@@ -535,7 +535,13 @@ function buildMass(M){
     const hi=mk(hiGeo),lo=mk(loGeo);lo.visible=false;glbGroup.add(holder);glbSlots.add(i);const rr=k=>{const x=Math.sin((i+1)*k*12.9898)*43758.5453;return x-Math.floor(x)};inst.push({holder,hi,lo,rig:i%NRIG,sc:sl.sc||1,baseY:sl.y,ry:sl.ry+glbRot,rya:Math.atan2(-sl.x,-sl.z)+glbRot,jumpy:rr(1.3),groove:.5+rr(2.1),ph:rr(3.7)*6.28,y:0,vy:0,jumpAt:0,spinT:-9,dist:Math.hypot(sl.x,sl.z)})});
   return true}
 let lodTick=0;
-function updLOD(){if(!inst.length||(lodTick++%8))return;const cx=camera.position.x,cz=camera.position.z;inst.forEach(o=>{const near=Math.hypot(o.holder.position.x-cx,o.holder.position.z-cz)<7.5;o.hi.visible=near;o.lo.visible=!near})}
+const _frus=new THREE.Frustum(),_pv=new THREE.Matrix4(),_sph=new THREE.Sphere(new THREE.Vector3(),1.1);
+/* ogni 4 fotogrammi: chi non è in inquadratura non si disegna, i 22 più vicini in alta definizione, gli altri semplificati */
+function updLOD(){if(!inst.length||(lodTick++%4))return;camera.updateMatrixWorld();_pv.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_frus.setFromProjectionMatrix(_pv);
+  const cx=camera.position.x,cz=camera.position.z,near=[];
+  inst.forEach((o,i)=>{const hp=o.holder.position;_sph.center.set(hp.x,hp.y+.8,hp.z);const vis=i<crowdLimit&&_frus.intersectsSphere(_sph);o.vis=vis;o.d2=(hp.x-cx)**2+(hp.z-cz)**2;
+    o.hi.visible=false;o.lo.visible=vis;if(vis&&o.d2<36)near.push(o)});
+  near.sort((a,b)=>a.d2-b.d2);for(let k=0;k<Math.min(22,near.length);k++){near[k].hi.visible=true;near[k].lo.visible=false}}
 function buildActors(){
   clearGLB();if(!models.length||!crowd)return;
   if(!custom){glbGroup=new THREE.Group();scene.add(glbGroup);glbSlots=new Set();
@@ -1148,7 +1154,7 @@ function analyse(t){
   beat*=.9}
 
 /* ================= ledwall ================= */
-function drawLed(t){const C=PC().map(c=>'#'+c.offsetHSL(hueShift,0,0).getHexString()),W=1024,H=512;
+function drawLed(t){if(ledTick++%2)return;lx.setTransform(.5,0,0,.5,0,0);const C=PC().map(c=>'#'+c.offsetHSL(hueShift,0,0).getHexString()),W=1024,H=512;
   const g=lx.createLinearGradient(0,0,W,H);g.addColorStop(0,C[0]);g.addColorStop(1,C[1]);lx.globalAlpha=1;lx.fillStyle='#000';lx.fillRect(0,0,W,H);
   lx.globalAlpha=.25+eB*.4;lx.fillStyle=g;lx.fillRect(0,0,W,H);lx.globalAlpha=1;
   lx.save();lx.translate(W/2,H/2);for(let k=0;k<12;k++){lx.rotate(Math.PI/6);lx.fillStyle=C[k%3];lx.globalAlpha=.22+beat*.3;lx.beginPath();lx.moveTo(0,0);
@@ -1234,7 +1240,7 @@ function heapPop(H){const top=H[0],last=H.pop();if(H.length){H[0]=last;let k=0;f
 function findPath(sx,sz,tx,tz){const G=AGd(),s0=cellOf(sx,sz),g=cellOf(tx,tz);if(s0<0||g<0||!aMask[g])return null;
   const N=G*G,gs=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),closed=new Uint8Array(N),H=[],hf=i=>Math.hypot(cX(i)-tx,cZ(i)-tz)/WALK.CS;
   const startHigh=cH(s0)>.75;gs[s0]=0;heapPush(H,hf(s0),s0);let it=0,found=false;
-  while(H.length&&it++<40000){const c=heapPop(H)[1];if(c===g){found=true;break}if(closed[c])continue;closed[c]=1;const x0=c%G,z0=(c/G)|0;
+  while(H.length&&it++<12000){const c=heapPop(H)[1];if(c===g){found=true;break}if(closed[c])continue;closed[c]=1;const x0=c%G,z0=(c/G)|0;
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const x=x0+dx,z=z0+dz;if(x<0||z<0||x>=G||z>=G)continue;const n=z*G+x;
       if(closed[n]||!aMask[n])continue;if(Math.abs(cH(n)-cH(c))>.42)continue;if(!startHigh&&cH(n)>.75)continue;if(dx&&dz&&(!aMask[z0*G+x]||!aMask[z*G+x0]))continue;
       const cr=aCrowd[n],w=(dx&&dz?1.414:1)*(1+(cr===3?40:cr===2?2.5:cr===1?.6:0)+(cH(n)>.75?2:0));
@@ -1246,11 +1252,11 @@ function findPath(sx,sz,tx,tz){const G=AGd(),s0=cellOf(sx,sz),g=cellOf(tx,tz);if
   const pts=[];let a=s0>=0?s0:raw[0],k=0;while(k<raw.length){let best=k;for(let m=raw.length-1;m>k;m--){if(clear(a,raw[m])){best=m;break}}
     const pick=raw[best];pts.push([cX(pick),cZ(pick)]);a=pick;k=best+1}
   return pts}
-function autoGoal(){const here=Math.atan2(pos[0],pos[2]),R0=Math.hypot(pos[0],pos[2]),short=Math.random()<.6&&cH(Math.max(0,cellOf(pos[0],pos[2])))<.6;
+function autoGoal(){let tries=0;const here=Math.atan2(pos[0],pos[2]),R0=Math.hypot(pos[0],pos[2]),short=Math.random()<.6&&cH(Math.max(0,cellOf(pos[0],pos[2])))<.6;
   for(let k=0;k<30;k++){let x,z;if(short){const a=Math.random()*Math.PI*2,r=1.2+Math.random()*2.2;x=pos[0]+Math.cos(a)*r;z=pos[2]+Math.sin(a)*r}
     else{const a=here+(Math.random()-.5)*1.3,r=Math.max(7,Math.min(14.5,(R0>6?R0:10)+(Math.random()-.5)*5));x=Math.sin(a)*r;z=Math.cos(a)*r}
     const i=cellOf(x,z);if(!short&&z<0)continue;if(i<0||!aMask[i]||cH(i)>.55||aCrowd[i]>=2||Math.hypot(x,z)<6.5||Math.hypot(x,z)>14.8)continue;
-    const path=findPath(pos[0],pos[2],x,z);if(path&&path.length)return path}return null}
+    if(++tries>4)return null;const path=findPath(pos[0],pos[2],x,z);if(path&&path.length)return path}return null}
 /* ---- il nostro personaggio: visibile in terza persona quando va da solo ---- */
 let avatar=null,camBlend=0;const tpPos=new THREE.Vector3(),tpLook=new THREE.Vector3(),_fpQ=new THREE.Quaternion(),_camDummy=new THREE.Object3D(),_fpPos=new THREE.Vector3();let tpInit=false;
 function getAvatar(){if(avatar)return avatar;const M=models[0];if(!M||!glbMode)return null;const c=SkeletonUtils.clone(M.src);const holder=new THREE.Group();holder.add(c);holder.visible=false;scene.add(holder);
@@ -1280,7 +1286,7 @@ function autoStep(dt,want){const t=clock.elapsedTime;
     auto={st:onFloor?'dance':'plan',until:t+3+Math.random()*4,path:null,wi:0,chk:t,lx:pos[0],lz:pos[2],spd:1+Math.random()*.25,look:0,lookT:t+3,lookD:0,drift:Math.random()*.6-.3};
     if(t-autoTold>60){autoTold=t;toast('Il tuo alieno va a ballare · tocca per tornare nei suoi occhi')}}
   let face=yaw,pt=.02;
-  if(auto.st==='plan'){const path=autoGoal();if(path){auto.path=path;auto.wi=0;auto.st='walk';auto.chk=t;auto.lx=pos[0];auto.lz=pos[2];auto.spd=.95+Math.random()*.3}else{auto.st='dance';auto.until=t+4}}
+  if(auto.st==='plan'&&t-(auto.planT||0)<.6){}else if(auto.st==='plan'){auto.planT=t;const path=autoGoal();if(path){auto.path=path;auto.wi=0;auto.st='walk';auto.chk=t;auto.lx=pos[0];auto.lz=pos[2];auto.spd=.95+Math.random()*.3}else{auto.st='dance';auto.until=t+4}}
   if(auto.st==='walk'){const P=auto.path,w=P[auto.wi],dx=w[0]-pos[0],dz=w[1]-pos[2],d=Math.hypot(dx,dz);
     if(d<.32){auto.wi++;if(auto.wi>=P.length){auto.st='dance';auto.until=t+9+Math.random()*16;auto.drift=Math.random()*.7-.35;auto.lookT=t+2+Math.random()*3}}
     else{const left=P.slice(auto.wi).reduce((a,q,ix,arr)=>a+(ix?Math.hypot(q[0]-arr[ix-1][0],q[1]-arr[ix-1][1]):d),0);
@@ -1351,10 +1357,12 @@ function rescue(){const t=clock.elapsedTime;if(t-rescueT<.5)return;rescueT=t;
   for(let r=.2;r<8;r+=.2)for(let k=0;k<24;k++){const a=k/24*Math.PI*2,x=pos[0]+Math.cos(a)*r,z=pos[2]+Math.sin(a)*r;
     if(!blockedAt(x,z)&&Math.hypot(x,z)<15){pos[0]=x;pos[2]=z;feet=groundAt(x,z);pos[1]=feet+1.62;vel.set(0,0,0);return}}
   setCam(0)}
-const PORTRAIT=matchMedia('(orientation: portrait)');let portraitOpen=false,appReady=false;
+const PORTRAIT=matchMedia('(orientation: portrait)');let halfTick=0;let portraitOpen=false,appReady=false;
 function onOrient(){if(!appReady)return;if(PORTRAIT.matches){if(!djOpen()){openPanel();portraitOpen=true}}else{$('#dj').classList.remove('npx');if(portraitOpen&&!djUser)closePanel(true);portraitOpen=false}}
 try{PORTRAIT.addEventListener('change',onOrient)}catch(e){PORTRAIT.addListener(onOrient)}
 function frame(){
+  /* con l'app musica aperta la scena è sfocata dietro: basta mezzo frame rate */
+  if(djOpen()&&!PORTRAIT.matches&&(halfTick++%2)){requestAnimationFrame(frame);return}
   if(PORTRAIT.matches){clock.getDelta();const t=clock.elapsedTime;analyse(t);if(t-lastNow>.25&&djOpen()){lastNow=t;updNow()}drawArts(t);requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
   analyse(t);pollPad(dt);updFilter(t);thrUpdate();fitDJ(t);
@@ -1383,7 +1391,9 @@ function frame(){
   if(QUAL[q].bloom){bloom.strength=.95+eB*.6+beat*.3;trails.uniforms.damp.value=Math.min(.93,.74+eB*.16);grade.uniforms.uT.value=t;grade.uniforms.uB.value=beat;grade.uniforms.uH.value=hueShift*6.283;grade.uniforms.uW.value=Math.max(0,eB-.55)*2+(sparkLife<1.5?1-sparkLife/1.5:0);composer.render()}else renderer.render(scene,camera);
   fpsA+=dt;fpsN++;if(fpsA>2){const f=fpsN/fpsA;fpsA=0;fpsN=0;const old=dynScale;
     /* risoluzione adattiva silenziosa: la qualità resta quella scelta, cambia solo la nitidezza quanto basta */
-    if(f<44)dynScale=Math.max(.6,dynScale-.08);else if(f>56)dynScale=Math.min(1,dynScale+.04);if(dynScale!==old)resize()}
+    if(f<46)dynScale=Math.max(.55,dynScale-.1);else if(f>57)dynScale=Math.min(1,dynScale+.04);if(dynScale!==old)resize();
+    /* se anche alla risoluzione minima resta lento, tolgo gli alieni più lontani (fino a 120); se va liscio li rimetto */
+    if(f<42&&dynScale<=.6)crowdLimit=Math.max(120,crowdLimit-20);else if(f>57&&dynScale>=1&&crowdLimit<inst.length)crowdLimit=Math.min(inst.length,crowdLimit+10)}
   requestAnimationFrame(frame);
 }
 mark();requestAnimationFrame(frame);
