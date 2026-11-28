@@ -616,14 +616,39 @@ function djPlay(a,B,h,t,dt,e,b){
     else{bang=1;if(STABS.includes(bs))tapR=1-fr;if(bar%4===3){Rp='up';pump=1}if(bs%8===4)tapL=(1-fr)*.7}}
   else if(mode==='track'&&playing){if(b>.85&&e>.8)djUpHold=t+.7;if(t<djUpHold){Lp='up';Rp='up';bang=1}else if(e<.42)knob=1;else{tapR=b;bang=e>.6?1:0}}
   else knob=.4;
-  const L=DJPOSE[Lp],R=DJPOSE[Rp],k=a.djv.init?1-Math.exp(-dt*14):1;a.djv.init=true;a.djBang+=(bang-a.djBang)*Math.min(1,dt*4);
-  const w1=Math.sin(t*5.5),w2=Math.cos(t*5.5);
-  _v1.set(L[0][0],L[0][1],L[0][2]);if(wave)_v1.set(.5,.9,.3);a.djv.L1.lerp(_v1,k);
-  _v1.set(L[1][0],L[1][1]-tapL*.45,L[1][2]);if(wave)_v1.set(.2+.45*Math.sin(t*4),1,.2);a.djv.L2.lerp(_v1,k);
-  _v1.set(-R[0][0]+knob*.05*w2+fader*.12*Math.sin(t*1.7),R[0][1]+(pump?.2*Math.abs(Math.sin(t*128/60*Math.PI)):0),R[0][2]);a.djv.R1.lerp(_v1,k);
-  _v1.set(-R[1][0]+knob*.16*w1+fader*.3*Math.sin(t*1.7),R[1][1]+knob*.12*w2-tapR*.5,R[1][2]);a.djv.R2.lerp(_v1,k);
-  const A=(bn,ch,v)=>aim(B[bn],B[ch],charDir(h,v.x,v.y,v.z).clone(),.92);
-  A('LeftArm','LeftForeArm',a.djv.L1);A('LeftForeArm','LeftHand',a.djv.L2);A('RightArm','RightForeArm',a.djv.R1);A('RightForeArm','RightHand',a.djv.R2)}
+  const k=a.djv.init?1-Math.exp(-dt*14):1;a.djv.init=true;a.djBang+=(bang-a.djBang)*Math.min(1,dt*4);
+  /* le mani vanno su punti veri: il piano del mixer, l'orecchio, l'aria; spalla e gomito si piegano per arrivarci */
+  const fw=charDir(h,0,0,1).clone().setY(0).normalize(),lf=charDir(h,1,0,0).clone().setY(0).normalize(),up=_up.set(0,1,0);
+  const side=(s,pose,tap,knobV,faderV,pumpV,waveV)=>{const arm=s>0?'Left':'Right',S=B[arm+'Arm'],E=B[arm+'ForeArm'],W=B[arm+'Hand'];if(!S||!E||!W)return;
+    S.getWorldPosition(_S);E.getWorldPosition(_E);W.getWorldPosition(_W);const R=_S.distanceTo(_E)+_E.distanceTo(_W);const T=new THREE.Vector3(),P=new THREE.Vector3();
+    if(pose==='mix'&&MIXTOP){const hp=h.position,dm=(MIXTOP.near-(hp.x*fw.x+hp.z*fw.z))+.14;
+      T.copy(hp).addScaledVector(fw,dm).addScaledVector(lf,s*.2).setY(MIXTOP.y+.055-.05*tap);
+      if(knobV){T.addScaledVector(lf,.045*Math.cos(t*5.5)*knobV).addScaledVector(fw,.045*Math.sin(t*5.5)*knobV);T.y=MIXTOP.y+.03}
+      if(faderV)T.addScaledVector(lf,.1*Math.sin(t*1.7)*faderV);
+      P.copy(lf).multiplyScalar(s*.75).addScaledVector(up,-1).addScaledVector(fw,-.25)}
+    else if(pose==='phones'&&B.Head){B.Head.getWorldPosition(T);T.addScaledVector(lf,s*.11).addScaledVector(fw,-.01);P.copy(lf).multiplyScalar(s).addScaledVector(fw,.4).addScaledVector(up,-.3)}
+    else if(pose==='point'){T.copy(fw).multiplyScalar(.85).addScaledVector(up,.55).addScaledVector(lf,s*.1).normalize().multiplyScalar(R*.97).add(_S);P.copy(lf).multiplyScalar(s*.5).addScaledVector(up,-1)}
+    else{/* braccia in alto (con onda o pugno a tempo) */const pv=pumpV?.25*Math.abs(Math.sin(t*BPM/60*Math.PI)):0;
+      T.copy(up).addScaledVector(lf,s*(.3+(waveV?.35*Math.sin(t*4):0))).addScaledVector(fw,.15+pv).normalize().multiplyScalar(R*(.97-pv*.5)).add(_S);P.copy(lf).multiplyScalar(s).addScaledVector(fw,.2)}
+    const key=s>0?'L':'R';if(!a.ik)a.ik={};const st=a.ik[key]||(a.ik[key]={T:T.clone(),P:P.clone()});st.T.lerp(T,k);st.P.lerp(P,k);
+    ik2(S,E,W,st.T,st.P,.95)};
+  side(1,wave?'up':Lp,tapL,0,0,0,wave);side(-1,Rp,tapR,knob,fader,pump,0)}
+/* cinematica inversa a due ossa: spalla e gomito puntano in modo che la mano arrivi esattamente sul bersaglio */
+const _S=new THREE.Vector3(),_E=new THREE.Vector3(),_W=new THREE.Vector3(),_D2=new THREE.Vector3(),_P2=new THREE.Vector3(),_EL=new THREE.Vector3(),_up=new THREE.Vector3();
+function ik2(B1,B2,B3,T,pole,w){B1.getWorldPosition(_S);B2.getWorldPosition(_E);B3.getWorldPosition(_W);const L1=_S.distanceTo(_E),L2=_E.distanceTo(_W);
+  _D2.copy(T).sub(_S);let d=_D2.length();if(d<1e-4)return;_D2.divideScalar(d);d=Math.max(Math.abs(L1-L2)+1e-3,Math.min(d,(L1+L2)*.995));
+  const a=(L1*L1+d*d-L2*L2)/(2*d),hh=Math.sqrt(Math.max(0,L1*L1-a*a));_P2.copy(pole).addScaledVector(_D2,-pole.dot(_D2));if(_P2.lengthSq()<1e-8)_P2.set(0,-1,0);_P2.normalize();
+  _EL.copy(_S).addScaledVector(_D2,a).addScaledVector(_P2,hh).sub(_S).normalize();aim(B1,B2,_EL.clone(),w);
+  B2.getWorldPosition(_E);aim(B2,B3,_D2.copy(T).sub(_E).normalize().clone(),w)}
+/* misura il mixer e avvicina il DJ quanto basta perché le mani ci arrivino con le braccia un po' piegate */
+let MIXTOP=null,djFitT=0;
+function fitDJ(t){if(MIXTOP||!mixer3d||venue!=='arena'||t-djFitT<1)return;djFitT=t;const dj=actors.find(a=>a.sl.dj);if(!dj||!dj.bones.RightArm||(dj.show||'booth')!=='booth'||djUser)return;
+  const box=new THREE.Box3().setFromObject(mixer3d);if(box.isEmpty())return;const h=dj.holder,fz=Math.sign(((box.min.z+box.max.z)/2)-h.position.z)||1;
+  const near=fz>0?box.min.z:-box.max.z;   /* bordo vicino misurato lungo la direzione in cui guarda il DJ */
+  dj.bones.RightArm.getWorldPosition(_S);dj.bones.RightForeArm.getWorldPosition(_E);dj.bones.RightHand.getWorldPosition(_W);const R=_S.distanceTo(_E)+_E.distanceTo(_W);
+  const top=box.max.y,dy=_S.y-(top+.05),dh=Math.sqrt(Math.max(.01,Math.pow(R*.8,2)-dy*dy));
+  let z=(near+.14-dh)*fz;const bodyMax=(near-.2)*fz;z=fz>0?Math.min(z,bodyMax):Math.max(z,bodyMax);
+  MIXTOP={y:top,near:near};DJP.z=z;dj.sl.z=z;h.position.z=z;dj.baseY=dj.sl.y=groundAt(h.position.x,z);h.position.y=dj.baseY;djCenterPt=null}
 /* repertorio di mosse: ogni scheletro cambia mossa ogni ~8 battute, scegliendo in base all'energia della musica */
 const MOVES={low:['nod','sway','swing','nod'],mid:['pump','wave','robot','point','swing','clap'],high:['vup','clap','pump','headbang','wave','vup']};
 function danceMove(a,B,h,ph,e,b,t){
@@ -1188,7 +1213,7 @@ const PORTRAIT=matchMedia('(orientation: portrait)');
 function frame(){
   if(PORTRAIT.matches){clock.getDelta();requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
-  analyse(t);pollPad(dt);updFilter(t);thrUpdate();
+  analyse(t);pollPad(dt);updFilter(t);thrUpdate();fitDJ(t);
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
   if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow();if(djOpen())fxState(t)}
   drawArts(t);
