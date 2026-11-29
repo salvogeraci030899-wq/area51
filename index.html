@@ -743,9 +743,11 @@ function buildDanceClips(bones){if(!DANCE||DCLIPS)return;DCLIPS={};const B=DANCE
 let thrBeats=0,thrPrevBeat=0,thrId=null;
 function thrUpdate(){const tr=trk(curId);if(!isThr(tr)||!AE()){thrId=null;return}
   if(thrId!==curId){thrId=curId;thrBeats=0;thrPrevBeat=lastBeat}
-  if(tr.thrT0==null&&playing&&lastBeat!==thrPrevBeat){thrPrevBeat=lastBeat;if(eB>.35)thrBeats++;
-    if(thrBeats>=8){tr.thrT0=Math.max(0,AE().currentTime-.04);mdb.put(tr).catch(()=>{});toast('Thriller: tutti in posizione')}}}
-function thrTime(){const tr=trk(curId),E=AE();return tr&&tr.thrT0!=null&&E?E.currentTime-tr.thrT0:-1}
+  /* la coreografia parte al primo colpo vero del brano (non dopo l'intro): nella versione breve si vede tutta, poi riparte */
+  if(!tr.thrMan&&tr.thrT0a==null&&playing){const ct=AE().currentTime;
+    if(lastBeat!==thrPrevBeat){thrPrevBeat=lastBeat;if(eB>.25&&ct>.4)thrBeats++}
+    if(thrBeats>=1||ct>6){tr.thrT0a=Math.max(0,ct-.04);mdb.put(tr).catch(()=>{});toast('Thriller: tutti in posizione')}}}
+function thrTime(){const tr=trk(curId),E=AE();if(!tr||!E)return -1;const t0=tr.thrMan?tr.thrT0:tr.thrT0a;return t0!=null?E.currentTime-t0:-1}
 function thrRig(a,t,dt){const D=a.dz||(a.dz={cur:'proc',act:null,until:0,genre:null});a.procW=Math.max(0,(a.procW??1)-dt*3);
   const ct=thrTime();let name,off;
   if(ct<0){name='Thriller_Idle';off=((AE()?AE().currentTime:t)%DCLIPS[name].dur)}
@@ -1453,7 +1455,7 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='pickQ'){queue.splice(qi+1,0,id);closeSheets();toast('Suonerà dopo questo brano');renderList()}
   else if(A==='qClear'){const c=queue[qi];queue=c?[c]:[];qi=c?0:-1;renderList()}
   else if(A==='genre'){const t=trk(id);sheet(`<div class="dlg">${dlgHead(t)}<div class="note" style="padding:0 6px 6px">Come ballano gli alieni su questo brano. Automatico ascolta il ritmo e lo riconosce da solo.</div>${[['auto','Automatico'+(/thriller/i.test(t.name)?' · Thriller':t.autoGenre?' · ora: '+GENRES[t.autoGenre]:'')],...Object.entries(GENRES)].map(([k,l])=>`<button class="ai${(t.genre||'auto')===k?' on':''}" data-pn data-act="genreSet" data-g="${k}" data-id="${id}">${(t.genre||'auto')===k?I('play'):I('note')}${l}</button>`).join('')}<button class="ai cancel" data-pn data-act="pickX">Annulla</button></div>`)}
-  else if(A==='thrHere'){const t=trk(id);if(AE()){t.thrT0=AE().currentTime;mdb.put(t).catch(()=>{})}closeSheets();toast('Coreografia ripartita da qui')}
+  else if(A==='thrHere'){const t=trk(id);if(AE()){t.thrT0=AE().currentTime;t.thrMan=1;mdb.put(t).catch(()=>{})}closeSheets();toast('Coreografia ripartita da qui')}
   else if(A==='genreSet'){const t=trk(id);t.genre=b.dataset.g;mdb.put(t).catch(()=>{});if(id===curId)genreReset();closeSheets();toast(t.genre==='auto'?'Stile automatico':'Ballano: '+GENRES[t.genre]);updNow(true)}
   else if(A==='xf'){const V=[0,4,6,10];xf=V[(V.indexOf(xf)+1)%V.length];try{localStorage.setItem('a51_xf',xf)}catch(e){}toast(xf?'Mix automatico: dissolvenza di '+xf+' secondi':'Mix automatico spento');renderHead()}
   else if(A==='sort'){sheet(`<div class="dlg"><div class="dh"><span class="art" style="background:linear-gradient(135deg,rgb(var(--p1)),rgb(var(--p2)))">${I('sort')}</span><div class="tt"><b>Ordina i brani</b><small>Il demo set resta sempre in cima</small></div></div>${Object.entries(SORTS).map(([k,l])=>`<button class="ai${k===sortBy?' on':''}" data-pn data-act="sortSet" data-k="${k}">${k===sortBy?I('play'):I('sort')}${l}</button>`).join('')}<button class="ai cancel" data-pn data-act="pickX">Annulla</button></div>`)}
