@@ -1420,7 +1420,11 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='perfSet'){perf=b.dataset.v;try{localStorage.setItem('a51_perf',perf)}catch(e){}applyPerf();toast(perf==='eco'?'Risparmio batteria attivo':'Grafica piena');renderList()}
   else if(A==='retag'){toast('Rileggo i tag…');for(const t of lib){if(t.blob){t.tagged=0;await tagTrack(t);await mdb.put(t).catch(()=>{})}}renderList();if(curId&&curId!=='demo')setNow(trk(curId).name);toast('Fatto')}
   else if(A==='del'){if(!askSure(b,'Tocca di nuovo per eliminare'))return;
-    await mdb.del(id);lib=lib.filter(x=>x.id!==id);pls.forEach(p=>p.ids=p.ids.filter(x=>x!==id));savePls();const qpos=queue.indexOf(id);if(qpos>=0){queue.splice(qpos,1);if(qpos<qi)qi--}if(curId===id){if(el)el.pause();if(elBg)elBg.pause();playing=false}closeSheets();renderList();toast('Brano eliminato')}
+    await mdb.del(id);lib=lib.filter(x=>x.id!==id);pls.forEach(p=>p.ids=p.ids.filter(x=>x!==id));savePls();const qpos=queue.indexOf(id);if(qpos>=0){queue.splice(qpos,1);if(qpos<qi)qi--}if(curId===id){if(el)el.pause();if(elBg)elBg.pause();xfCancel&&xfCancel();playing=false;
+      /* il brano in riproduzione non esiste più: passo al successivo in coda (in pausa) o svuoto il lettore */
+      if(queue.length){qi=Math.max(0,Math.min(qi,queue.length-1));curId=queue[qi];resumeAt=curId==='demo'?null:0;setNow(trk(curId).name)}
+      else{curId=null;qi=-1;resumeAt=null;setNow('Nessun brano');try{navigator.mediaSession.metadata=null}catch(e){}}updNow(true);saveState()}
+    closeSheets();renderList();toast('Brano eliminato')}
   else if(A==='rm'){if(b.dataset.ctx==='pl'){const P=pls.find(p=>p.id===openPl);P.ids.splice(i,1);savePls()}else{queue.splice(i,1);if(i<qi)qi--}closeSheets();renderList()}
   else if(A==='plNew'||A==='pickNew'){const inp=$(A==='plNew'?'#plName':'#pickName'),n=(inp.value||'').trim()||'Playlist '+(pls.length+1);const P={id:'p'+Date.now().toString(36),name:n,ids:id?[id]:[]};pls.push(P);savePls();if(id){closeSheets();toast('Aggiunto a '+n)}renderList()}
   else if(A==='plOpen'){openPl=id;renderList()}else if(A==='plBack'){openPl=null;renderList()}
