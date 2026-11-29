@@ -240,7 +240,7 @@ body.djon .tick{opacity:0}
     padding:6px 10px var(--rpb,max(4px,calc(env(safe-area-inset-bottom) - 20px)));border-radius:22px 22px 0 0;background:#0e0a18;border:0;border-bottom:0;-webkit-backdrop-filter:none;backdrop-filter:none;
     box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 -8px 24px rgba(0,0,0,.35)}
   .rail::after{content:'';position:absolute;left:0;right:0;top:calc(100% - 2px);height:120px;background:#0e0a18}
-  .rail .logo,.rail .sp,#pHide,#pLeave{display:none}
+  .rail .logo,.rail .sp,#pHide,#pLeave,#p3D{display:none}
   .rb{flex:1;width:auto;height:46px}
   .ht h2{font-size:28px}
   .np{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"h t" "s s";gap:2px 8px;padding:8px 10px 6px;cursor:pointer}
@@ -277,6 +277,15 @@ body.djon .tick{opacity:0}
 }
 /* Rave 3D per occhiali: la grafica sopra la scena va una volta per occhio, schiacciata a metà larghezza (gli occhiali la riallargano) */
 #hud{display:contents}
+#pad{position:fixed;inset:0;z-index:45;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#pad[hidden]{display:none}
+.pcur{position:fixed;z-index:30;left:0;top:0;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;border:2.5px solid #fff;background:rgba(255,255,255,.08);box-shadow:0 0 0 2px rgba(0,0,0,.4),0 0 18px rgb(var(--p3) / .8);pointer-events:none!important;transition:opacity .4s,width .12s,height .12s,margin .12s}
+.pcur.dn{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--acc)}
+.pcur.fade{opacity:0}
+.pcur[hidden]{display:none}
+body.s3d .hov{outline:2.5px solid #fff!important;outline-offset:1px!important;box-shadow:0 0 0 5px rgb(var(--p3) / .45),0 0 24px rgb(var(--p3) / .6)!important}
+body.s3d .hit{filter:brightness(1.7)}
+body.s3d .joy{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.06)}
 body.s3d #hud,#hudR{display:block;position:fixed;inset:0;transform-origin:0 0;pointer-events:none;overflow:hidden}
 body.s3d #hud{transform:scaleX(.5)}
 #hudR{transform:translateX(50vw) scaleX(.5)}
@@ -328,7 +337,6 @@ body.s3d #hud{transform:scaleX(.5)}
   <div class="sws scr" id="pSw"></div>
   <div class="fxr"><div class="sl"><svg class="ic" aria-hidden="true"><use href="#i-knob"/></svg><input type="range" class="acc" id="pFilt" min="-100" max="100" value="0" aria-label="Filtro"></div><span class="fxn" id="fVal">Filtro aperto</span></div>
 </div>
-</div>
 <div class="mini" id="mini" hidden>
   <canvas id="mArt" width="132" height="132"></canvas>
   <div class="mtx" id="mOpen2"><b id="mT">Nessun brano</b><span id="mS">A51 - Music Player</span></div>
@@ -343,6 +351,7 @@ body.s3d #hud{transform:scaleX(.5)}
     <button class="rb" data-pn data-tab="pl"><svg class="ic" aria-hidden="true"><use href="#i-playlist"/></svg><span>Playlist</span></button>
     <button class="rb" data-pn data-tab="q"><svg class="ic" aria-hidden="true"><use href="#i-queue"/></svg><span>In coda</span></button>
     <div class="sp"></div>
+    <button class="rb" data-pn id="p3D" aria-label="Rave 3D per occhiali"><svg class="ic" aria-hidden="true"><use href="#i-glass"/></svg><span>3D</span></button>
     <button class="rb" data-pn data-tab="set"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span><i class="lg">Impostazioni</i><i class="sh">Impost.</i></span></button>
     <button class="rb" data-pn id="pLeave"><svg class="ic" aria-hidden="true"><use href="#i-rave"/></svg><span>Rave</span></button>
   </nav>
@@ -357,6 +366,9 @@ body.s3d #hud{transform:scaleX(.5)}
   <div class="sheet" id="pInfoS" hidden></div>
   <input type="file" id="pFiles" accept="audio/*,.mp3,.m4a,.wav,.aac,.flac,.ogg" multiple hidden>
 </div>
+<div class="pcur" id="pcur" hidden></div>
+</div>
+<div id="pad" hidden></div>
 
 <script>
 /* altezza reale dello schermo visibile: iOS a volte riporta 100lvh più alto dell'area disegnata e la barra finisce tagliata */
@@ -1471,7 +1483,7 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
   <h4>Grafica e batteria</h4><div class="sgrp">
     <div class="srow"><span>Modalità<small>${perf==='eco'?'30 fotogrammi, meno alieni, niente scie: scalda meno e dura di più':'60 fotogrammi, si adatta da sola se il telefono fatica'}</small></span>${segHTML('perfSet',perf,[['full','Piena'],['eco','Risparmio']])}</div></div>
   <h4>Occhiali</h4><div class="sgrp">
-    <div class="srow"><span>Rave 3D<small>${s3dPref==='on'?'Un\'immagine per occhio nel rave in orizzontale: metti gli occhiali in 3D (Half SBS se lo chiedono). Musica e impostazioni restano in 2D':'Per occhiali come RayNeo GT Max in modalità 3D affiancata'}</small></span>${segHTML('s3dSet',s3dPref,[['off','Off'],['on','On']])}</div>
+    <div class="srow"><span>Rave 3D<small>${s3dPref==='on'?'Un\'immagine per occhio in orizzontale: metti gli occhiali in 3D (Half SBS se lo chiedono). Il telefono diventa un touchpad: appoggi il dito, porti il cerchio sul tasto e sollevi':'Per occhiali come RayNeo GT Max in modalità 3D affiancata'}</small></span>${segHTML('s3dSet',s3dPref,[['off','Off'],['on','On']])}</div>
     ${s3dPref==='on'?`<div class="srow"><span>Profondità<small>Quanto la folla e le luci escono dallo schermo</small></span>${segHTML('s3dDep',s3dDepth,[[0,'Bassa'],[1,'Media'],[2,'Alta']])}</div>`:''}
 </div>
   <h4>Libreria</h4><div class="sgrp">
@@ -1520,7 +1532,7 @@ function openGuide(){const B=(ic,t,txt)=>`<div class="gb2"><div class="gic">${I(
     ${B('hand','Nel rave','<ul><li>Pollice sinistro: cammini, fino in fondo corri.</li><li>Pollice destro: guardi intorno.</li><li>Doppio tocco: fuochi d\'artificio.</li><li><b>Tieni premuto</b>: effetti, colori e filtro.</li><li>Fermo per qualche secondo: vai a ballare da solo.</li></ul>')}
     ${B('head','Consolle e DJ','<p>Sali sul palco dietro il DJ e tocca <b>Prendi la consolle</b>. Drop fa esplodere la pista e alzare le mani, Break crea l\'attesa, il filtro chiude o apre il suono. Quando lasci la consolle il DJ continua con la tua coda, mixando un brano nell\'altro.</p>')}
     ${B('bolt','Generi e balli','<p>Gli alieni capiscono cosa stai ascoltando, techno, hip hop, latino, pop o lento, e ballano di conseguenza, a tempo coi BPM. Puoi fissare lo stile di ogni brano dal suo menu. E c\'è una sorpresa per un certo brano del 1982.</p>')}
-    ${B('glass','Rave 3D con gli occhiali','<p>In Impostazioni accendi <b>Rave 3D</b>, collega gli occhiali e mettili in <b>modalità 3D</b> dai loro tasti (sui RayNeo GT Max è una combinazione di due tasti; se chiedono il formato scegli <b>Half SBS</b>). Gira il telefono: ogni occhio vede la sua immagine e la folla prende profondità.</p><p>Musica e impostazioni restano in 2D: per usarle con gli occhiali torna alla modalità 2D. Se vedi tutto doppio, gli occhiali sono ancora in 2D.</p>')}
+        ${B('glass','Rave 3D con gli occhiali','<p>Accendi <b>3D</b> nella barra a sinistra della musica (in orizzontale) o in Impostazioni, poi metti gli occhiali in <b>modalità 3D</b> dai loro tasti (sui RayNeo GT Max è una combinazione di due tasti; se chiedono il formato scegli <b>Half SBS</b>). Ogni occhio vede la sua immagine: folla, luci e anche la musica.</p><ul><li>Il telefono diventa un <b>touchpad</b>: tutto lo schermo corrisponde a tutta la vista. Appoggi il dito e compare un cerchio, lo porti sul tasto che si illumina e <b>sollevi</b> per premerlo.</li><li>Scorrimento veloce: le liste scorrono.</li><li>Cerchio fermo su una barra (posizione, volume, filtro): la trascini.</li><li>Nel rave senza menu: pollice sinistro cammina, destro guarda, tieni premuto per gli effetti.</li></ul><p>Se vedi tutto doppio, gli occhiali sono ancora in 2D.</p>')}
     ${B('pad','Controller','<ul><li>Stick: muoviti e guarda.</li><li>A fuochi, X play e pausa, Y colori.</li><li>Start o B: apre e chiude la musica.</li><li>Nell\'app: croce per muoverti, A conferma, B indietro.</li></ul>')}
     ${B('info','Crediti','<p>Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Howie Duhzit, MrLOCKiDY, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz, Jungle Jim (caverna aliena). Animazioni di ballo: Mixamo (Adobe).</p>')}
   </div></div>`,'#pInfoS')}
@@ -1548,7 +1560,7 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='info1')openTrackInfo(id);
   else if(A==='guide')openGuide();
   else if(A==='xfSet'){xf=+b.dataset.v;try{localStorage.setItem('a51_xf',xf)}catch(e){}renderList()}
-  else if(A==='s3dSet'){s3dPref=b.dataset.v==='on'?'on':'off';try{localStorage.setItem('a51_s3d',s3dPref)}catch(e){}s3dTold=false;toast(s3dPref==='on'?'Rave 3D acceso: gira il telefono e metti gli occhiali in 3D':'Rave 3D spento');renderList()}
+  else if(A==='s3dSet'){s3dSet(b.dataset.v==='on')}
   else if(A==='s3dDep'){s3dDepth=Math.max(0,Math.min(2,+b.dataset.v||0));try{localStorage.setItem('a51_s3dd',s3dDepth)}catch(e){}toast('Profondità '+['bassa','media','alta'][s3dDepth]);renderList()}
   else if(A==='perfSet'){perf=b.dataset.v;try{localStorage.setItem('a51_perf',perf)}catch(e){}applyPerf();toast(perf==='eco'?'Risparmio batteria attivo':'Grafica piena');renderList()}
   else if(A==='retag'){toast('Rileggo i tag…');for(const t of lib){if(t.blob){t.tagged=0;await tagTrack(t);await mdb.put(t).catch(()=>{})}}renderList();if(curId&&curId!=='demo')setNow(trk(curId).name);toast('Fatto')}
@@ -1598,7 +1610,7 @@ $('#dj').addEventListener('click',e=>{if(!PORTRAIT.matches)return;const np=e.tar
   if(e.target.closest('#npClose')){$('#dj').classList.remove('npx');return}
   if(!$('#dj').classList.contains('npx')&&!e.target.closest('button,input'))$('#dj').classList.add('npx')},true);
 $('#pFav').onclick=()=>toggleFav(curId);$('#pLyr').onclick=()=>openLyrics(curId);$('#pPlay').onclick=togglePlay;$('#pNext').onclick=next;$('#pPrev').onclick=prev;
-$('#fPlay').onclick=togglePlay;$('#fNext').onclick=next;$('#fApp').onclick=()=>{fxClose&&fxClose();openPanel()};
+$('#p3D').onclick=()=>s3dSet(s3dPref!=='on');p3dUpd();$('#fPlay').onclick=togglePlay;$('#fNext').onclick=next;$('#fApp').onclick=()=>{fxClose&&fxClose();openPanel()};
 $('#mPlay').onclick=togglePlay;$('#mNext').onclick=next;$('#mDrop').onclick=()=>fxDrop();$('#mOpen').onclick=()=>openPanel();$('#mOpen2').onclick=()=>openPanel();
 $('#pShuf').onclick=()=>{shuf=!shuf;shufSeen=new Set();shufPeek=null;$('#pShuf').classList.toggle('on',shuf);toast(shuf?'Casuale attivo':'Casuale disattivato');if(tab==='q')renderHead()};
 $('#pRep').onclick=()=>{rep=(rep+1)%3;$('#pRep').innerHTML=I(rep===2?'repeat1':'repeat');$('#pRep').classList.toggle('on',rep>0);if(el)el.loop=rep===2;if(elBg&&curId!=='demo')elBg.loop=rep===2;toast(['Ripeti disattivato','Ripeti tutto','Ripeti il brano'][rep]);if(tab==='q')renderHead()};
@@ -1926,32 +1938,97 @@ const _mjv=new THREE.Vector3();
 function stereoCam(){camera.focus=2.6;camera.updateMatrixWorld();stereo.eyeSep=(S3D_SEP[s3dDepth]??.065)*(djUser?.55:1);stereo.update(camera)}
 const crowdMax=()=>Math.min(perf==='eco'?140:999,s3d?150:999);
 let s3dTold=false;
-function s3dWant(){return s3dPref==='on'&&innerWidth>innerHeight&&$('#dj').hidden&&!document.hidden}
-function s3dSync(){const w=s3dWant();if(w===s3d)return;s3d=w;document.body.classList.toggle('s3d',w);hudMirror(w);
-  if(w){crowdLimit=Math.min(crowdLimit,crowdMax());if(!s3dTold){s3dTold=true;setTimeout(()=>toast('Rave 3D: metti gli occhiali in modalità 3D'),400)}}}
-/* la copia per l'occhio destro resta uguale all'originale nodo per nodo; i tocchi sulla copia vanno all'originale */
-const HUD=document.getElementById('hud');let hudR=null,hudMO=null,H2K=new WeakMap(),K2H=new WeakMap();
+/* il 3D vale in orizzontale, anche con l'app musica aperta: tutto viene disegnato una volta per occhio */
+function s3dWant(){return s3dPref==='on'&&innerWidth>innerHeight&&!document.hidden}
+function p3dUpd(){const b=document.getElementById('p3D');if(b){b.classList.toggle('on',s3dPref==='on');b.querySelector('span').textContent=s3dPref==='on'?'3D on':'3D'}}
+let s3dHint=false;
+function s3dSync(){const w=s3dWant();if(w===s3d)return;s3d=w;document.body.classList.toggle('s3d',w);padReset();PADEL.hidden=!w;hudMirror(w);
+  if(w){crowdLimit=Math.min(crowdLimit,crowdMax());if(!s3dTold){s3dTold=true;setTimeout(()=>toast('Rave 3D: metti gli occhiali in modalità 3D'),400)}
+    if(!s3dHint){s3dHint=true;setTimeout(()=>toast('Appoggia il dito: il cerchio è il tuo cursore, sollevi per premere'),3400)}}}
+function s3dSet(on){s3dPref=on?'on':'off';try{localStorage.setItem('a51_s3d',s3dPref)}catch(e){}p3dUpd();s3dTold=on;
+  toast(on?(innerWidth>innerHeight?'Rave 3D acceso: metti gli occhiali in modalità 3D':'Rave 3D acceso: gira il telefono e metti gli occhiali in 3D'):'Rave 3D spento: rimetti gli occhiali in 2D');
+  s3dSync();if(tab==='set')renderList()}
+addEventListener('resize',()=>setTimeout(s3dSync,80));document.addEventListener('visibilitychange',()=>setTimeout(s3dSync,80));
+/* la copia per l'occhio destro resta uguale all'originale nodo per nodo (classi, stili, testi, valori, scorrimento, copertina) */
+const HUD=document.getElementById('hud');let hudR=null,hudMO=null,H2K=new WeakMap(),hudCv=[];
 const hudVal=n=>n.nodeType===1&&n.tagName==='INPUT'&&n.type!=='file';
-function hudCopy(n){const k=n.cloneNode(false);H2K.set(n,k);K2H.set(k,n);for(const c of n.childNodes)k.appendChild(hudCopy(c));if(hudVal(n))k.value=n.value;return k}
-function hudMirror(on){if(hudMO){hudMO.disconnect();hudMO=null}if(hudR){hudR.remove();hudR=null}H2K=new WeakMap();K2H=new WeakMap();if(!on)return;
+function hudCanvas(c){const k=H2K.get(c);if(!k||!c.width||!c.height)return;try{if(k.width!==c.width)k.width=c.width;if(k.height!==c.height)k.height=c.height;const x=k.getContext('2d');x.clearRect(0,0,k.width,k.height);x.drawImage(c,0,0)}catch(e){}}
+function hudCopy(n){const k=n.cloneNode(false);H2K.set(n,k);for(const c of n.childNodes)k.appendChild(hudCopy(c));if(hudVal(n))k.value=n.value;
+  if(n.nodeName==='CANVAS'){hudCv.push(n);hudCanvas(n)}return k}
+function hudScrollAll(root){root.querySelectorAll('*').forEach(n=>{if(n.scrollLeft||n.scrollTop){const k=H2K.get(n);if(k){k.scrollLeft=n.scrollLeft;k.scrollTop=n.scrollTop}}})}
+function hudMirror(on){if(hudMO){hudMO.disconnect();hudMO=null}if(hudR){hudR.remove();hudR=null}H2K=new WeakMap();hudCv=[];if(!on)return;
   hudR=document.createElement('div');hudR.id='hudR';hudR.setAttribute('aria-hidden','true');
-  for(const c of HUD.childNodes)hudR.appendChild(hudCopy(c));HUD.after(hudR);
-  HUD.querySelectorAll('.scr,.card,.side').forEach(n=>{const k=H2K.get(n);if(k&&(n.scrollLeft||n.scrollTop)){k.scrollLeft=n.scrollLeft;k.scrollTop=n.scrollTop}});
-  hudMO=new MutationObserver(hudSyncM);hudMO.observe(HUD,{subtree:true,childList:true,attributes:true,characterData:true});
-  for(const ev of ['click','input','change','pointerdown'])hudR.addEventListener(ev,hudFwd,true);
-  hudR.addEventListener('scroll',e=>{const o=K2H.get(e.target);if(o&&o.nodeType===1){o.scrollLeft=e.target.scrollLeft;o.scrollTop=e.target.scrollTop}},true)}
+  for(const c of HUD.childNodes)hudR.appendChild(hudCopy(c));HUD.after(hudR);hudScrollAll(HUD);
+  hudMO=new MutationObserver(hudSyncM);hudMO.observe(HUD,{subtree:true,childList:true,attributes:true,characterData:true})}
 function hudSyncM(ms){if(!hudR)return;const kids=new Set();
   for(const m of ms){const t=m.target;
     if(m.type==='attributes'){const k=H2K.get(t);if(k&&k.nodeType===1){const a=m.attributeName,v=t.getAttribute(a);if(v===null)k.removeAttribute(a);else if(k.getAttribute(a)!==v)k.setAttribute(a,v);if(hudVal(t))k.value=t.value}}
     else if(m.type==='characterData'){const k=H2K.get(t);if(k)k.data=t.data}
     else kids.add(t)}
-  for(const t of kids){const k=t===HUD?hudR:H2K.get(t);if(k)k.replaceChildren(...[...t.childNodes].map(hudCopy))}}
-function hudFwd(e){let o=K2H.get(e.target);if(!o)return;
-  if(e.type==='pointerdown'){if(o.closest&&o.closest('#fxp')){fxPoke();if(o.type==='range')fxDrag=true}return}
-  if(e.type==='input'||e.type==='change'){if(hudVal(o)){o.value=e.target.value;o.dispatchEvent(new Event(e.type,{bubbles:true}))}return}
-  e.preventDefault();e.stopPropagation();while(o&&!(o instanceof HTMLElement))o=o.parentElement;if(o)o.click()}
+  for(const t of kids){const k=t===HUD?hudR:H2K.get(t);if(!k)continue;k.replaceChildren(...[...t.childNodes].map(hudCopy));if(t.scrollTop||t.scrollLeft){k.scrollTop=t.scrollTop;k.scrollLeft=t.scrollLeft}}
+  if(hudCv.length>40)hudCv=hudCv.filter(c=>c.isConnected)}
+function hudTick(){if(!hudR)return;for(const c of hudCv)if(c.isConnected&&c.offsetParent!==null)hudCanvas(c)}
 HUD.addEventListener('scroll',e=>{const k=hudR&&H2K.get(e.target);if(k&&k.nodeType===1){k.scrollLeft=e.target.scrollLeft;k.scrollTop=e.target.scrollTop}},true);
 HUD.addEventListener('input',e=>{const k=hudR&&H2K.get(e.target);if(k&&hudVal(e.target))k.value=e.target.value},true);
+/* ---- occhiali senza guardare il telefono: tutto lo schermo del telefono è un touchpad che corrisponde a tutta la vista.
+   Appoggi il dito e negli occhiali compare un cerchio; lo porti sul tasto (si illumina) e sollevi per premerlo.
+   Uno scorrimento veloce fa scorrere le liste; tenendo fermo il cerchio su una barra la trascini.
+   Nel rave senza menu aperti i pollici restano camminata e sguardo come sempre. ---- */
+const PADEL=document.getElementById('pad'),PCUR=document.getElementById('pcur');let PD=null,padHov=null,padMom=0,padFadeT=0;const padRave=new Set();
+const ACTS='input,button,a,label,select,textarea,[data-act],[data-tab],[data-pn],[data-nav],.chip,.sw';
+function padUI(){const g=id=>document.getElementById(id);return !g('dj').hidden||!g('fxp').hidden||!g('ui').classList.contains('off')||!g('load').hidden}
+function padHit(x,y){for(const n of document.elementsFromPoint(x*.5,y)){if(n===PADEL||n===PCUR)continue;if(HUD.contains(n))return n;if(n===renderer.domElement)return null}return null}
+function padAct(n){if(!n)return null;const a=n.closest(ACTS);if(a&&HUD.contains(a)&&!a.disabled&&!a.hidden)return a;if(n.matches('.sheet,#ui'))return n;return null}
+function setHov(a){if(padHov===a)return;if(padHov)padHov.classList.remove('hov');padHov=a;if(a&&!a.matches('.sheet,#ui'))a.classList.add('hov')}
+function padCur(x,y){clearTimeout(padFadeT);PCUR.classList.remove('fade');if(PCUR.hidden)PCUR.hidden=false;PCUR.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`}
+function padHide(){clearTimeout(padFadeT);PCUR.classList.add('fade');padFadeT=setTimeout(()=>{PCUR.hidden=true},500)}
+function padReset(){if(PD){cancelAnimationFrame(PD.auto);PD=null}cancelAnimationFrame(padMom);padRave.clear();setHov(null);PCUR.hidden=true;PCUR.classList.remove('dn','fade')}
+function padScroller(n,ax){for(;n&&n!==HUD&&HUD.contains(n);n=n.parentElement){const c=getComputedStyle(n);
+    if(ax==='y'&&/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;
+    if(ax==='x'&&/(auto|scroll)/.test(c.overflowX)&&n.scrollWidth>n.clientWidth+2)return n}return null}
+function padScrollBy(dx,dy){if(PD.ax==='y')PD.sc.scrollTop-=dy;else PD.sc.scrollLeft-=dx}
+function padRange(r,x,ev){const b=r.getBoundingClientRect(),L=b.left*2,W=Math.max(1,b.width*2),f=Math.max(0,Math.min(1,(x-L)/W)),mn=+r.min||0,mx=r.max===''?100:+r.max;
+  r.value=mn+f*(mx-mn);r.dispatchEvent(new Event(ev,{bubbles:true}))}
+/* barra: si aggancia solo se il cerchio resta fermo sopra per un attimo (controllato a ogni fotogramma, dopo i movimenti del dito) */
+function padArm(){if(!PD)return;PD.hx=PD.x;PD.hy=PD.y;PD.ht0=performance.now();PD.hn=0}
+function padGrab(){if(PD&&PD.k==='cur'&&padHov&&padHov.matches('input[type=range]')&&++PD.hn>=4&&performance.now()-PD.ht0>420&&Math.hypot(PD.x-PD.hx,PD.y-PD.hy)<=8){
+    PD.k='range';PD.rng=padHov;PCUR.classList.add('dn');if(PD.rng.closest('#fxp'))fxDrag=true;padRange(PD.rng,PD.x,'input');return true}return false}
+function padPress(a,x){padGhost=performance.now();if(a.matches('.sheet,#ui')){a.click();return}
+  if(a.matches('input[type=range]')){padRange(a,x,'input');padRange(a,x,'change');return}
+  if(a.matches('textarea,input:not([type]),input[type=text],input[type=search],input[type=url]')){a.focus();return}
+  if(a.closest('#fxp'))fxPoke();a.classList.add('hit');setTimeout(()=>a.classList.remove('hit'),200);
+  let o=a;while(o&&!(o instanceof HTMLElement))o=o.parentElement;if(o)o.click()}
+/* cerchio fermo vicino al bordo alto o basso di una lista: dopo un attimo la lista scorre da sola, più veloce quanto più sei sul bordo */
+function padAuto(){if(!PD||PD.k!=='cur')return;if(padGrab())return;if(!document.getElementById('fxp').hidden)fxPoke();const sc=padScroller(padHit(PD.x,PD.y),'y');let v=0;
+  if(sc){const r=sc.getBoundingClientRect(),E=46;if(PD.y<r.top+E)v=-(r.top+E-PD.y);else if(PD.y>r.bottom-E)v=PD.y-(r.bottom-E)}
+  const now=performance.now();if(!v)PD.edge=0;else{if(!PD.edge)PD.edge=now;if(now-PD.edge>380){sc.scrollTop+=v*.3;const a=padAct(padHit(PD.x,PD.y));if(a!==padHov)setHov(a)}}
+  PD.auto=requestAnimationFrame(padAuto)}
+function padFwd(e){padRave.add(e.pointerId);renderer.domElement.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,button:0,buttons:1,bubbles:true,cancelable:true}))}
+PADEL.addEventListener('pointerdown',e=>{e.preventDefault();if(!s3d)return;const x=e.clientX,y=e.clientY;
+  if(PD){if(!padUI())padFwd(e);return}
+  const n=padHit(x,y),a=padAct(n);if(!padUI()&&!a){padFwd(e);return}
+  cancelAnimationFrame(padMom);const now=performance.now();
+  PD={id:e.pointerId,x0:x,y0:y,t0:now,x,y,lt:now,vx:0,vy:0,k:'cur',start:n,edge:0};PD.auto=requestAnimationFrame(padAuto);padCur(x,y);setHov(a);padArm();if(!document.getElementById('fxp').hidden)fxPoke()});
+PADEL.addEventListener('pointermove',e=>{if(!PD||e.pointerId!==PD.id)return;const x=e.clientX,y=e.clientY,now=performance.now(),dx=x-PD.x,dy=y-PD.y,d=Math.max(1,now-PD.lt);
+  PD.vx=PD.vx*.5+dx/d*.5;PD.vy=PD.vy*.5+dy/d*.5;PD.x=x;PD.y=y;PD.lt=now;if(!document.getElementById('fxp').hidden)fxPoke();
+  if(PD.k==='cur'){const tx=x-PD.x0,ty=y-PD.y0;
+    if(now-PD.t0<300&&Math.hypot(tx,ty)>24){const ax=Math.abs(ty)>Math.abs(tx)*1.2?'y':Math.abs(tx)>Math.abs(ty)*1.2?'x':null,sc=ax&&padScroller(PD.start,ax);
+      if(sc){PD.k='scroll';PD.sc=sc;PD.ax=ax;setHov(null);padHide();padScrollBy(tx,ty);return}}
+    padCur(x,y);const a=padAct(padHit(x,y));if(a!==padHov){setHov(a);padArm()}else if(Math.hypot(x-PD.hx,y-PD.hy)>8)padArm();return}
+  if(PD.k==='scroll'){padScrollBy(dx,dy);return}
+  if(PD.k==='range'){padCur(x,y);padRange(PD.rng,x,'input')}});
+function padEnd(e,cancel){if(padRave.delete(e.pointerId))return;if(!PD||e.pointerId!==PD.id)return;const P=PD;PD=null;cancelAnimationFrame(P.auto);PCUR.classList.remove('dn');
+  if(cancel){setHov(null);padHide();return}
+  if(P.k==='cur'){const a=padHov;setHov(null);if(a)padPress(a,P.x);else{const n=padHit(P.x,P.y),f=document.getElementById('fxp');if(!f.hidden&&!(n&&n.closest('#fxp')))fxClose()}}
+  else if(P.k==='range'){padRange(P.rng,P.x,'change');if(P.rng.closest('#fxp')){fxDrag=false;fxPoke()}}
+  else if(P.k==='scroll'){let v=P.ax==='y'?P.vy:P.vx;if(Math.abs(v)>.2){const sc=P.sc,ax=P.ax;let last=performance.now();
+      const st=t=>{const d=Math.min(40,t-last);last=t;v*=Math.pow(.996,d);if(ax==='y')sc.scrollTop-=v*d;else sc.scrollLeft-=v*d;if(Math.abs(v)>.03)padMom=requestAnimationFrame(st)};padMom=requestAnimationFrame(st)}}
+  padHide()}
+PADEL.addEventListener('pointerup',e=>padEnd(e,false));PADEL.addEventListener('pointercancel',e=>padEnd(e,true));
+PADEL.addEventListener('contextmenu',e=>e.preventDefault());
+/* il tocco vero non deve produrre anche il suo clic: se il pannello sparisce (3D spento) finirebbe sul tasto sotto il dito */
+PADEL.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});PADEL.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+let padGhost=0;addEventListener('click',e=>{if(e.isTrusted&&performance.now()-padGhost<500){e.preventDefault();e.stopPropagation()}},true);
 /* ================= loop ================= */
 setPal((()=>{try{return Math.min(PALS.length-1,+localStorage.getItem('a51_pal')||0)}catch(e){return 0}})());setQ(q);
 /* ================= pacchetto completo: download obbligatorio ================= */
@@ -2020,13 +2097,13 @@ function frame(now){
   if(now&&now-lastFrameT<(perf==='eco'?32:15.5)){requestAnimationFrame(frame);return}lastFrameT=now||0;
   /* con l'app musica aperta la scena è sfocata dietro: basta mezzo frame rate */
   if(djOpen()&&!PORTRAIT.matches&&(halfTick++%3)){xfTick();requestAnimationFrame(frame);return}
-  if(PORTRAIT.matches){clock.getDelta();const t=clock.elapsedTime;analyse(t);xfTick();if(t-lastNow>.25&&djOpen()){lastNow=t;updNow()}drawArts(t);requestAnimationFrame(frame);return}
+  if(PORTRAIT.matches){if(s3d)s3dSync();clock.getDelta();const t=clock.elapsedTime;analyse(t);xfTick();if(t-lastNow>.25&&djOpen()){lastNow=t;updNow()}drawArts(t);requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
   analyse(t);pollPad(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
   if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow()}
   if(!$('#fxp').hidden)fxState(t);fxTick();
-  drawArts(t);
+  drawArts(t);if(s3d)hudTick();
   if(mode!=='idle'&&eB>.82&&t-lastAuto>14){lastAuto=t;burst()}
   hueShift=(t*.025+beatCount*.013)%1;if(beat>.95)beatCount++;
   const C=PC().map(c=>c.offsetHSL(hueShift,0,0));
