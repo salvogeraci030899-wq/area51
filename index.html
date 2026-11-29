@@ -335,14 +335,14 @@ body.djon .tick{opacity:0}
 <script>
 /* altezza reale dello schermo visibile: iOS a volte riporta 100lvh più alto dell'area disegnata e la barra finisce tagliata */
 (function(){const D=document.documentElement;
- try{const z=+(localStorage.getItem('a51_uiz')||'1.25');D.style.setProperty('--uiz',z)}catch(e){D.style.setProperty('--uiz',1.25)}
+ D.style.setProperty('--uiz',1.25);
  /* la decisione "altezza piena" si prende una volta per orientamento e non si ricalcola a ogni ridimensionamento:
     prima attivarla cambiava l'altezza della finestra, che la disattivava, e così via (lo sfarfallio) */
  let lastO=null,fullOn=false,lastVh=-1,lastRpb=null;
  const lvh=()=>{const pr=document.createElement('div');pr.style.cssText='position:fixed;top:0;height:100lvh;width:1px;visibility:hidden';D.appendChild(pr);const v=pr.getBoundingClientRect().height;pr.remove();return v};
  function fit(force){const port=innerHeight>=innerWidth,o=port?'p':'l';
    const h=Math.round((window.visualViewport&&visualViewport.height)||innerHeight)||innerHeight;
-   if(o!==lastO||force===true){lastO=o;let fm='auto';try{fm=localStorage.getItem('a51_full')||'auto'}catch(e){}
+   if(o!==lastO||force===true){lastO=o;const fm='on';
      const was=D.classList.contains('full');if(was)D.classList.remove('full');
      const hh=Math.round(innerHeight);fullOn=port&&(fm==='on'||(fm==='auto'&&lvh()-hh>20));D.classList.toggle('full',fullOn);if(fullOn)nudge(0);
      const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),fs=port?L:S;const r=fs-hh>24?'2px':'';
@@ -1305,17 +1305,13 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
     <div class="eqp">${Object.keys(EQP).map(k=>`<button class="pill${eq.p===k?' pri':''}" data-pn data-act="eqSet" data-v="${k}">${EQP[k][0]}</button>`).join('')}</div>
     ${['Bassi','Medi','Alti'].map((n,i)=>`<label class="eqb"><span>${n}</span><input type="range" min="-12" max="12" step="1" value="${eq.g[i]}" data-eq="${i}" data-pn aria-label="${n}"><output>${(eq.g[i]>0?'+':'')+eq.g[i]} dB</output></label>`).join('')}
     <small class="note">Vale con l'app aperta e nel rave. Con lo schermo spento iOS suona il file direttamente, senza effetti.</small></div></div>
-  <h4>Schermo</h4><div class="sgrp">
-    <div class="srow"><span>Dimensione dell'app<small>Ingrandisce testi e pulsanti in verticale</small></span>${segHTML('uizSet',String(uizNow()),[['1','100%'],['1.15','115%'],['1.25','125%']])}</div>
-    <div class="srow"><span>Altezza piena<small>Se in basso resta una fascia vuota prova On, se qualcosa esce dallo schermo prova Off</small></span>${segHTML('fullSet',fullNow(),[['auto','Auto'],['on','On'],['off','Off']])}</div></div>
   <h4>Grafica e batteria</h4><div class="sgrp">
     <div class="srow"><span>Modalità<small>${perf==='eco'?'30 fotogrammi, meno alieni, niente scie: scalda meno e dura di più':'60 fotogrammi, si adatta da sola se il telefono fatica'}</small></span>${segHTML('perfSet',perf,[['full','Piena'],['eco','Risparmio']])}</div></div>
   <h4>Libreria</h4><div class="sgrp">
     <div class="srow"><span>La tua musica<small>${lib.length} ${lib.length===1?'brano':'brani'} · ${fmtMB(libMB)} sul telefono</small></span><button class="pill pri" data-pn data-act="files">${I('plus')}Importa</button></div>
     <div class="srow"><span>Rileggi titoli e copertine<small>Se hai modificato i tag dei file</small></span><button class="pill" data-pn data-act="retag">Rileggi</button></div></div>
   <div class="sgrp"><button class="srow link" data-pn data-act="guide"><span>${I('book')}Guida e informazioni</span>${I('next')}</button></div>
-  <div class="note" style="text-align:center;padding:10px 0 4px">Area 51 Music · Shadowland</div>
-  <div class="note" id="diag" style="text-align:center;padding:0 0 8px;font-size:11px;opacity:.75">${diagTxt()}</div></div>`}
+  <div class="note" style="text-align:center;padding:10px 0 4px">Area 51 Music · Shadowland</div></div>`}
 /* misure dello schermo come le vede la pagina: servono a capire la fascia vuota in basso sui diversi iOS */
 const uizNow=()=>{try{return +(localStorage.getItem('a51_uiz')||'1.25')}catch(e){return 1.25}};
 const fullNow=()=>{try{return localStorage.getItem('a51_full')||'auto'}catch(e){return 'auto'}};
@@ -1413,9 +1409,7 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   if(A==='lyrSeek'){const E=AE();if(E&&lyrT===curId){E.currentTime=+b.dataset.t;if(E.paused)togglePlay()}}
   if(A==='lyrEdit')lyrEdit(b.dataset.id);
   if(A==='lyrSave'||A==='lyrDel'){const t=trk(b.dataset.id);if(t){t.lyr=A==='lyrDel'?'':($('#lyrIn').value||'').trim();mdb.put(t).catch(()=>{});toast(A==='lyrDel'?'Testo cancellato':'Testo salvato');openLyrics(t.id)}}
-  if(A==='eqSet'){eqSet(b.dataset.v);renderList()}
-  if(A==='uizSet'){try{localStorage.setItem('a51_uiz',b.dataset.v)}catch(e){}document.documentElement.style.setProperty('--uiz',b.dataset.v);renderList()}
-  if(A==='fullSet'){try{localStorage.setItem('a51_full',b.dataset.v)}catch(e){}window.__fit&&__fit(true);setTimeout(renderList,60)}});
+  if(A==='eqSet'){eqSet(b.dataset.v);renderList()}});
 $('#dj').addEventListener('input',e=>{if(e.target.id==='qIn'){q2=e.target.value;renderBody()}});
 $('#pFiles').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;initAudio();const ids=await importFiles(fs);if(ids.length&&!playing)playList(lib.map(x=>x.id),lib.findIndex(x=>x.id===ids[0]))});
 $('#dj').addEventListener('click',e=>{if(!PORTRAIT.matches)return;const np=e.target.closest('.np');if(!np)return;
