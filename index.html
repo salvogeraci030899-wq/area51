@@ -458,6 +458,10 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,.05,220);came
 let composer,bloom;
 let grade,smaa,trails;
 function setupPost(){composer=new EffectComposer(renderer);const rp=new RenderPass(scene,camera),rp0=rp.render.bind(rp);rp.render=(r,w,rb,dt,mk)=>s3d?eyes(r,rb):rp0(r,w,rb,dt,mk);composer.addPass(rp);
+  /* pulizia dei valori impossibili (NaN, infinito, negativi) appena dopo la scena: un solo pixel sbagliato, sfocato dal bagliore e
+     trascinato dalle scie, basta a rendere nero tutto lo schermo e a lasciarlo nero. Qui non può più entrare */
+  composer.addPass(new ShaderPass({uniforms:{tDiffuse:{value:null}},vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'uniform sampler2D tDiffuse;varying vec2 vUv;float k(float v){return v>=0.&&v<64.?v:(v>=64.?64.:0.);}void main(){vec4 c=texture2D(tDiffuse,vUv);gl_FragColor=vec4(k(c.r),k(c.g),k(c.b),1.);}'}));
   bloom=new UnrealBloomPass(new THREE.Vector2(innerWidth/2,innerHeight/2),1,.6,.42);composer.addPass(bloom);trails=new AfterimagePass(.8);composer.addPass(trails);composer.addPass(new OutputPass());
   /* grading cinematografico: grana, vignetta, leggera aberrazione cromatica */
   grade=new ShaderPass({uniforms:{tDiffuse:{value:null},uT:{value:0},uB:{value:0},uH:{value:0},uW:{value:0},uS:{value:0}},
@@ -659,7 +663,7 @@ const PACK={
   /* caverna: licenza da verificare prima di pubblicare (file arrivato senza scheda) */
   cave:{label:'caverna',size:225860,credit:['Caverna aliena','Jungle Jim',''],lic:'Sketchfab'},
   mj:{label:'easter egg',size:1504217,flag:'mj',credit:['Michael Jackson (Thriller)','MrLOCKiDY','https://sketchfab.com/3d-models/michael-jackson-thriller-5747d705aeaf4c6fa3b3c50d01906ab8']},
-  dance:{label:'balli',size:985540,pre:1,credit:['Animazioni di ballo','Mixamo (Adobe)','https://www.mixamo.com'],lic:'licenza Mixamo'}
+  dance:{label:'balli',size:2317536,pre:1,credit:['Animazioni di ballo','Mixamo (Adobe)','https://www.mixamo.com'],lic:'licenza Mixamo'}
 };
 const packOn=k=>!PACK[k]||!PACK[k].flag||FEAT[PACK[k].flag];
 document.getElementById('cred').textContent='Modelli 3D: '+creditsText();
@@ -817,8 +821,14 @@ const GENRES={techno:'Techno e house',hiphop:'Hip hop',latin:'Latino e reggaeton
 const THR_LABEL='Thriller · coreografia completa';
 const isThr=t=>!!t&&t.id!=='demo'&&/thriller/i.test((t.name||'')+' '+(t.fname||'')+' '+((t.blob&&t.blob.name)||''))&&(!t.genre||t.genre==='auto'||t.genre==='thriller');
 /* 'proc' = mosse calcolate dal codice (pugni, braccia in alto, testa), adatte a techno e brani lenti */
-const POOLS={techno:['proc','proc','proc','Silly_Dancing','Twist_Dance','proc'],hiphop:['Hip_Hop_Dancing','Breakdance_Uprock_Var_2','Moonwalk','Hip_Hop_Dancing','Silly_Dancing'],
-  latin:['Rumba_Dancing','Dancing_Twerk','Rumba_Dancing'],pop:['Twist_Dance','Silly_Dancing','Moonwalk','Hip_Hop_Dancing','proc'],slow:['proc','proc']};
+const POOLS={techno:['proc','proc','Silly_Dancing','Twist_Dance','House_Dancing','House_Dancing','Shuffling','Shuffling','Dancing_Running_Man','Robot_Hip_Hop_Dance','proc'],
+  hiphop:['Hip_Hop_Dancing','Hip_Hop_Dancing_2','Hip_Hop_Dancing_3','Hip_Hop_Dancing_4','Hip_Hop_Dancing_5','Breakdance_Uprock_Var_2','Brooklyn_Uprock','Bboy_Hip_Hop_Move','Robot_Hip_Hop_Dance','Moonwalk','Flair','Headspin_Start'],
+  latin:['Rumba_Dancing','Dancing_Twerk','Samba_Dancing','Samba_Dancing_2','Samba_Dancing','Rumba_Dancing','Dancing_Twerk'],
+  pop:['Twist_Dance','Silly_Dancing','Moonwalk','Hip_Hop_Dancing','Dancing','Dancing_2','Swing_Dancing','Dancing_Running_Man','Shuffling','proc'],slow:['proc','proc']};
+/* mosse che non si ripetono in loop (entrata a terra della breakdance): si fanno una volta e poi si cambia */
+const ONCE=new Set(['Headspin_Start']);
+/* pose da foto: sul drop una parte della folla si ferma in posa invece di alzare le braccia */
+const POSES=['Male_Dance_Pose','Female_Dance_Pose'];
 /* Thriller: le quattro parti della coreografia in sequenza, solo su quella canzone */
 const THR=['Thriller_Part_1','Thriller_Part_2','Thriller_Part_3','Thriller_Part_4'];
 let DANCE=null,DCLIPS=null;
@@ -865,15 +875,18 @@ function thrRig(a,t,dt){const D=a.dz||(a.dz={cur:'proc',act:null,until:0,genre:n
 function rigDance(a,k,t,dt,e){if(!DCLIPS||!a.mixer)return;if(curGenre==='thriller'&&DCLIPS.Thriller_Part_1){thrRig(a,t,dt);return}const D=a.dz||(a.dz={cur:'proc',act:null,until:t+1+k*.3,genre:null});
   const g=curGenre,changed=D.genre!==g;
   if(changed&&!D.pend){D.pend=t+(k%8)*.25+Math.random()*.4}
-  if((D.pend&&t>=D.pend)||t>=D.until){const pool=POOLS[g]||POOLS.techno;let pick=pool[Math.floor(Math.random()*pool.length)];
+  if(t<handsUp&&D.poseAt!==handsUp&&DCLIPS[POSES[0]]){D.poseAt=handsUp;D.pose=Math.random()<.3?POSES[Math.floor(Math.random()*POSES.length)]:null;
+    if(D.pose){const na=a.mixer.clipAction(DCLIPS[D.pose].clip);na.reset();na.setLoop(THREE.LoopRepeat,Infinity);na.enabled=true;na.setEffectiveWeight(1);na.play();
+      const from=D.act||a.idleAct;if(from&&from!==na)na.crossFadeFrom(from,.25,false);D.act=na;D.cur=D.pose;D.clipBpm=null;D.until=handsUp+.15;D.pend=0}}
+  if((D.pend&&t>=D.pend)||t>=D.until){D.pose=null;const pool=POOLS[g]||POOLS.techno;let pick=pool[Math.floor(Math.random()*pool.length)];
     if(pool.length>1&&pick===D.cur)pick=pool[(pool.indexOf(pick)+1)%pool.length];
     if(e<.3&&g!=='slow'&&Math.random()<.6)pick='proc';
     D.genre=g;D.pend=0;const C=DCLIPS[pick];
     if(!C||pick==='proc'){if(D.act){if(a.idleAct){a.idleAct.enabled=true;a.idleAct.setEffectiveTimeScale(1);a.idleAct.play();a.idleAct.crossFadeFrom(D.act,.7,false)}else D.act.fadeOut(.7);D.act=null}D.cur='proc';D.until=t+8+Math.random()*8}
-    else{const na=a.mixer.clipAction(C.clip);na.reset();na.setLoop(THREE.LoopRepeat,Infinity);na.time=Math.random()*C.dur;na.enabled=true;na.setEffectiveWeight(1);na.play();
-      if(D.act)na.crossFadeFrom(D.act,.7,false);else if(a.idleAct)na.crossFadeFrom(a.idleAct,.7,false);else na.fadeIn(.7);D.act=na;D.cur=pick;D.clipBpm=C.bpm;D.until=t+Math.max(6,Math.min(C.dur,9+Math.random()*7))}}
+    else{const na=a.mixer.clipAction(C.clip),once=ONCE.has(pick);na.reset();na.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);na.clampWhenFinished=once;na.time=once?0:Math.random()*C.dur;na.enabled=true;na.setEffectiveWeight(1);na.play();
+      if(D.act&&D.act!==na)na.crossFadeFrom(D.act,.7,false);else if(a.idleAct)na.crossFadeFrom(a.idleAct,.7,false);else na.fadeIn(.7);D.act=na;D.cur=pick;D.clipBpm=C.bpm;D.until=once?t+C.dur+.3:t+Math.max(6,Math.min(C.dur,9+Math.random()*7))}}
   if(D.act){let r=curBPM&&D.clipBpm?curBPM/D.clipBpm:1;while(r>1.35)r/=2;while(r<.7)r*=2;r=Math.max(.8,Math.min(1.25,r));D.act.setEffectiveTimeScale(D.act.getEffectiveTimeScale()+(r-D.act.getEffectiveTimeScale())*Math.min(1,dt*2))}
-  a.procW=(a.procW??1)+((D.cur==='proc'||t<handsUp?1:0)-(a.procW??1))*Math.min(1,dt*(t<handsUp?5:1.6))}
+  a.procW=(a.procW??1)+((D.cur==='proc'||(t<handsUp&&!D.pose)?1:0)-(a.procW??1))*Math.min(1,dt*(t<handsUp?5:1.6))}
 /* drop: tutta la folla con le mani in alto per circa due battute */
 let handsUp=-99;function cheer(){handsUp=clock.elapsedTime+3.4;typeof co2Fire==='function'&&co2Fire(2.2)}
 /* ---- riconoscimento del genere dall'audio: BPM, cassa dritta, energia ---- */

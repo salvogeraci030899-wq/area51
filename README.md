@@ -67,7 +67,7 @@ L'elenco vero è `PACK` in `index.html` (file, dimensioni, misura e crediti): l'
 - Spotify e Apple Music non permettono di prendere il loro audio: si usano file audio propri.
 
 ## Balli e generi
-- 12 animazioni di ballo Mixamo convertite in `assets/dances.glb` (contenitore GLB, quaternioni a 30 fps): Silly Dancing, Hip Hop Dancing, Breakdance Uprock, Moonwalk, Rumba, Twerk, Twist, Thriller 1-4, Thriller Idle.
+- 30 animazioni di ballo Mixamo e 2 pose convertite in `assets/dances.glb` (contenitore GLB, quaternioni a 30 fps), con `tools/dances_add.py` per aggiungerne altre: house, shuffle, running man, robot, hip hop (5 varianti), uprock, b-boy, flair, headspin, samba (2), rumba, twerk, swing, twist, moonwalk, Thriller 1-4 e altre. Sul drop una parte della folla si ferma in posa.
 - L'app riconosce il genere dall'audio (BPM, cassa dritta, energia): techno e house, hip hop, latino e reggaeton, pop e funk, lento. Ogni gruppo di alieni sceglie un ballo di quel genere, lo cambia ogni 6-16 secondi e lo adatta ai BPM.
 - Per ogni brano si può fissare lo stile dal menu del brano, alla voce Stile di ballo.
 
