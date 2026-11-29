@@ -1287,9 +1287,10 @@ function renderList(){renderHead();renderBody();document.querySelectorAll('[data
 (()=>{const L=$('#pList');let D=null;
   function moveArr(a,f,t){const[x]=a.splice(f,1);a.splice(t,0,x)}
   L.addEventListener('pointerdown',e=>{const g=e.target.closest('[data-grip]');if(!g)return;e.preventDefault();const row=g.closest('.tr2'),rows=[...L.querySelectorAll('.tr2')];
-    D={row,rows,i0:rows.indexOf(row),ni:rows.indexOf(row),y0:e.clientY,st0:L.scrollTop,h:row.getBoundingClientRect().height+parseFloat(getComputedStyle(L).rowGap||0)||64,id:e.pointerId,ctx:tab==='q'?'q':'pl',lastY:e.clientY};
+    const z=parseFloat(getComputedStyle(L.closest('.mapp')).zoom)||1;
+    D={z,row,rows,i0:rows.indexOf(row),ni:rows.indexOf(row),y0:e.clientY,st0:L.scrollTop,h:(row.getBoundingClientRect().height/z+parseFloat(getComputedStyle(L).rowGap||0))||64,id:e.pointerId,ctx:tab==='q'?'q':'pl',lastY:e.clientY};
     try{g.setPointerCapture(e.pointerId)}catch(_){}row.classList.add('drag');document.body.classList.add('dragging');try{navigator.vibrate&&navigator.vibrate(8)}catch(_){}});
-  function upd(){if(!D)return;const dy=(D.lastY-D.y0)+(L.scrollTop-D.st0);D.row.style.transform=`translateY(${dy}px)`;
+  function upd(){if(!D)return;const dy=(D.lastY-D.y0)/D.z+(L.scrollTop-D.st0);D.row.style.transform=`translateY(${dy}px)`;
     const ni=Math.max(0,Math.min(D.rows.length-1,D.i0+Math.round(dy/D.h)));D.ni=ni;
     D.rows.forEach((r,j)=>{if(r===D.row)return;let sh=0;if(j>D.i0&&j<=ni)sh=-D.h;else if(j<D.i0&&j>=ni)sh=D.h;r.style.transform=sh?`translateY(${sh}px)`:''})}
   L.addEventListener('pointermove',e=>{if(!D||e.pointerId!==D.id)return;D.lastY=e.clientY;const r=L.getBoundingClientRect();
