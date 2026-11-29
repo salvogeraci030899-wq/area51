@@ -1160,7 +1160,13 @@ function ensureEl(){if(el)return;decks=[mkDeck(),mkDeck()];el=decks[0]}
 const otherDeck=()=>decks[0]===el?decks[1]:decks[0];
 function loadDeck(a,t){if(a._url){URL.revokeObjectURL(a._url);a._url=null}a.src=t.blob?(a._url=URL.createObjectURL(t.blob)):t.url;a.tid=t.id}
 function xfCancel(){if(elOld){elOld.pause();elOld.g.gain.cancelScheduledValues(0);elOld.g.gain.value=1;elOld=null}if(el&&el.g){el.g.gain.cancelScheduledValues(0);el.g.gain.value=1}}
-function nextIndex(){if(!queue.length)return -1;if(shuf&&queue.length>1){let j;do j=Math.floor(Math.random()*queue.length);while(j===qi);return j}
+/* casuale "vero": ogni brano della coda esce una volta prima che si ricominci, senza ripetizioni ravvicinate */
+let shufSeen=new Set(),shufPeek=null;
+function shufPick(){const cur=queue[qi];if(shufPeek!=null&&shufPeek!==qi&&queue[shufPeek]===shufPeek_id)return shufPeek;shufSeen.add(cur);
+  let pool=queue.map((id,i)=>i).filter(i=>i!==qi&&!shufSeen.has(queue[i]));if(!pool.length){shufSeen=new Set([cur]);pool=queue.map((id,i)=>i).filter(i=>i!==qi)}
+  shufPeek=pool[Math.floor(Math.random()*pool.length)];shufPeek_id=queue[shufPeek];return shufPeek}
+let shufPeek_id=null;
+function nextIndex(){if(!queue.length)return -1;if(shuf&&queue.length>1)return shufPick();
   if(qi+1<queue.length)return qi+1;return rep===1||!djUser?0:-1}
 function xfTick(){if(elOld&&performance.now()>xfEnd){elOld.pause();elOld.g.gain.cancelScheduledValues(0);elOld.g.gain.value=1;elOld=null}
   if(elOld||!xf||bgMode||mode!=='track'||!playing||!el||rep===2||sleepEnd)return;const d=el.duration;if(!isFinite(d)||d<xf*2+6||d-el.currentTime>xf)return;
@@ -1169,7 +1175,7 @@ function xfTick(){if(elOld&&performance.now()>xfEnd){elOld.pause();elOld.g.gain.
   B.g.gain.cancelScheduledValues(now);B.g.gain.setValueAtTime(.0001,now);B.g.gain.exponentialRampToValueAtTime(1,now+xf*.6);
   el.g.gain.cancelScheduledValues(now);el.g.gain.setValueAtTime(1,now);el.g.gain.linearRampToValueAtTime(.0001,now+xf);
   B.play().catch(()=>{});elOld=el;el=B;qi=j;curId=nt.id;xfEnd=performance.now()+xf*1000+250;setNow(nt.name)}
-function playList(ids,i){resumeAt=null;queue=ids.slice();playAt(i)}
+function playList(ids,i){resumeAt=null;shufSeen=new Set();shufPeek=null;queue=ids.slice();playAt(i)}
 function playAt(i){if(!queue.length)return;qi=((i%queue.length)+queue.length)%queue.length;const id=queue[qi],t=trk(id);if(!t){queue.splice(qi,1);return queue.length?playAt(qi):null}
   initAudio();ac.resume();breakT0=0;unlockBg();
   if(bgMode){const B=ensureBg();const src=id==='demo'?demoWav:t.blob?(elURL&&URL.revokeObjectURL(elURL),elURL=URL.createObjectURL(t.blob)):t.url;
@@ -1177,7 +1183,7 @@ function playAt(i){if(!queue.length)return;qi=((i%queue.length)+queue.length)%qu
   if(id==='demo'){if(el){xfCancel();el.pause()}demoStop();demoRun(true);setNow(t.name);return}
   demoStop();ensureEl();xfCancel();el.pause();loadDeck(el,t);el.loop=rep===2;curId=id;mode='track';playing=true;
   el.play().catch(()=>{playing=false;toast('Tocca Play per avviare')});setNow(t.name)}
-function next(){if(!queue.length)return playList(['demo',...lib.map(x=>x.id)],0);if(shuf&&queue.length>1){let j;do j=Math.floor(Math.random()*queue.length);while(j===qi);playAt(j)}else playAt(qi+1)}
+function next(){if(!queue.length)return playList(['demo',...lib.map(x=>x.id)],0);if(shuf&&queue.length>1){const j=shufPick();shufPeek=null;playAt(j)}else playAt(qi+1)}
 function prev(){const E=AE();if(curId!=='demo'&&E&&E.currentTime>3){E.currentTime=0;return}playAt(qi-1)}
 function togglePlay(){if(!curId)return playList(['demo',...lib.map(x=>x.id)],0);initAudio();ac.resume();unlockBg();
   if(resumeAt!=null&&curId!=='demo'){const p=resumeAt||0;resumeAt=null;playAt(qi<0?0:qi);const E=AE();if(E&&p)seekReady(E,p);return}
@@ -1460,7 +1466,7 @@ $('#dj').addEventListener('click',e=>{if(!PORTRAIT.matches)return;const np=e.tar
 $('#pFav').onclick=()=>toggleFav(curId);$('#pLyr').onclick=()=>openLyrics(curId);$('#pPlay').onclick=togglePlay;$('#pNext').onclick=next;$('#pPrev').onclick=prev;
 $('#fPlay').onclick=togglePlay;$('#fNext').onclick=next;$('#fApp').onclick=()=>{fxClose&&fxClose();openPanel()};
 $('#mPlay').onclick=togglePlay;$('#mNext').onclick=next;$('#mDrop').onclick=()=>fxDrop();$('#mOpen').onclick=()=>openPanel();$('#mOpen2').onclick=()=>openPanel();
-$('#pShuf').onclick=()=>{shuf=!shuf;$('#pShuf').classList.toggle('on',shuf);toast(shuf?'Casuale attivo':'Casuale disattivato');if(tab==='q')renderHead()};
+$('#pShuf').onclick=()=>{shuf=!shuf;shufSeen=new Set();shufPeek=null;$('#pShuf').classList.toggle('on',shuf);toast(shuf?'Casuale attivo':'Casuale disattivato');if(tab==='q')renderHead()};
 $('#pRep').onclick=()=>{rep=(rep+1)%3;$('#pRep').innerHTML=I(rep===2?'repeat1':'repeat');$('#pRep').classList.toggle('on',rep>0);if(el)el.loop=rep===2;if(elBg&&curId!=='demo')elBg.loop=rep===2;toast(['Ripeti disattivato','Ripeti tutto','Ripeti il brano'][rep]);if(tab==='q')renderHead()};
 function filtLabel(v){$('#fVal').textContent=Math.abs(v)<.06?'Filtro aperto':v<0?'Suono chiuso '+Math.round(-v*100)+'%':'Bassi tolti '+Math.round(v*100)+'%'}
 $('#pFilt').addEventListener('input',e=>{userFilt=+e.target.value/100;if(Math.abs(userFilt)<.06)userFilt=0;fillR(e.target);filtLabel(userFilt)});
