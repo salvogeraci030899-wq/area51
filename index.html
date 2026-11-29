@@ -121,6 +121,9 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
 .logo{width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;font-weight:800;font-size:11.5px;letter-spacing:.02em;margin-bottom:4px;background:linear-gradient(135deg,rgb(var(--p1)),rgb(var(--p2)));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgb(var(--p1) / .4)}
 .rb{width:54px;height:44px;flex:none;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9.5px;font-weight:600;color:#c9cfdd;padding:0;background:transparent;box-shadow:none}
 .rb .ic{width:20px;height:20px}
+#track i{font-style:normal;display:inline-block;white-space:nowrap}#track.mq{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent)}
+#track.mq i{animation:mq var(--mqd,10s) ease-in-out 1.5s infinite alternate;padding:0 12px}@keyframes mq{0%,12%{transform:translateX(0)}88%,100%{transform:translateX(var(--mq))}}
+.np .npt b,.np .npt span{max-width:100%}
 .grip{flex:none;width:34px;align-self:stretch;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;touch-action:none;cursor:grab;color:var(--dim)}.grip i{display:block;width:16px;height:2px;border-radius:2px;background:currentColor;opacity:.7}
 .tr2{transition:transform .18s ease}.tr2.drag{transition:none;position:relative;z-index:5;background:rgba(255,255,255,.1);border-radius:14px;box-shadow:0 12px 30px rgba(0,0,0,.45)}body.dragging{user-select:none;-webkit-user-select:none}
 .lyr{display:flex;flex-direction:column;gap:14px;padding:18px 4px 40vh}.lyr p{margin:0;font-size:22px;line-height:1.3;font-weight:700;color:var(--txt,#fff);opacity:.9}.lyr.sync p{opacity:.32;transition:opacity .3s,transform .3s;transform-origin:left center;cursor:pointer}.lyr.sync p.on{opacity:1;color:var(--acc);transform:scale(1.04)}
@@ -260,6 +263,9 @@ body.djon .tick{opacity:0}
   .mapp.npx .np{right:auto;bottom:auto;width:calc(100vw / var(--uiz,1));height:calc(var(--vh,100lvh) / var(--uiz,1));gap:10px;
     padding:calc(max(14px,env(safe-area-inset-top)) / var(--uiz,1)) 18px calc(max(14px,env(safe-area-inset-bottom)) / var(--uiz,1))}
   html.full .mapp.npx .np{height:calc(100lvh / var(--uiz,1))}
+  /* pagine a tutto schermo (guida, testi, info): sotto l'isola dinamica e sopra la lineetta Home */
+  .dlg.guide .gtop{padding-top:calc(max(10px,env(safe-area-inset-top)) / var(--uiz,1) + 4px)}
+  .dlg.guide .gscroll{padding-bottom:calc(max(24px,env(safe-area-inset-bottom)) / var(--uiz,1) + 16px)}
   .mapp.npx .nph canvas{width:calc(min(80vw,36lvh) / var(--uiz,1));height:calc(min(80vw,36lvh) / var(--uiz,1))}
 }
 </style>
@@ -1178,7 +1184,11 @@ const fmtOf=t=>{const ty=(t.blob&&t.blob.type)||t.type||'',nm=(t.blob&&t.blob.na
   return /mpeg|mp3/.test(ty)||e==='mp3'?'MP3':/flac/.test(ty)||e==='flac'?'FLAC':/wav/.test(ty)||e==='wav'?'WAV':/ogg|opus/.test(ty)||/ogg|opus/.test(e)?'OGG':/mp4|m4a|aac/.test(ty)||/m4a|aac|mp4/.test(e)?'AAC':'Audio'};
 const gLabel=t=>{if(!t)return '';if(t.id==='demo')return 'Techno · 128 BPM';if(isThr(t))return THR_LABEL;const g=t.genre&&t.genre!=='auto'?t.genre:(t.id===curId?curGenre:t.autoGenre);return g?GENRES[g]+(t.id===curId&&curBPM?' · '+curBPM+' BPM':''):''};
 const sub=t=>t.artist?[t.artist,t.album].filter(Boolean).join(' · '):t.id==='demo'?'Demo set · suonato dal vivo dal DJ':t.url?'Stream da link':fmtOf(t)+(t.blob&&t.blob.size?' · '+fmtMB(t.blob.size):'');
-function setNow(n){genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);$('#track').textContent=n;$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'Area 51 Music';updNow(true);renderList();
+/* titolo in basso nel rave: se è più lungo dello spazio scorre lentamente avanti e indietro */
+function tickSet(n){const b=$('#track');b.classList.remove('mq');b.style.removeProperty('--mq');const i0=document.createElement('i');i0.textContent=n;b.replaceChildren(i0);
+  requestAnimationFrame(()=>{const i=b.firstChild,over=i.scrollWidth-b.clientWidth;if(over>4){b.style.setProperty('--mq',-over+'px');b.style.setProperty('--mqd',Math.max(6,over/22+4)+'s');b.classList.add('mq')}})}
+addEventListener('resize',()=>{const b=document.getElementById('track');if(b&&b.textContent)setTimeout(()=>tickSet(b.textContent),200)});
+function setNow(n){genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'Area 51 Music';updNow(true);renderList();
   try{if('mediaSession' in navigator){const T=trk(curId),A=artOf(T);navigator.mediaSession.metadata=new MediaMetadata({title:n,artist:T&&T.artist||'Area 51 Music',album:T&&T.album||(curId==='demo'?'Demo set':'La mia musica'),artwork:A?[{src:A.url,sizes:'320x320',type:'image/jpeg'}]:[]})}}catch(e){}}
 try{if('mediaSession' in navigator){const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(!playing)togglePlay()});ms.setActionHandler('pause',()=>{if(playing)togglePlay()});ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);
   ms.setActionHandler('seekto',d=>{const E=AE();if(curId!=='demo'&&E&&isFinite(E.duration))E.currentTime=d.seekTime})}}catch(e){}
