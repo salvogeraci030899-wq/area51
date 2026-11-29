@@ -374,7 +374,20 @@ body.djon .tick{opacity:0}
  /* dopo la tastiera iOS a volte lascia la pagina spostata in su (fascia vuota in basso): la riporto a posto */
  const unshift=()=>{const a=document.activeElement;if(a&&/INPUT|TEXTAREA/.test(a.tagName))return;if(scrollY||D.scrollTop||document.body.scrollTop){scrollTo(0,0);D.scrollTop=0;document.body.scrollTop=0}};
  document.addEventListener('focusout',()=>setTimeout(unshift,120));window.visualViewport&&visualViewport.addEventListener('resize',()=>setTimeout(unshift,200));
- window.__fit=fit;fit(true);addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(()=>fit(true),300));addEventListener('pageshow',()=>fit(true))})();
+ window.__fit=fit;fit(true);addEventListener('resize',fit);addEventListener('pageshow',()=>fit(true));
+ /* rotazione: iOS (dalla Home) alla prima rotazione a volte lascia la pagina larga come in verticale, schiacciata a sinistra.
+    Tolgo subito l'altezza piena, controllo più volte e, se la larghezza è ancora sbagliata, costringo iOS a ricalcolare lo schermo */
+ const isLand=()=>{const ty=screen.orientation&&screen.orientation.type;if(ty)return ty.startsWith('landscape');return Math.abs(window.orientation||0)===90};
+ const vpm=document.querySelector('meta[name=viewport]'),vp0=vpm?vpm.getAttribute('content'):'';
+ function kick(n){const land=isLand(),bad=land?innerWidth<innerHeight:innerWidth>innerHeight;
+   if(!bad){fit(true);return}
+   if(window.__dlog)window.__dlog('Rotazione: schermo non aggiornato, forzo il ricalcolo ('+n+')');
+   D.classList.remove('full');try{scrollTo(0,0)}catch(e){}
+   if(vpm){vpm.setAttribute('content',vp0+',maximum-scale=1');requestAnimationFrame(()=>vpm.setAttribute('content',vp0))}
+   const b=document.body;if(b){b.style.display='none';void b.offsetHeight;b.style.display=''}}
+ function onRot(){if(isLand())D.classList.remove('full');[60,250,600,1100,1800].forEach((ms,i)=>setTimeout(()=>kick(i+1),ms))}
+ addEventListener('orientationchange',onRot);try{screen.orientation&&screen.orientation.addEventListener('change',onRot)}catch(e){}
+})();
 </script>
 <script>
 (function(){let last='';const M=document.querySelector('meta[name=theme-color]');function f(){const port=innerHeight>innerWidth;let c='#000000';
@@ -386,7 +399,7 @@ body.djon .tick{opacity:0}
 const $=s=>document.querySelector(s);
 /* registro dei problemi: resta sul telefono (ultimi 80 eventi), si vede da Impostazioni */
 const DLOG=(()=>{try{return JSON.parse(localStorage.getItem('a51_log')||'[]')}catch(e){return[]}})();
-function dlog(m){try{DLOG.push([Date.now(),String(m).slice(0,180)]);while(DLOG.length>80)DLOG.shift();localStorage.setItem('a51_log',JSON.stringify(DLOG))}catch(e){}}
+window.__dlog=m=>dlog(m);function dlog(m){try{DLOG.push([Date.now(),String(m).slice(0,180)]);while(DLOG.length>80)DLOG.shift();localStorage.setItem('a51_log',JSON.stringify(DLOG))}catch(e){}}
 addEventListener('error',e=>dlog('JS: '+(e.message||'errore')+' @'+(e.lineno||'?')));
 addEventListener('unhandledrejection',e=>dlog('Promise: '+((e.reason&&(e.reason.message||e.reason.name))||e.reason)));
 const toast=t=>{const e=$('#toast');e.classList.toggle('low',innerWidth>innerHeight&&!$('#dj').hidden);if(innerHeight>innerWidth){const n=document.querySelector('.mapp:not([hidden]) .np');if(n){const r=n.getBoundingClientRect();if(r.height)e.style.setProperty('--toastB',Math.round(innerHeight-r.top+10)+'px')}}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
