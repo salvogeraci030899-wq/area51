@@ -1,4 +1,4 @@
-# Shadowland Area 51
+# A51 - Music Player
 
 Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) collegati all'iPhone. Sfondo nero puro: negli occhiali diventa trasparente e restano solo palco, luci e folla.
 
@@ -10,6 +10,7 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 - Teste mobili, wash, coni di luce nel fumo, laser, strobo, fuochi, bloom.
 - Musica: demo set techno 128 BPM generato dal codice, oppure carichi un tuo brano.
 - Puoi caricare un tuo alieno `.glb` dal menu.
+- **Microfono**: gli alieni ballano su qualsiasi musica che suona intorno (cassa con Spotify, TV, altro telefono); livello automatico, genere e BPM dal suono. Tasto nel pannello effetti o in Impostazioni → Rave.
 - **Rave 3D** (tasto 3D nella barra della musica in orizzontale, o Impostazioni → Occhiali): immagine affiancata, una per occhio (Half SBS), con profondità regolabile. Anche musica, impostazioni, menu, avvisi e pannello effetti vengono disegnati per entrambi gli occhi, e il telefono diventa un touchpad: appoggi il dito, negli occhiali compare un cerchio, lo porti sul tasto e sollevi per premere; scorrimento veloce per le liste, cerchio fermo su una barra per trascinarla. Sugli occhiali va attivata la modalità 3D.
 - Funziona offline dopo la prima apertura (service worker): conviene aprirlo la prima volta sotto Wi-Fi, scarica circa 22 MB.
 
@@ -38,6 +39,8 @@ Settings → Pages → Source: **GitHub Actions**. Il workflow in `.github/workf
 
 ## Crediti dei modelli 3D
 Tutti da Sketchfab, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le texture sono state ridimensionate e ricompresse.
+
+L'elenco vero è `PACK` in `index.html` (file, dimensioni, misura e crediti): l'app genera da lì i crediti. Strumenti per cambiare i modelli in `tools/`. Per la versione da pubblicare: `FEAT={mj:false,brandDJ:false}`.
 
 | Modello | Autore | File |
 |---|---|---|
