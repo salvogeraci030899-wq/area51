@@ -431,7 +431,14 @@ function setupPost(){composer=new EffectComposer(renderer);composer.addPass(new 
 setupPost();
 let dynScale=1;
 function resize(){const pr=Math.min(perf==='eco'?1.25:1.75,(devicePixelRatio||1)*QUAL[q].px*.75*dynScale);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);if(smaa)smaa.enabled=QUAL[q].aa;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
-addEventListener('resize',resize);addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
+addEventListener('resize',resize);
+/* iOS può togliere la grafica 3D quando la memoria scarseggia o l'app va in sottofondo: schermo nero con strisce.
+   Chiedo di ripristinarla e, appena torna, rifaccio dimensioni e passaggi; se non torna entro 3 s ricarico la pagina tenendo il brano */
+let glLost=false;
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();glLost=true;setTimeout(()=>{if(glLost&&!document.hidden){try{saveState()}catch(_){}location.reload()}},3000)},false);
+renderer.domElement.addEventListener('webglcontextrestored',()=>{glLost=false;try{resize()}catch(_){}},false);
+addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,700)});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(resize,300)});;addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
 
 /* environment: stanza buia con pannelli neon, per i riflessi su pelle e occhi */
 {const pm=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();
@@ -748,13 +755,15 @@ function thrUpdate(){const tr=trk(curId);if(!isThr(tr)||!AE()){thrId=null;return
    e cerco dove finisce l'intro di effetti ed entra la band (il volume medio sale e resta alto) */
 let thrBusy=null;
 async function thrDetect(tr){if(thrBusy===tr.id||!tr.blob)return;thrBusy=tr.id;let t0=0;
-  try{const C=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100,22050);const buf=await C.decodeAudioData(await tr.blob.arrayBuffer());
+  try{const C=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100,22050);let buf=null;const part=tr.dur?Math.min(tr.blob.size,Math.ceil(tr.blob.size*Math.min(1,100/tr.dur))):Math.min(tr.blob.size,3e6);
+    if(!/mp4|m4a|aac/i.test(tr.blob.type||'')&&part<tr.blob.size){try{buf=await C.decodeAudioData(await tr.blob.slice(0,part).arrayBuffer())}catch(e){buf=null}}
+    if(!buf)buf=await C.decodeAudioData(await tr.blob.arrayBuffer());
     const d=buf.getChannelData(0),sr=buf.sampleRate,W=Math.round(sr*.1),n=Math.floor(d.length/W),e=new Float32Array(n);
     for(let i=0;i<n;i++){let s=0;for(let j=i*W,k=j+W;j<k;j++)s+=d[j]*d[j];e[i]=Math.sqrt(s/W)}
     const srt=Array.from(e).sort((a,b)=>a-b),ref=srt[Math.floor(n*.6)];
     /* primo punto dopo cui 3 secondi di fila stanno sopra metà del volume tipico del brano */
     for(let i=0;i<n-30;i++){let ok=0;for(let k=0;k<30;k++)if(e[i+k]>ref*.5)ok++;if(ok>=27){t0=i*.1;break}}
-    if(t0>buf.duration*.45)t0=0}catch(e){t0=0}
+    if(t0>Math.min(buf.duration,(tr.dur||buf.duration))*.45)t0=0}catch(e){t0=0}
   tr.thrT2=+t0.toFixed(2);mdb.put(tr).catch(()=>{});thrBusy=null;if(curId===tr.id)toast('Thriller: tutti in posizione')}
 function thrTime(){const tr=trk(curId),E=AE();if(!tr||!E)return -1;const t0=tr.thrMan?tr.thrT0:tr.thrT2;return t0!=null?E.currentTime-t0:-1}
 function thrRig(a,t,dt){const D=a.dz||(a.dz={cur:'proc',act:null,until:0,genre:null});a.procW=Math.max(0,(a.procW??1)-dt*3);
@@ -1805,6 +1814,7 @@ function onOrient(){if(!appReady)return;
 try{PORTRAIT.addEventListener('change',onOrient)}catch(e){PORTRAIT.addListener(onOrient)}
 let lastFrameT=0;
 function frame(now){
+  if(glLost){requestAnimationFrame(frame);return}
   if(now&&now-lastFrameT<(perf==='eco'?32:15.5)){requestAnimationFrame(frame);return}lastFrameT=now||0;
   /* con l'app musica aperta la scena è sfocata dietro: basta mezzo frame rate */
   if(djOpen()&&!PORTRAIT.matches&&(halfTick++%3)){xfTick();requestAnimationFrame(frame);return}
