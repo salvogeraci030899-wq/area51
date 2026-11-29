@@ -306,7 +306,7 @@ body.djon .tick{opacity:0}
         <span><b>Tieni premuto</b> effetti, colori e filtro · <b>Fermo 7 s</b> balli da solo</span>
       </div>
     </div>
-    <div class="cred">Modelli 3D Sketchfab CC BY 4.0: "Alien Walk" e "Grey Alien idle" di ShaxerTakkuY · "Alien Rumba Dancing" di renatosg182 · "Moving Head Beam (low Poly)" di Lord Henry · "Low Poly Wash Moving Head" di CN Entertainment · "Metaverse Concert Stage" di AGUNG.IHACKSTUFF · "UFO" di sebslom · "Pioneer DDJ-SB3" di Howie Duhzit · "Line Array" di Wilmer Jose Saumeth Suarez · "Eroded Desert Rock" di bilgehan.korkmaz</div>
+    <div class="cred">Modelli 3D Sketchfab CC BY 4.0: "Alien Walk" e "Grey Alien idle" di ShaxerTakkuY · "Alien Rumba Dancing" di renatosg182 · "Moving Head Beam (low Poly)" di Lord Henry · "Low Poly Wash Moving Head" di CN Entertainment · "Metaverse Concert Stage" di AGUNG.IHACKSTUFF · "UFO" di sebslom · "Pioneer DDJ-SB3" di Howie Duhzit · "Michael Jackson (Thriller)" di MrLOCKiDY · "Line Array" di Wilmer Jose Saumeth Suarez · "Eroded Desert Rock" di bilgehan.korkmaz</div>
   </div>
 </div>
 <div class="rot" id="rot"><div><div class="ph"></div><b>Gira l'iPhone in orizzontale</b><span>Shadowland si usa solo così, anche con gli occhiali.</span></div></div>
@@ -603,7 +603,7 @@ function animCrowd(t,e,b){
 }
 
 /* ================= modelli 3D (alieni veri + fari) ================= */
-const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',ddj:'assets/ddj.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb',cave:'assets/cave.jpg'};
+const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',ddj:'assets/ddj.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb',mj:'assets/mj.glb',cave:'assets/cave.jpg'};
 /* altezza degli occhi: la stessa degli alieni (testa ~1,3 m), così li guardi in faccia */
 const EYE=1.18;
 /* il rave sta dentro una caverna aliena: panorama a 360° come sfondo, attenuato per non coprire le luci */
@@ -702,15 +702,16 @@ const bnN=o=>o.name.replace(/^mixamorig:?/,'').replace(/_\d+$/,'');
 function rigInfo(root){root.updateMatrixWorld(true);let sm=null;root.traverse(o=>{if(o.isSkinnedMesh&&!sm)sm=o});const B={};root.traverse(o=>{if(o.isBone){const n=bnN(o);if(!B[n])B[n]=o}});
   const BW=new Map();if(sm){const S=sm.skeleton,pre=new THREE.Matrix4().copy(sm.matrixWorld).multiply(new THREE.Matrix4().copy(sm.bindMatrix).invert());S.bones.forEach((b,i)=>BW.set(b,pre.clone().multiply(new THREE.Matrix4().copy(S.boneInverses[i]).invert())))}
   const bindW=b=>BW.get(b)||b.matrixWorld;return{root,B,bindW}}
-function mkRetarget(S,T){const _q=()=>new THREE.Quaternion(),_v=()=>new THREE.Vector3();
+function mkRetarget(S,T,opt){opt=opt||{};const _q=()=>new THREE.Quaternion(),_v=()=>new THREE.Vector3();
   const names=Object.keys(S.B).filter(n=>T.B[n]);const set=new Set(names);const dep=o=>{let d=0;while(o.parent){o=o.parent;d++}return d};names.sort((a,b)=>dep(S.B[a])-dep(S.B[b]));
   const par=(B,o)=>{let p=o.parent;while(p){if(p.isBone&&set.has(bnN(p))&&B[bnN(p)]===p)return bnN(p);p=p.parent}return null};
   const rot=m=>{const q=_q();m.decompose(_v(),q,_v());return q},pos=m=>_v().setFromMatrixPosition(m);
   /* oltre alla rotazione, allineo la direzione di ogni osso (verso il figlio) a quella della sorgente: così braccia e gambe
      finiscono nello stesso punto anche se le due pose di partenza sono diverse (braccia più chiuse, gambe più strette) */
-  const kid=(B,o)=>{for(const c of o.children)if(c.isBone&&set.has(bnN(c))&&B[bnN(c)]===c)return c;return null};
+  const PRI=['Spine','Spine1','Spine2','Neck','Head','HeadTop_End'];
+  const kid=(B,o)=>{const cs=o.children.filter(c=>c.isBone&&set.has(bnN(c))&&B[bnN(c)]===c);if(opt.prio){const p=cs.find(c=>PRI.includes(bnN(c)));if(p)return p}return cs[0]||null};
   const dirOf=(R,o)=>{const c=kid(R.B,o);if(!c)return null;const d=pos(c.matrixWorld).sub(pos(o.matrixWorld));return d.lengthSq()>1e-12?d.normalize():null};
-  const align=(s,t)=>{const ds=dirOf(S,s),dt=dirOf(T,t);return ds&&dt?_q().setFromUnitVectors(dt,ds):_q()};
+  const AL={};const align=(s,t)=>{const ds=dirOf(S,s),dt=dirOf(T,t),n=bnN(s);let q;if(ds&&dt)q=_q().setFromUnitVectors(dt,ds);else{const p=opt.parentAlign&&par(S.B,s);q=p&&AL[p]?AL[p].clone():_q()}AL[n]=q;return q};
   const info=names.map(n=>{const s=S.B[n],t=T.B[n];return{n,s,t,corr:rot(S.bindW(s)).invert().multiply(align(s,t)).multiply(rot(T.bindW(t))),ps:par(S.B,s),pt:par(T.B,t),
     baseS:s.parent.getWorldQuaternion(_q()),baseTi:t.parent.getWorldQuaternion(_q()).invert(),rest:s.quaternion.clone()}});
   const footY=R=>Math.min(...['LeftFoot','RightFoot','LeftToeBase','RightToeBase'].filter(k=>R.B[k]).map(k=>pos(R.bindW(R.B[k])).y));
@@ -730,9 +731,10 @@ function mkRetarget(S,T){const _q=()=>new THREE.Quaternion(),_v=()=>new THREE.Ve
       if(pv){const r=hp.evaluate(t);v.set(r[0],r[1],r[2]).applyMatrix4(PS).sub(hS).multiplyScalar(k).add(hT).applyMatrix4(PTi);pv.set([v.x,v.y,v.z],f*3)}}
     const tr=info.map(I=>new THREE.QuaternionKeyframeTrack(I.t.name+'.quaternion',times,out[I.n]));if(pv)tr.push(new THREE.VectorKeyframeTrack(ht.name+'.position',times,pv));
     return new THREE.AnimationClip(clip.name,clip.duration,tr)}}
+let SRC_RIG=null;
 async function useDefault(){if(!DANCE&&BUF.dance)DANCE=parseDances(BUF.dance);try{const [ga,gi]=await Promise.all([getModel('alien'),getModel('idle')]);
   const S=rigInfo(gi.scene),T=rigInfo(ga.scene),RT=mkRetarget(S,T);
-  if(DANCE&&!DCLIPS){buildDanceClips(S.B);for(const k in DCLIPS)DCLIPS[k].clip=RT(DCLIPS[k].clip)}
+  SRC_RIG=S;if(DANCE&&!DCLIPS){buildDanceClips(S.B);for(const k in DCLIPS){DCLIPS[k].src=DCLIPS[k].clip;DCLIPS[k].clip=RT(DCLIPS[k].clip)}}
   const g={scene:ga.scene,animations:gi.animations&&gi.animations[0]?[RT(gi.animations[0],{Head:.85,Neck:.8,Spine2:.5,Spine1:.5,Spine:.4})]:[]};models=[prepAlien(g,1.57)];custom=false;buildActors()}catch(e){toast('Alieno 3D non caricato: uso i grigi base')}}
 const U=new THREE.Vector3(0,1,0);
 function charDir(h,x,y,z){return _d.set(x,y,z).normalize().applyQuaternion(h.quaternion)}
@@ -852,7 +854,7 @@ function djPlayClip(a,name,fade){const D=a.dz||(a.dz={cur:'proc',act:null,until:
   const from=D.act||a.idleAct;if(from&&from!==na)na.crossFadeFrom(from,fade,false);D.act=na;D.cur=name}
 function djWalkTo(a,tg,next){if(!aMask)autoMaps();a.tgt=tg;const h=a.holder.position;a.path=findPath(h.x,h.z,tg[0],tg[1])||[tg];a.path.push(tg);a.wi=0;a.show=next;djPlayClip(a,'Walk',.4)}
 function djShow(a,t,dt){if(!DCLIPS||!DCLIPS.Walk||!a.mixer)return false;
-  const want=curGenre==='thriller'&&!!DCLIPS.Thriller_Part_1,S=a.show||'booth',h=a.holder;
+  const want=curGenre==='thriller'&&!!DCLIPS.Thriller_Part_1&&!MJ,S=a.show||'booth',h=a.holder;
   if(want&&(S==='booth'||S==='toBooth'))djWalkTo(a,djCenterSpot(),'toCenter');
   /* il punto dello show cambia se prendi o lasci la consolle a canzone iniziata: il DJ si sposta lì (mai davanti alla tua visuale) */
   else if(want&&(S==='show'||S==='toCenter')&&a.tgt!==djCenterSpot())djWalkTo(a,djCenterSpot(),'toCenter');
@@ -1310,7 +1312,7 @@ setInterval(msPos,5000);
 /* testo sincronizzato del brano in corso, per il maxischermo del rave */
 let ledLyr=null,ledLyrId=null;
 async function loadLedLyr(id){ledLyr=null;ledLyrId=id;const t=trk(id);if(!t||id==='demo')return;try{const x=await lyrOf(t);if(ledLyrId!==id||!x)return;const P=parseLRC(x);if(P.synced)ledLyr=P.L}catch(e){}}
-function setNow(n){setTimeout(()=>{try{thrUpdate()}catch(e){}},500);setTimeout(()=>{msPos();loadLedLyr(curId)},300);lisId=null;genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'A51 - Music Player';updNow(true);renderList();
+function setNow(n){setTimeout(()=>{try{thrUpdate();if(isThr(trk(curId)))mjLoad()}catch(e){}},500);setTimeout(()=>{msPos();loadLedLyr(curId)},300);lisId=null;genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'A51 - Music Player';updNow(true);renderList();
   try{if('mediaSession' in navigator){const T=trk(curId),A=artOf(T);navigator.mediaSession.metadata=new MediaMetadata({title:n,artist:T&&T.artist||'A51 - Music Player',album:T&&T.album||(curId==='demo'?'Demo set':'La mia musica'),artwork:A?[{src:A.url,sizes:'320x320',type:'image/jpeg'}]:[]})}}catch(e){}}
 try{if('mediaSession' in navigator){const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(!playing)togglePlay()});ms.setActionHandler('pause',()=>{if(playing)togglePlay()});ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);
   ms.setActionHandler('seekto',d=>{const E=AE();if(curId!=='demo'&&E&&isFinite(E.duration)){E.currentTime=d.seekTime;msPos()}})}}catch(e){}
@@ -1492,7 +1494,7 @@ function openGuide(){const B=(ic,t,txt)=>`<div class="gb2"><div class="gic">${I(
     ${B('head','Consolle e DJ','<p>Sali sul palco dietro il DJ e tocca <b>Prendi la consolle</b>. Drop fa esplodere la pista e alzare le mani, Break crea l\'attesa, il filtro chiude o apre il suono. Quando lasci la consolle il DJ continua con la tua coda, mixando un brano nell\'altro.</p>')}
     ${B('bolt','Generi e balli','<p>Gli alieni capiscono cosa stai ascoltando, techno, hip hop, latino, pop o lento, e ballano di conseguenza, a tempo coi BPM. Puoi fissare lo stile di ogni brano dal suo menu. E c\'è una sorpresa per un certo brano del 1982.</p>')}
     ${B('pad','Controller','<ul><li>Stick: muoviti e guarda.</li><li>A fuochi, X play e pausa, Y colori.</li><li>Start o B: apre e chiude la musica.</li><li>Nell\'app: croce per muoverti, A conferma, B indietro.</li></ul>')}
-    ${B('info','Crediti','<p>Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Howie Duhzit, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz, Jungle Jim (caverna aliena). Animazioni di ballo: Mixamo (Adobe).</p>')}
+    ${B('info','Crediti','<p>Modelli 3D da Sketchfab con licenza CC BY 4.0: ShaxerTakkuY, renatosg182, Lord Henry, CN Entertainment, AGUNG.IHACKSTUFF, sebslom, Howie Duhzit, MrLOCKiDY, Wilmer Jose Saumeth Suarez, bilgehan.korkmaz, Jungle Jim (caverna aliena). Animazioni di ballo: Mixamo (Adobe).</p>')}
   </div></div>`,'#pInfoS')}
 function openTrackInfo(id){const t=trk(id);if(!t)return;const kv=[['Artista',t.artist],['Album',t.album&&(t.album+(t.year?' ('+t.year+')':''))],['Origine',t.id==='demo'?'Generato dal vivo nell\'app':t.url?'Link':'File importato'],
     ['Formato',t.blob&&fmtOf(t)],['Dimensione',t.blob&&fmtMB(t.blob.size||0)],['Durata',t.dur&&fmt(t.dur)],['Ballo',gLabel(t)],['File',t.fname&&t.fname!==t.name&&t.fname],
@@ -1822,6 +1824,73 @@ function updAtmo(t,dt,C,eB){const A=venue==='arena';
       else co2Pos[i*3+1]=-50}}
   co2.visible=live;if(live){co2Geo.attributes.position.needsUpdate=true;co2.material.size=1.9}}
 
+
+/* ================= easter egg Thriller: Michael Jackson =================
+   compare al centro del palco con una colonna di luce, balla la coreografia a tempo insieme alla folla e svanisce a fine brano.
+   Modello "Michael Jackson (Thriller)" di MrLOCKiDY (CC BY 4.0), rifinito e animabile */
+let MJ=null,mjLoading=false;
+const mjGLSL=`float mjH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float mjN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(mix(mjH(i),mjH(i+vec3(1,0,0)),f.x),mix(mjH(i+vec3(0,1,0)),mjH(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(mjH(i+vec3(0,0,1)),mjH(i+vec3(1,0,1)),f.x),mix(mjH(i+vec3(0,1,1)),mjH(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
+function mjSpot(){const g0=groundAt(DJP.x,DJP.z);let edge=6;for(let z=1.4;z<8;z+=.1){if(blockedAt(0,z)||Math.abs(groundAt(0,z)-g0)>.12){edge=z;break}}return [0,Math.max(1.6,edge-1.2)]}
+async function mjLoad(){if(MJ||mjLoading||!SRC_RIG||!DCLIPS||!DCLIPS.Thriller_Part_1)return;mjLoading=true;
+  try{const g=await loader.loadAsync(URLS.mj);const root=g.scene;const info=rigInfo(root);const RT=mkRetarget(SRC_RIG,info,{prio:true,parentAlign:true});
+    const clips={};for(const n of [...THR,'Thriller_Idle'])if(DCLIPS[n]&&DCLIPS[n].src)clips[n]=RT(DCLIPS[n].src);
+    const U={uR:{value:0},uK:{value:.75},uC:{value:new THREE.Color(1,.82,.5)},uRim:{value:new THREE.Color(.55,.5,.75)}};
+    root.traverse(o=>{if(o.isMesh){o.frustumCulled=false;o.castShadow=false;const m=o.material;m.roughness=.48;m.metalness=0;if('envMapIntensity' in m)m.envMapIntensity=1.2;
+      m.onBeforeCompile=sh=>{Object.assign(sh.uniforms,U);
+        sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMjP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMjP=position;');
+        sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMjP;uniform float uR,uK;uniform vec3 uC,uRim;\n'+mjGLSL)
+          .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+            {float th=vMjP.y/1.98*.82+mjN(vMjP*8.)*.18;float lim=uR*1.04;if(th>lim)discard;
+             float e=(1.-smoothstep(0.,.06,lim-th))*step(uR,.995);totalEmissiveRadiance+=uC*e*3.;
+             float nv=clamp(dot(normal,normalize(vViewPosition)),0.,1.);float rim=pow(1.-nv,3.);totalEmissiveRadiance+=uRim*rim*.5;
+             /* occhio di bue dal pubblico: i colori veri (giacca rossa) restano leggibili sotto le luci colorate del palco */
+             totalEmissiveRadiance+=diffuseColor.rgb*uK*(.35+.65*nv);}`)};m.needsUpdate=true}});
+    const holder=new THREE.Group();holder.add(root);holder.visible=false;holder.scale.setScalar(1.75/1.98);scene.add(holder);
+    /* luci finte (nessuna luce vera: non ricompila gli altri materiali) */
+    const colM=new THREE.ShaderMaterial({uniforms:{uA:{value:0},uC:{value:new THREE.Color(1,.9,.7)}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,
+      vertexShader:'varying vec2 vUv;varying vec3 vN,vV;void main(){vUv=uv;vec4 mv=modelViewMatrix*vec4(position,1.);vN=normalize(normalMatrix*normal);vV=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}',
+      fragmentShader:'uniform float uA;uniform vec3 uC;varying vec2 vUv;varying vec3 vN,vV;void main(){float edge=pow(abs(dot(vN,vV)),1.6);float v=pow(1.-vUv.y,.7)*(.35+.65*smoothstep(0.,.08,vUv.y));gl_FragColor=vec4(uC*uA*edge*v*1.4,1.);}'});
+    const col=new THREE.Mesh(new THREE.CylinderGeometry(.42,.95,7,40,1,true),colM);col.position.y=3.5;col.renderOrder=3;
+    const dc=document.createElement('canvas');dc.width=dc.height=128;{const x=dc.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,235,200,.75)');gr.addColorStop(.4,'rgba(255,220,180,.35)');gr.addColorStop(1,'rgba(255,220,180,0)');x.fillStyle=gr;x.fillRect(0,0,128,128)}
+    const discM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(dc),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:0,color:0xffe6c0,toneMapped:false});
+    const disc=new THREE.Mesh(new THREE.PlaneGeometry(2.8,2.8),discM);disc.rotation.x=-Math.PI/2;disc.position.y=.03;disc.renderOrder=2;
+    const NP=140,pp=new Float32Array(NP*3),pa=new Float32Array(NP);const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pp,3));
+    const pts=new THREE.Points(pg,new THREE.PointsMaterial({map:co2Sprite,size:.09,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,color:0xffeacc,toneMapped:false}));pts.frustumCulled=false;
+    const fx=new THREE.Group();fx.add(col,disc,pts);fx.visible=false;scene.add(fx);
+    MJ={holder,root,info,clips,U,mixer:new THREE.AnimationMixer(root),act:null,cur:null,st:'off',t0:0,fx,colM,discM,pts,pp,pa,NP};
+    dlog('Easter egg Thriller pronto')}catch(e){dlog('MJ non caricato: '+(e&&e.message||e))}mjLoading=false}
+function mjWant(){return curGenre==='thriller'&&isThr(trk(curId))}
+function mjUpdate(t,dt){const want=mjWant();if(want&&!MJ){mjLoad();return}if(!MJ)return;const M=MJ;
+  if(want&&(M.st==='off'||M.st==='out')){const sp=mjSpot(),gy=groundAt(sp[0],sp[1]);M.holder.position.set(sp[0],gy,sp[1]);M.fx.position.set(sp[0],gy,sp[1]);
+    if(M.st==='off')M.U.uR.value=0;M.st='in';M.t0=t-(M.st==='out'?0:0);M.holder.visible=true;M.fx.visible=true;
+    for(let i=0;i<M.NP;i++){M.pa[i]=Math.random()*1.2}}
+  else if(!want&&(M.st==='in'||M.st==='on')){M.st='out';M.t0=t}
+  if(M.st==='off')return;const k=t-M.t0;
+  /* comparsa: colonna di luce, scintille che salgono a spirale, corpo che si materializza dal basso; uscita al contrario */
+  if(M.st==='in'){M.U.uR.value=Math.min(1,Math.max(M.U.uR.value,(k-.35)/1.7));M.colM.uniforms.uA.value=k<.3?k/.3*.4:Math.max(.07,.4-(k-.3)*.18);M.discM.opacity=Math.min(1,k*2)*(.1+.25*Math.max(0,1-(k-1)/2));if(M.U.uR.value>=1&&k>3)M.st='on'}
+  else if(M.st==='on'){M.colM.uniforms.uA.value=.07+.02*Math.sin(t*2);M.discM.opacity=.1}
+  else if(M.st==='out'){M.U.uR.value=Math.max(0,1-k/1.4);M.colM.uniforms.uA.value=k<.25?.07+k/.25*.25:Math.max(0,.32-(k-.25)*.22);M.discM.opacity=Math.max(0,.3-k*.15);
+    if(k>2){M.st='off';M.holder.visible=false;M.fx.visible=false;return}}
+  const burst=M.st!=='on';M.pts.material.opacity=burst?.7*Math.min(1,k*3)*(M.st==='out'?Math.max(0,1-k/2):Math.max(0,1-(k-1.6)/1.4)):0;
+  if(M.pts.material.opacity>0){for(let i=0;i<M.NP;i++){let a=M.pa[i]+dt*.55;if(a>1.6)a=0;M.pa[i]=a;const ang=i*2.399+a*5,r=.35+.25*Math.sin(i)+a*.12;
+      M.pp[i*3]=Math.cos(ang)*r;M.pp[i*3+1]=a*1.4;M.pp[i*3+2]=Math.sin(ang)*r}M.pts.geometry.attributes.position.needsUpdate=true}
+  /* coreografia a tempo, come la folla */
+  const ct=thrTime();let name,off;
+  if(ct<0){name='Thriller_Idle';off=((AE()?AE().currentTime:t)%DCLIPS[name].dur)}
+  else{const tot=THR.reduce((s2,n)=>s2+DCLIPS[n].dur,0);let x=ct%tot;name=THR[THR.length-1];for(const n of THR){if(x<DCLIPS[n].dur){name=n;break}x-=DCLIPS[n].dur}off=x}
+  const C=M.clips[name];if(C){if(M.cur!==name){const na=M.mixer.clipAction(C);na.reset();na.setLoop(THREE.LoopRepeat,Infinity);na.enabled=true;na.setEffectiveWeight(1);na.play();
+      if(M.act&&M.act!==na)na.crossFadeFrom(M.act,.35,false);M.act=na;M.cur=name}
+    M.act.time=Math.min(off,DCLIPS[name].dur-.001)}
+  M.mixer.update(dt);
+  /* piedi sul palco: correggo l'altezza in base al piede più basso */
+  M.root.updateMatrixWorld(true);const B=M.info.B,v=_mjv;let lo=1e9;
+  for(const [n,o] of [['LeftToeBase',.025],['RightToeBase',.025],['LeftFoot',.1],['RightFoot',.1]]){if(B[n]){B[n].getWorldPosition(v);lo=Math.min(lo,v.y-o*M.holder.scale.y)}}
+  const sp=M.holder.position,gy=groundAt(sp.x,sp.z);if(lo<1e8)sp.y+=(gy-lo)*Math.min(1,dt*12)}
+const _mjv=new THREE.Vector3();
+
 /* ================= loop ================= */
 setPal((()=>{try{return Math.min(PALS.length-1,+localStorage.getItem('a51_pal')||0)}catch(e){return 0}})());setQ(q);
 /* ================= pacchetto completo: download obbligatorio ================= */
@@ -1913,7 +1982,7 @@ function frame(now){
   haze.forEach(s=>{s.position.x+=s.userData.v*dt;if(Math.abs(s.position.x)>22)s.userData.v*=-1;s.material.color.copy(C[(s.id)%3]);s.material.opacity=(.022+eB*.034+.012*Math.sin(t+s.userData.ph))*hazeK*Math.min(1,Math.max(0,(s.position.distanceTo(camera.position)-s.scale.x*.35)/5))});
   /* fuochi */
   if(sparkLife<4){sparkLife+=dt;for(let i=0;i<SPARK;i++){sVel[i*3+1]-=6*dt;for(let k=0;k<3;k++)sPos[i*3+k]+=sVel[i*3+k]*dt}sparkGeo.attributes.position.needsUpdate=true;sparks.material.opacity=Math.max(0,1-sparkLife/4);sparks.visible=true}else sparks.visible=false;
-  drawLed(t);updAtmo(t,dt,C,eB);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);animInst(t,dt,eB,beat);updLOD();animFixtures(t,C,eB,beat);animProps(t,eB,beat);
+  drawLed(t);updAtmo(t,dt,C,eB);mjUpdate(t,dt);animCrowd(t,eB,beat);animGLB(t,dt,eB,beat);animInst(t,dt,eB,beat);updLOD();animFixtures(t,C,eB,beat);animProps(t,eB,beat);
   if(QUAL[q].bloom){bloom.strength=.95+eB*.6+beat*.3;trails.uniforms.damp.value=Math.min(.93,.74+eB*.16);grade.uniforms.uT.value=t;grade.uniforms.uB.value=beat;grade.uniforms.uH.value=hueShift*6.283;grade.uniforms.uW.value=Math.max(0,eB-.55)*2+(sparkLife<1.5?1-sparkLife/1.5:0);composer.render()}else renderer.render(scene,camera);
   fpsA+=dt;fpsN++;if(fpsA>2){const f=fpsN/fpsA;fpsA=0;fpsN=0;const old=dynScale;
     /* risoluzione adattiva silenziosa: la qualità resta quella scelta, cambia solo la nitidezza quanto basta */

@@ -46,6 +46,7 @@ Tutti da Sketchfab, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/
 | [Metaverse Concert Stage](https://sketchfab.com/3d-models/metaverse-concert-stage-3583441471d94ff0a353752d3c036be2) | AGUNG.IHACKSTUFF | `assets/stage.glb` |
 | [UFO](https://sketchfab.com/3d-models/ufo-75655f43c4fc4c56ab60746caf7119fe) | sebslom | `assets/ufo.glb` |
 | [Pioneer DDJ-SB3](https://sketchfab.com/3d-models/pioneer-ddj-sb3-ade0c945b1cd42f39463e0168d2dea5f) | Howie Duhzit | `assets/ddj.glb` |
+| [Michael Jackson (Thriller)](https://sketchfab.com/3d-models/michael-jackson-thriller-5747d705aeaf4c6fa3b3c50d01906ab8) | MrLOCKiDY | `assets/mj.glb` (tassellato, riggato, texture migliorata) |
 | [Line Array](https://sketchfab.com/3d-models/line-array-cc558455c6d141ccb69c23222af46c8a) | Wilmer Jose Saumeth Suarez | `assets/linearray.glb` |
 | [Moving Head Beam (low Poly)](https://sketchfab.com/3d-models/moving-head-beam-low-poly-51c5372660b44a508cb8a273203da0d9) | Lord Henry | `assets/beam.glb` |
 | [Low Poly Wash Moving Head](https://sketchfab.com/3d-models/low-poly-wash-moving-head-0c87b5fe159f42be8af7c0f0a5b714dd) | CN Entertainment | `assets/wash.glb` |
