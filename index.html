@@ -383,9 +383,11 @@ body.djon .tick{opacity:0}
    if(!bad){fit(true);return}
    if(window.__dlog)window.__dlog('Rotazione: schermo non aggiornato, forzo il ricalcolo ('+n+')');
    D.classList.remove('full');try{scrollTo(0,0)}catch(e){}
-   if(vpm){vpm.setAttribute('content',vp0+',maximum-scale=1');requestAnimationFrame(()=>vpm.setAttribute('content',vp0))}
+   /* cambio la larghezza dichiarata della pagina e la rimetto: è l'unico modo per obbligare iOS a ricalcolare lo schermo */
+   if(vpm){const L=Math.round(Math.max(screen.width,screen.height));vpm.setAttribute('content',vp0.replace('width=device-width','width='+(land?L:Math.round(Math.min(screen.width,screen.height)))));
+     setTimeout(()=>{vpm.setAttribute('content',vp0);setTimeout(()=>{if(window.__fit)window.__fit(true)},80)},120)}
    const b=document.body;if(b){b.style.display='none';void b.offsetHeight;b.style.display=''}}
- function onRot(){if(isLand())D.classList.remove('full');[60,250,600,1100,1800].forEach((ms,i)=>setTimeout(()=>kick(i+1),ms))}
+ let rotT=0;function onRot(){const now=Date.now();if(now-rotT<400)return;rotT=now;if(isLand())D.classList.remove('full');[60,250,600,1100,1800,2600].forEach((ms,i)=>setTimeout(()=>kick(i+1),ms))}
  addEventListener('orientationchange',onRot);try{screen.orientation&&screen.orientation.addEventListener('change',onRot)}catch(e){}
 })();
 </script>
@@ -1086,13 +1088,23 @@ function demoJump(bar){if(bgMode&&curId==='demo'&&elBg){elBg.currentTime=bar*16*
 function startDemo(){playList(['demo',...lib.map(x=>x.id)],0);hideUI();lock()}
 $('#fileA').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;initAudio();ac.resume();const ids=await importFiles(fs);if(ids.length){playList(lib.map(x=>x.id),lib.findIndex(x=>x.id===ids[0]));hideUI();lock()}});
 /* ================= music player: libreria locale, playlist, coda ================= */
-const mdb={d:null,open(){if(this.d)return Promise.resolve(this.d);return new Promise((r,j)=>{const q=indexedDB.open('a51music',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('tracks',{keyPath:'id'});d.createObjectStore('meta')};q.onsuccess=()=>r(this.d=q.result);q.onerror=()=>j(q.error)})},
-  async all(){const d=await this.open();return new Promise(r=>{const q=d.transaction('tracks').objectStore('tracks').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})},
-  async put(v){const d=await this.open();return new Promise((r,j)=>{const t=d.transaction('tracks','readwrite');t.objectStore('tracks').put(v);t.oncomplete=()=>r();t.onerror=()=>j(t.error)})},
-  async get(id){const d=await this.open();return new Promise(r=>{const q=d.transaction('tracks').objectStore('tracks').get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})},
-  async del(id){const d=await this.open();return new Promise(r=>{const t=d.transaction('tracks','readwrite');t.objectStore('tracks').delete(id);t.oncomplete=()=>r()})},
-  async getMeta(k){const d=await this.open();return new Promise(r=>{const q=d.transaction('meta').objectStore('meta').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})},
-  async setMeta(k,v){const d=await this.open();return new Promise(r=>{const t=d.transaction('meta','readwrite');t.objectStore('meta').put(v,k);t.oncomplete=()=>r()})}};
+/* database: i dati del brano (titolo, ascolti, testo…) cambiano spesso; l'audio sta in uno scomparto a parte ("files")
+   e si scrive una volta sola all'import. Prima ogni piccolo aggiornamento riscriveva anche il file audio e iOS a volte lo perdeva */
+const mdb={d:null,open(){if(this.d)return Promise.resolve(this.d);return new Promise((r,j)=>{const q=indexedDB.open('a51music',2);
+    q.onupgradeneeded=()=>{const d=q.result,n=d.objectStoreNames;if(!n.contains('tracks'))d.createObjectStore('tracks',{keyPath:'id'});if(!n.contains('meta'))d.createObjectStore('meta');if(!n.contains('files'))d.createObjectStore('files')};
+    q.onsuccess=()=>{this.d=q.result;this.d.onversionchange=()=>{try{this.d.close()}catch(e){}this.d=null};r(this.d)};q.onerror=()=>j(q.error)})},
+  req(store,mode,fn){return this.open().then(d=>new Promise((r,j)=>{const t=d.transaction(store,mode),o=t.objectStore(store);let res;const q=fn(o);if(q)q.onsuccess=()=>{res=q.result};t.oncomplete=()=>r(res);t.onerror=()=>j(t.error);t.onabort=()=>j(t.error)}))},
+  async all(){const T=await this.req('tracks','readonly',o=>o.getAll()).catch(()=>[])||[];
+    const keys=await this.req('files','readonly',o=>o.getAllKeys()).catch(()=>[])||[];const has=new Set(keys);
+    for(const t of T){if(has.has(t.id)){const b=await this.getFile(t.id);if(b){t.blob=b;t.v3=1}}}return T},
+  put(v){const o=Object.assign({},v);delete o.blob;delete o.v3;return this.req('tracks','readwrite',s=>{s.put(o)})},
+  putRaw(v){return this.req('tracks','readwrite',s=>{s.put(v)})},
+  get(id){return this.req('tracks','readonly',o=>o.get(id)).then(x=>x||null).catch(()=>null)},
+  putFile(id,b){return this.req('files','readwrite',o=>{o.put(b,id)})},
+  getFile(id){return this.req('files','readonly',o=>o.get(id)).then(x=>x||null).catch(()=>null)},
+  async del(id){await this.req('tracks','readwrite',o=>{o.delete(id)}).catch(()=>{});await this.req('files','readwrite',o=>{o.delete(id)}).catch(()=>{})},
+  getMeta(k){return this.req('meta','readonly',o=>o.get(k)).catch(()=>null)},
+  setMeta(k,v){return this.req('meta','readwrite',o=>{o.put(v,k)})}};
 const DEMO={id:'demo',name:'Area 51 Techno · demo set del DJ'};
 let lib=[],pls=[],queue=[],qi=-1,shuf=false,rep=0,curId=null,playing=false,elURL=null,tab='lib',openPl=null,resumeAt=null,libView='songs',libSel=null;
 /* riprendi da dove eri: coda, brano e punto restano salvati sul telefono */
@@ -1157,12 +1169,14 @@ async function loadLib(){try{lib=(await mdb.all()).sort((a,b)=>a.added-b.added);
   for(const t of lib){if(!t.tagged&&t.blob){await tagTrack(t);await mdb.put(t).catch(()=>{});renderList();if(t.id===curId)setNow(t.name)}}}
 /* una volta sola per brano: verifico che il file si legga e lo risalvo come copia indipendente.
    Se non si legge più lo segno "da reimportare" invece di saltarlo a caso durante l'ascolto */
-async function libCheck(){for(const t of lib.slice()){if(t.v2||!t.blob||t.url)continue;
-    try{const ab=await t.blob.arrayBuffer();if(!ab.byteLength)throw Error('vuoto');const nb=new Blob([ab],{type:t.blob.type||t.type||audType(t.name||'')});
-      t.fname=t.fname||t.blob.name;t.blob=nb;t.v2=1;t.broken=0;await mdb.put(t);const sv=await mdb.get(t.id);if(sv&&sv.blob&&sv.blob.size)t.blob=sv.blob}
-    catch(e){if(!t.broken){t.broken=1;dlog('File non leggibile: '+t.name+' ('+(e&&e.name||e)+')');mdb.put(t).catch(()=>{})}}
-    await new Promise(r=>setTimeout(r,250))}
-  if(lib.some(t=>t.broken))renderList()}
+async function libCheck(){let moved=0;for(const t of lib.slice()){if(t.v3||!t.blob||t.url)continue;
+    try{const ab=await t.blob.arrayBuffer();if(!ab.byteLength)throw Object.assign(Error('vuoto'),{name:'EmptyFile'});const nb=new Blob([ab],{type:t.blob.type||t.type||audType(t.name||'')});
+      t.fname=t.fname||t.blob.name;await mdb.putFile(t.id,nb);t.broken=0;await mdb.put(t);t.blob=(await mdb.getFile(t.id))||nb;t.v3=1;moved++}
+    catch(e){const gone=e&&(e.name==='NotFoundError'||e.name==='EmptyFile');t.broken=1;dlog('File non leggibile: '+t.name+' ('+(e&&e.name||e)+')'+(gone?' · da reimportare':''));
+      /* se il file non esiste più lo tolgo dal record (era solo un riferimento rotto); altrimenti lo lascio e riprovo al prossimo avvio */
+      if(gone)mdb.put(t).catch(()=>{})}
+    await new Promise(r=>setTimeout(r,200))}
+  if(moved)dlog('Brani messi al sicuro nel nuovo archivio: '+moved);if(lib.some(t=>t.broken))renderList()}
 const savePls=()=>mdb.setMeta('pls',pls.filter(p=>!p.auto)).catch(()=>{});
 /* ---- playlist automatiche: Più ascoltati e Ascoltati di recente, calcolate dai conteggi di ascolto ---- */
 function smartPls(){ensureFav();const top=lib.filter(t=>t.plays>0).sort((a,b)=>b.plays-a.plays||(b.lastPlayed||0)-(a.lastPlayed||0)).slice(0,25).map(t=>t.id);
@@ -1184,8 +1198,8 @@ async function importFiles(fs){const ids=[];let fail=0;try{navigator.storage&&na
     const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cleanName(f.name),fname:f.name,blob:f,type:f.type,added:Date.now()+ids.length,v2:1};
     try{await tagTrack(tr)}catch(e){}
     /* salvo una copia vera dei byte, non il riferimento al file scelto: iOS cancella i file temporanei e il brano diventerebbe illeggibile */
-    try{tr.blob=new Blob([await f.arrayBuffer()],{type:f.type||audType(f.name)})}catch(e){dlog('Import: lettura fallita '+f.name);fail++;continue}
-    try{await mdb.put(tr);const sv=await mdb.get(tr.id);if(sv&&sv.blob&&sv.blob.size)tr.blob=sv.blob;lib.push(tr);ids.push(tr.id)}catch(e){dlog('Import: salvataggio fallito '+f.name+' '+(e&&e.name));fail++}}
+    let copy;try{copy=new Blob([await f.arrayBuffer()],{type:f.type||audType(f.name)})}catch(e){dlog('Import: lettura fallita '+f.name);fail++;continue}
+    try{await mdb.putFile(tr.id,copy);await mdb.put(tr);tr.blob=(await mdb.getFile(tr.id))||copy;tr.v3=1;lib.push(tr);ids.push(tr.id)}catch(e){dlog('Import: salvataggio fallito '+f.name+' '+(e&&e.name));fail++}}
   toast(ids.length?(ids.length===1?'Brano aggiunto':ids.length+' brani aggiunti')+(fail?' · '+fail+' non salvati (spazio pieno?)':''):'Nessun file audio');renderList();return ids}
 async function addUrl(u){u=u.trim();if(!/^https?:\/\//.test(u)){toast('Incolla un link che inizia con https://');return}
   const tr={id:'u'+Date.now().toString(36),name:cleanName(decodeURIComponent(u.split('/').pop().split('?')[0]||'Stream'))||'Stream',url:u,added:Date.now()};await mdb.put(tr).catch(()=>{});lib.push(tr);renderList();playList(lib.map(x=>x.id),lib.length-1)}
@@ -1203,7 +1217,7 @@ async function audRecover(a){const t=trk(a.tid);if(!t||a.tid==='demo')return;a._
   if(t.url||a._try>3){toast(t.url?'Questo link non si può riprodurre qui':'Brano non leggibile: passo al successivo');playing=false;updNow();if(queue.length>1)setTimeout(next,600);return}
   if(a._try===1){setTimeout(()=>{if(trk(a.tid)!==t)return;a.src=audURL(t);seekReady(a,pos);if(playing)a.play().catch(()=>{})},300);return}
   /* 2° tentativo: rileggo il file dal database e lo tengo in memoria (solo questo brano), così non dipende più dal file salvato */
-  try{const sv=await mdb.get(t.id);const src=(sv&&sv.blob)||t.blob;const ab=await src.arrayBuffer();if(!ab.byteLength)throw Error('vuoto');
+  try{const fb=await mdb.getFile(t.id),sv=fb?null:await mdb.get(t.id);const src=fb||(sv&&sv.blob)||t.blob;const ab=await src.arrayBuffer();if(!ab.byteLength)throw Error('vuoto');
     if(memBlob&&memBlob.id!==t.id){try{URL.revokeObjectURL(memBlob.url)}catch(e){}if(URLS_A.get(memBlob.id)===memBlob.url)URLS_A.delete(memBlob.id)}
     const url=URL.createObjectURL(new Blob([ab],{type:src.type||audType(t.name||'')}));memBlob={id:t.id,url};URLS_A.set(t.id,url);
     if(trk(a.tid)!==t)return;a.src=url;seekReady(a,pos);if(playing)a.play().catch(()=>{});dlog('Recuperato in memoria: '+t.name)}
