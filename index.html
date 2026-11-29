@@ -74,12 +74,12 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
 .take{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;height:48px;padding:0 22px 0 18px;border-radius:24px;font-weight:600}
 .take:active{transform:translateX(-50%) scale(.96)}
 /* pannello effetti a comparsa (tieni premuto sulla scena) */
-.fxp{position:fixed;z-index:5;width:min(400px,92vw);display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px;border-radius:24px;
+.fxp{position:fixed;z-index:5;width:min(400px,calc(100vw - env(safe-area-inset-left) - env(safe-area-inset-right) - 24px));overflow:hidden;display:flex;flex-direction:column;gap:8px;padding:10px 12px 8px;border-radius:24px;
   background:rgba(20,14,34,.5);-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.32),inset 0 0 0 1px rgba(255,255,255,.12),0 16px 40px rgba(0,0,0,.5);transform-origin:var(--ox,50%) var(--oy,50%);animation:fxin .22s cubic-bezier(.2,.9,.3,1.2)}
 @keyframes fxin{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
 .fxp.out{animation:fxout .2s ease forwards}@keyframes fxout{to{opacity:0;transform:scale(.85)}}
-.fxr{display:flex;gap:6px;align-items:center}.fxr .chip{flex:1;height:40px;font-size:13px}.fxr .sl{flex:1;color:var(--dim)}.fxr .sws{gap:8px}
+.fxr{display:flex;gap:6px;align-items:center;min-width:0}.fxr .chip{flex:1;min-width:0;height:40px;font-size:13px;padding:0 6px}.fxr .sl{flex:1;color:var(--dim)}.fxr .sws{gap:8px}
 .fxn{font-size:11px;color:var(--dim);text-align:right;padding-right:4px;min-width:96px}
 .sws.scr{overflow-x:auto;padding:5px 3px;gap:9px;scrollbar-width:none;touch-action:pan-x;-webkit-mask-image:linear-gradient(90deg,#000 88%,transparent);mask-image:linear-gradient(90deg,#000 88%,transparent)}.sws.scr::-webkit-scrollbar{display:none}
 .fxp .sw{width:24px;height:24px}
@@ -1458,8 +1458,12 @@ function fxDrop(){const t=clock.elapsedTime;breakT0=0;userFilt=0;$('#pFilt').val
 function fxBreak(){const t=clock.elapsedTime;if(mode==='demo'&&timer){demoJump(16);toast('Break: tra 2 battute il drop')}else{breakT0=t;toast('Break: premi DROP per farli saltare')}}
 /* ---- pannello effetti: tieni premuto sulla scena ---- */
 let fxHide=0,lp=null;
-function fxOpen(x,y){const P=$('#fxp');P.classList.remove('out');P.hidden=false;renderSw();const w=P.offsetWidth,h=P.offsetHeight,m=12;
-  let L=x-w/2,T=y-h-28;if(T<m)T=y+28;L=Math.max(m,Math.min(innerWidth-w-m,L));T=Math.max(m,Math.min(innerHeight-h-m,T));
+function safeIns(){const p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(p);
+  const c=getComputedStyle(p),o={t:parseFloat(c.paddingTop)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,l:parseFloat(c.paddingLeft)||0};p.remove();return o}
+function fxOpen(x,y){const P=$('#fxp');P.classList.remove('out');P.hidden=false;renderSw();const S=safeIns(),w=P.offsetWidth,h=P.offsetHeight,m=12;
+  /* mai sotto notch / Dynamic Island / lineetta Home: limiti dell'area sicura */
+  const minL=S.l+m,maxL=innerWidth-S.r-w-m,minT=S.t+m,maxT=innerHeight-S.b-h-m;
+  let L=x-w/2,T=y-h-28;if(T<minT)T=y+28;L=Math.max(minL,Math.min(maxL,L));T=Math.max(minT,Math.min(maxT,T));
   P.style.left=L+'px';P.style.top=T+'px';P.style.setProperty('--ox',(x-L)+'px');P.style.setProperty('--oy',(y-T)+'px');fxPoke()}
 function fxClose(){const P=$('#fxp');if(P.hidden)return;P.classList.add('out');setTimeout(()=>{if(P.classList.contains('out')){P.hidden=true;P.classList.remove('out')}},200)}
 function fxPoke(){fxHide=performance.now()+4500}
