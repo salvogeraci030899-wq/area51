@@ -123,6 +123,8 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
 .logo{width:34px;height:34px;border-radius:11px;flex:none;display:grid;place-items:center;font-weight:800;font-size:11.5px;letter-spacing:.02em;margin-bottom:4px;background:linear-gradient(135deg,rgb(var(--p1)),rgb(var(--p2)));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 6px 18px rgb(var(--p1) / .4)}
 .rb{width:54px;height:44px;flex:none;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:9.5px;font-weight:600;color:#c9cfdd;padding:0;background:transparent;box-shadow:none}
 .rb .ic{width:20px;height:20px}
+.logr{font-size:12.5px;line-height:1.35;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.05);margin-bottom:6px;word-break:break-word}.logr small{display:block;color:var(--dim);font-size:10.5px;margin-bottom:2px}
+.tr2.brk .tt b{opacity:.55}.tr2.brk .tt small{color:#ff8a8a}
 .toast.low{top:auto;bottom:max(14px,env(safe-area-inset-bottom))}
 .gicon{width:84px;height:84px;border-radius:20px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:block;margin:0 auto 6px}
 #track i{font-style:normal;display:inline-block;white-space:nowrap}#track.mq{text-overflow:clip;-webkit-mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent);mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 18px),transparent)}
@@ -382,6 +384,11 @@ body.djon .tick{opacity:0}
 </script>
 <script type="module">
 const $=s=>document.querySelector(s);
+/* registro dei problemi: resta sul telefono (ultimi 80 eventi), si vede da Impostazioni */
+const DLOG=(()=>{try{return JSON.parse(localStorage.getItem('a51_log')||'[]')}catch(e){return[]}})();
+function dlog(m){try{DLOG.push([Date.now(),String(m).slice(0,180)]);while(DLOG.length>80)DLOG.shift();localStorage.setItem('a51_log',JSON.stringify(DLOG))}catch(e){}}
+addEventListener('error',e=>dlog('JS: '+(e.message||'errore')+' @'+(e.lineno||'?')));
+addEventListener('unhandledrejection',e=>dlog('Promise: '+((e.reason&&(e.reason.message||e.reason.name))||e.reason)));
 const toast=t=>{const e=$('#toast');e.classList.toggle('low',innerWidth>innerHeight&&!$('#dj').hidden);if(innerHeight>innerWidth){const n=document.querySelector('.mapp:not([hidden]) .np');if(n){const r=n.getBoundingClientRect();if(r.height)e.style.setProperty('--toastB',Math.round(innerHeight-r.top+10)+'px')}}e.textContent=t;e.classList.add('on');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('on'),2600)};
 let THREE,GLTFLoader,SkeletonUtils,EffectComposer,RenderPass,UnrealBloomPass,OutputPass,ShaderPass,SMAAPass,AfterimagePass,mergeGeometries=null;
 try{
@@ -438,10 +445,10 @@ addEventListener('resize',resize);
 /* iOS può togliere la grafica 3D quando la memoria scarseggia o l'app va in sottofondo: schermo nero con strisce.
    Chiedo di ripristinarla e, appena torna, rifaccio dimensioni e passaggi; se non torna entro 3 s ricarico la pagina tenendo il brano */
 let glLost=false;
-renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();glLost=true;setTimeout(()=>{if(glLost&&!document.hidden){try{saveState()}catch(_){}location.reload()}},3000)},false);
-renderer.domElement.addEventListener('webglcontextrestored',()=>{glLost=false;try{resize()}catch(_){}},false);
+renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();glLost=true;dlog('Grafica 3D persa'+(document.hidden?' (app in sottofondo)':''));setTimeout(()=>{if(glLost&&!document.hidden){try{saveState()}catch(_){}location.reload()}},3000)},false);
+renderer.domElement.addEventListener('webglcontextrestored',()=>{glLost=false;dlog('Grafica 3D ripristinata');try{resize()}catch(_){}},false);
 addEventListener('orientationchange',()=>{setTimeout(resize,250);setTimeout(resize,700)});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(resize,300)});;addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){setTimeout(resize,300);if(glLost)setTimeout(()=>{if(glLost){dlog('Ricarico: grafica non tornata');try{saveState()}catch(_){}location.reload()}},1800)}});;addEventListener('orientationchange',()=>setTimeout(resize,250));resize();
 
 /* environment: stanza buia con pannelli neon, per i riflessi su pelle e occhi */
 {const pm=new THREE.PMREMGenerator(renderer);const es=new THREE.Scene();
@@ -599,7 +606,7 @@ function turn(bone,axisW,ang){if(!bone||!ang)return;_q.setFromAxisAngle(axisW,an
 /* normalizza: altezza h, centrato in x/z, piedi a y=0 */
 function normalize(obj,h){obj.updateMatrixWorld(true);const bx=new THREE.Box3().setFromObject(obj),sz=bx.getSize(new THREE.Vector3());obj.scale.multiplyScalar(h/Math.max(sz.y,1e-4));obj.updateMatrixWorld(true);
   const b2=new THREE.Box3().setFromObject(obj),c=b2.getCenter(new THREE.Vector3());obj.position.x-=c.x;obj.position.z-=c.z;obj.position.y-=b2.min.y;const g=new THREE.Group();g.add(obj);return g}
-function prepAlien(g,h){const src=g.scene;src.traverse(o=>{if(o.isMesh){o.frustumCulled=false;[].concat(o.material).forEach(m=>{if('envMapIntensity' in m){m.envMapIntensity=1.1;m.roughness=Math.min(m.roughness??1,.45);m.metalness=0;
+function prepAlien(g,h){const src=g.scene;src.traverse(o=>{if(o.isMesh){o.frustumCulled=false;[].concat(o.material).forEach(m=>{m.side=THREE.FrontSide;if('envMapIntensity' in m){m.envMapIntensity=1.1;m.roughness=Math.min(m.roughness??1,.45);m.metalness=0;
     m.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{float l=dot(diffuseColor.rgb,vec3(.299,.587,.114));diffuseColor.rgb=mix(vec3(l),diffuseColor.rgb,.12)*vec3(.86,.9,.97)*1.15;}')};m.needsUpdate=true}})}});
   const wrap=normalize(src,h);let clip=(g.animations||[]).find(c=>/dance|ballo/i.test(c.name))||(g.animations||[])[0],ts=1;
   if(clip){clip=clip.clone();clip.tracks.forEach(tr=>{if(/Hips.*\.position$/.test(tr.name)){const v=tr.values;for(let i=0;i<v.length;i+=3){v[i]=v[0];v[i+2]=v[2]}}});if(clip.duration>.8&&clip.duration<2.2)ts=clip.duration/(2*60/128)}
@@ -730,7 +737,7 @@ function animGLB(t,dt,e,b){if(!glbMode)return;const ph0=t*128/60*Math.PI;
 /* ================= balli registrati (Mixamo) e generi musicali ================= */
 const GENRES={techno:'Techno e house',hiphop:'Hip hop',latin:'Latino e reggaeton',pop:'Pop e funk',slow:'Lento'};
 const THR_LABEL='Thriller · coreografia completa';
-const isThr=t=>!!t&&t.id!=='demo'&&/thriller/i.test((t.name||'')+' '+((t.blob&&t.blob.name)||''))&&(!t.genre||t.genre==='auto'||t.genre==='thriller');
+const isThr=t=>!!t&&t.id!=='demo'&&/thriller/i.test((t.name||'')+' '+(t.fname||'')+' '+((t.blob&&t.blob.name)||''))&&(!t.genre||t.genre==='auto'||t.genre==='thriller');
 /* 'proc' = mosse calcolate dal codice (pugni, braccia in alto, testa), adatte a techno e brani lenti */
 const POOLS={techno:['proc','proc','proc','Silly_Dancing','Twist_Dance','proc'],hiphop:['Hip_Hop_Dancing','Breakdance_Uprock_Var_2','Moonwalk','Hip_Hop_Dancing','Silly_Dancing'],
   latin:['Rumba_Dancing','Dancing_Twerk','Rumba_Dancing'],pop:['Twist_Dance','Silly_Dancing','Moonwalk','Hip_Hop_Dancing','proc'],slow:['proc','proc']};
@@ -1132,9 +1139,17 @@ async function tagTrack(t){if(t.tagged||!t.blob)return false;const g=await readT
 const artCache=new Map();
 function artOf(t){if(!t||!t.art)return null;let a=artCache.get(t.id);if(!a){a={url:URL.createObjectURL(t.art),img:null};const im=new Image();im.onload=()=>{a.img=im};im.src=a.url;artCache.set(t.id,a)}return a}
 const artTxt=t=>artOf(t)?'':esc(ini(t.name));
-async function loadLib(){try{lib=(await mdb.all()).sort((a,b)=>a.added-b.added);pls=(await mdb.getMeta('pls'))||[];ensureFav();smartPls()}catch(e){lib=[];pls=[]}renderList();restoreState();updFav();
+async function loadLib(){try{lib=(await mdb.all()).sort((a,b)=>a.added-b.added);pls=(await mdb.getMeta('pls'))||[];ensureFav();smartPls()}catch(e){lib=[];pls=[]}renderList();restoreState();updFav();setTimeout(libCheck,4000);
   /* brani importati prima di questa versione: leggo i tag in sottofondo, uno alla volta */
   for(const t of lib){if(!t.tagged&&t.blob){await tagTrack(t);await mdb.put(t).catch(()=>{});renderList();if(t.id===curId)setNow(t.name)}}}
+/* una volta sola per brano: verifico che il file si legga e lo risalvo come copia indipendente.
+   Se non si legge più lo segno "da reimportare" invece di saltarlo a caso durante l'ascolto */
+async function libCheck(){for(const t of lib.slice()){if(t.v2||!t.blob||t.url)continue;
+    try{const ab=await t.blob.arrayBuffer();if(!ab.byteLength)throw Error('vuoto');const nb=new Blob([ab],{type:t.blob.type||t.type||audType(t.name||'')});
+      t.fname=t.fname||t.blob.name;t.blob=nb;t.v2=1;t.broken=0;await mdb.put(t);const sv=await mdb.get(t.id);if(sv&&sv.blob&&sv.blob.size)t.blob=sv.blob}
+    catch(e){if(!t.broken){t.broken=1;dlog('File non leggibile: '+t.name+' ('+(e&&e.name||e)+')');mdb.put(t).catch(()=>{})}}
+    await new Promise(r=>setTimeout(r,250))}
+  if(lib.some(t=>t.broken))renderList()}
 const savePls=()=>mdb.setMeta('pls',pls.filter(p=>!p.auto)).catch(()=>{});
 /* ---- playlist automatiche: Più ascoltati e Ascoltati di recente, calcolate dai conteggi di ascolto ---- */
 function smartPls(){ensureFav();const top=lib.filter(t=>t.plays>0).sort((a,b)=>b.plays-a.plays||(b.lastPlayed||0)-(a.lastPlayed||0)).slice(0,25).map(t=>t.id);
@@ -1150,11 +1165,14 @@ function ensureFav(){let F=pls.find(p=>p.id==='fav');if(!F){F={id:'fav',name:'Pr
 const isFav=id=>!!id&&id!=='demo'&&ensureFav().ids.includes(id);
 function toggleFav(id){if(!id||id==='demo')return toast('Il demo set non si può aggiungere ai preferiti');const F=ensureFav(),k=F.ids.indexOf(id);if(k<0){F.ids.unshift(id);toast('Aggiunto ai preferiti')}else{F.ids.splice(k,1);toast('Tolto dai preferiti')}savePls();updFav();renderList()}
 function updFav(){const b=$('#pFav');if(!b)return;if(!curId){b.hidden=true;const l=$('#pLyr');if(l)l.hidden=true;return}const on=isFav(curId);b.classList.toggle('on',on);b.innerHTML=I(on?'heartf':'heart');b.hidden=!curId||curId==='demo';const l=$('#pLyr');if(l)l.hidden=b.hidden}
+const audType=n=>({mp3:'audio/mpeg',m4a:'audio/mp4',aac:'audio/aac',wav:'audio/wav',flac:'audio/flac',ogg:'audio/ogg',opus:'audio/ogg'})[(n.split('.').pop()||'').toLowerCase()]||'audio/mpeg';
 async function importFiles(fs){const ids=[];let fail=0;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   for(const f of fs){if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i.test(f.name))continue;
-    const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cleanName(f.name),blob:f,type:f.type,added:Date.now()+ids.length};
+    const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cleanName(f.name),fname:f.name,blob:f,type:f.type,added:Date.now()+ids.length,v2:1};
     try{await tagTrack(tr)}catch(e){}
-    try{await mdb.put(tr);const sv=await mdb.get(tr.id);if(sv&&sv.blob&&sv.blob.size)tr.blob=sv.blob;lib.push(tr);ids.push(tr.id)}catch(e){fail++}}
+    /* salvo una copia vera dei byte, non il riferimento al file scelto: iOS cancella i file temporanei e il brano diventerebbe illeggibile */
+    try{tr.blob=new Blob([await f.arrayBuffer()],{type:f.type||audType(f.name)})}catch(e){dlog('Import: lettura fallita '+f.name);fail++;continue}
+    try{await mdb.put(tr);const sv=await mdb.get(tr.id);if(sv&&sv.blob&&sv.blob.size)tr.blob=sv.blob;lib.push(tr);ids.push(tr.id)}catch(e){dlog('Import: salvataggio fallito '+f.name+' '+(e&&e.name));fail++}}
   toast(ids.length?(ids.length===1?'Brano aggiunto':ids.length+' brani aggiunti')+(fail?' · '+fail+' non salvati (spazio pieno?)':''):'Nessun file audio');renderList();return ids}
 async function addUrl(u){u=u.trim();if(!/^https?:\/\//.test(u)){toast('Incolla un link che inizia con https://');return}
   const tr={id:'u'+Date.now().toString(36),name:cleanName(decodeURIComponent(u.split('/').pop().split('?')[0]||'Stream'))||'Stream',url:u,added:Date.now()};await mdb.put(tr).catch(()=>{});lib.push(tr);renderList();playList(lib.map(x=>x.id),lib.length-1)}
@@ -1166,10 +1184,17 @@ function seekReady(E,t){try{if(E.readyState>=1)E.currentTime=t;else E.addEventLi
 function ensureBg(){if(elBg)return elBg;elBg=new Audio();elBg.preload='auto';elBg.addEventListener('ended',()=>{if(bgMode)trackEnded()});
   elBg.addEventListener('error',()=>{if(bgMode&&elBg.src&&elBg.src!==silentURL)audRecover(elBg)});elBg.addEventListener('playing',msRefresh);return elBg}
 /* un errore di lettura (spesso momentaneo su iOS) non deve far saltare il brano: ricarico e riprendo dal punto in cui era */
-function audRecover(a){const t=trk(a.tid);if(!t||a.tid==='demo')return;a._try=(a._try||0)+1;
-  if(a._try<=2){const pos=isFinite(a.currentTime)?a.currentTime:0;if(t.blob&&a._try===2){try{URL.revokeObjectURL(URLS_A.get(t.id))}catch(e){}URLS_A.delete(t.id);mdb.get(t.id).then(sv=>{if(sv&&sv.blob&&sv.blob.size)t.blob=sv.blob})}
-    setTimeout(()=>{if(trk(a.tid)!==t)return;a.src=audURL(t);seekReady(a,pos);if(playing)a.play().catch(()=>{})},a._try===2?900:300);return}
-  toast(t.url?'Questo link non si può riprodurre qui':'Brano non leggibile: passo al successivo');playing=false;updNow();if(queue.length>1)setTimeout(next,600)}
+let memBlob=null;
+async function audRecover(a){const t=trk(a.tid);if(!t||a.tid==='demo')return;a._try=(a._try||0)+1;const pos=isFinite(a.currentTime)?a.currentTime:0;
+  dlog('Errore audio '+(a.error?a.error.code:'?')+(a.error&&a.error.message?' '+a.error.message:'')+' · '+t.name+' · tentativo '+a._try+(a===elBg?' (sottofondo)':''));
+  if(t.url||a._try>3){toast(t.url?'Questo link non si può riprodurre qui':'Brano non leggibile: passo al successivo');playing=false;updNow();if(queue.length>1)setTimeout(next,600);return}
+  if(a._try===1){setTimeout(()=>{if(trk(a.tid)!==t)return;a.src=audURL(t);seekReady(a,pos);if(playing)a.play().catch(()=>{})},300);return}
+  /* 2° tentativo: rileggo il file dal database e lo tengo in memoria (solo questo brano), così non dipende più dal file salvato */
+  try{const sv=await mdb.get(t.id);const src=(sv&&sv.blob)||t.blob;const ab=await src.arrayBuffer();if(!ab.byteLength)throw Error('vuoto');
+    if(memBlob&&memBlob.id!==t.id){try{URL.revokeObjectURL(memBlob.url)}catch(e){}if(URLS_A.get(memBlob.id)===memBlob.url)URLS_A.delete(memBlob.id)}
+    const url=URL.createObjectURL(new Blob([ab],{type:src.type||audType(t.name||'')}));memBlob={id:t.id,url};URLS_A.set(t.id,url);
+    if(trk(a.tid)!==t)return;a.src=url;seekReady(a,pos);if(playing)a.play().catch(()=>{});dlog('Recuperato in memoria: '+t.name)}
+  catch(e){t.broken=1;mdb.put(t).catch(()=>{});dlog('File perso: '+t.name+' ('+(e&&e.name||e)+')');toast('“'+t.name+'” non è più leggibile: reimportalo');playing=false;updNow();renderList();if(queue.length>1)setTimeout(next,600)}}
 /* il lettore della schermata di blocco sparisce se iOS perde i dati: li rimetto a ogni ripartenza */
 function msRefresh(){try{const ms=navigator.mediaSession;if(!ms||!curId)return;const T=trk(curId),A=artOf(T);const n=T?T.name:'';
   if(!ms.metadata||ms.metadata.title!==n)ms.metadata=new MediaMetadata({title:n,artist:T&&T.artist||'A51 - Music Player',album:T&&T.album||(curId==='demo'?'Demo set':'La mia musica'),artwork:A?[{src:A.url,sizes:'320x320',type:'image/jpeg'}]:[]});
@@ -1218,6 +1243,7 @@ function xfTick(){if(elOld&&performance.now()>xfEnd){elOld.pause();elOld.g.gain.
   B.play().catch(()=>{});elOld=el;el=B;qi=j;curId=nt.id;xfEnd=performance.now()+xf*1000+250;setNow(nt.name)}
 function playList(ids,i){resumeAt=null;shufSeen=new Set();shufPeek=null;queue=ids.slice();playAt(i)}
 function playAt(i){if(!queue.length)return;qi=((i%queue.length)+queue.length)%queue.length;const id=queue[qi],t=trk(id);if(!t){queue.splice(qi,1);return queue.length?playAt(qi):null}
+  if(t.broken){toast('“'+t.name+'” non è più leggibile: reimportalo');if(queue.some(q=>!(trk(q)||{}).broken)){return playAt(qi+1)}return}
   initAudio();ac.resume();breakT0=0;unlockBg();
   if(bgMode){const B=ensureBg();const src=id==='demo'?demoWav:audURL(t);B.tid=id;B._try=0;
     if(!src){bgMode=false}else{B.src=src;B.loop=id==='demo'||rep===2;curId=id;mode=id==='demo'?'demo':'track';playing=true;B.play().catch(()=>{});setNow(t.name);return}}
@@ -1244,7 +1270,7 @@ const fmtMB=b=>(b/1048576).toFixed(1).replace('.',',')+' MB';
 const fmtOf=t=>{const ty=(t.blob&&t.blob.type)||t.type||'',nm=(t.blob&&t.blob.name)||'';const e=(nm.split('.').pop()||'').toLowerCase();
   return /mpeg|mp3/.test(ty)||e==='mp3'?'MP3':/flac/.test(ty)||e==='flac'?'FLAC':/wav/.test(ty)||e==='wav'?'WAV':/ogg|opus/.test(ty)||/ogg|opus/.test(e)?'OGG':/mp4|m4a|aac/.test(ty)||/m4a|aac|mp4/.test(e)?'AAC':'Audio'};
 const gLabel=t=>{if(!t)return '';if(t.id==='demo')return 'Techno · 128 BPM';if(isThr(t))return THR_LABEL;const g=t.genre&&t.genre!=='auto'?t.genre:(t.id===curId?curGenre:t.autoGenre);return g?GENRES[g]+(t.id===curId&&curBPM?' · '+curBPM+' BPM':''):''};
-const sub=t=>t.artist?[t.artist,t.album].filter(Boolean).join(' · '):t.id==='demo'?'Demo set · suonato dal vivo dal DJ':t.url?'Stream da link':fmtOf(t)+(t.blob&&t.blob.size?' · '+fmtMB(t.blob.size):'');
+const sub=t=>t.broken?'File non più leggibile · reimportalo':t.artist?[t.artist,t.album].filter(Boolean).join(' · '):t.id==='demo'?'Demo set · suonato dal vivo dal DJ':t.url?'Stream da link':fmtOf(t)+(t.blob&&t.blob.size?' · '+fmtMB(t.blob.size):'');
 /* titolo in basso nel rave: se è più lungo dello spazio scorre lentamente avanti e indietro */
 function tickSet(n){const b=$('#track');b.classList.remove('mq');b.style.removeProperty('--mq');const i0=document.createElement('i');i0.textContent=n;b.replaceChildren(i0);
   requestAnimationFrame(()=>{const i=b.firstChild,over=i.scrollWidth-b.clientWidth;if(over>4){b.style.setProperty('--mq',-over+'px');b.style.setProperty('--mqd',Math.max(6,over/22+4)+'s');b.classList.add('mq')}})}
@@ -1287,7 +1313,7 @@ let artTick=0;function drawArts(t){if(artTick++%2)return;if(djOpen())paintArt($(
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let q2='';
 function rowHTML(id,i,ctx){const t=trk(id);if(!t)return'';const cur=id===curId;
-  return `<div class="tr2${cur?' cur':''}"><button class="tb" data-pn data-act="play" data-ctx="${ctx}" data-i="${i}"><span class="art" style="${artCSS(t)}">${cur&&playing?'<i class="eq"><b></b><b></b><b></b></i>':artTxt(t)}</span><span class="tt"><b>${esc(t.name)}</b><small>${esc(sub(t))}</small></span><span class="du">${t.dur?fmt(t.dur):id==='demo'?'Loop':''}</span></button><button class="gb sm" data-pn data-act="more" data-ctx="${ctx}" data-i="${i}" data-id="${id}" aria-label="Altre azioni">${I('more')}</button>${ctx==='q'||(ctx==='pl'&&!(pls.find(p=>p.id===openPl)||{}).auto)?`<span class="grip" data-grip="${i}" aria-label="Trascina per spostare"><i></i><i></i><i></i></span>`:''}</div>`}
+  return `<div class="tr2${cur?' cur':''}${t.broken?' brk':''}"><button class="tb" data-pn data-act="play" data-ctx="${ctx}" data-i="${i}"><span class="art" style="${artCSS(t)}">${cur&&playing?'<i class="eq"><b></b><b></b><b></b></i>':artTxt(t)}</span><span class="tt"><b>${esc(t.name)}</b><small>${esc(sub(t))}</small></span><span class="du">${t.dur?fmt(t.dur):id==='demo'?'Loop':''}</span></button><button class="gb sm" data-pn data-act="more" data-ctx="${ctx}" data-i="${i}" data-id="${id}" aria-label="Altre azioni">${I('more')}</button>${ctx==='q'||(ctx==='pl'&&!(pls.find(p=>p.id===openPl)||{}).auto)?`<span class="grip" data-grip="${i}" aria-label="Trascina per spostare"><i></i><i></i><i></i></span>`:''}</div>`}
 let sortBy=(()=>{try{return localStorage.getItem('a51_sort')||'recent'}catch(e){return 'recent'}})();const SORTS={recent:'Aggiunti di recente',title:'Titolo',artist:'Artista',dur:'Durata'};
 function sortedLib(){const L=lib.slice(),c=(a,b)=>String(a||'').localeCompare(String(b||''),'it',{sensitivity:'base'});
   if(sortBy==='title')L.sort((a,b)=>c(a.name,b.name));else if(sortBy==='artist')L.sort((a,b)=>c(a.artist||'~',b.artist||'~')||c(a.album,b.album)||c(a.name,b.name));else if(sortBy==='dur')L.sort((a,b)=>(b.dur||0)-(a.dur||0));else L.sort((a,b)=>b.added-a.added);return L}
@@ -1395,6 +1421,7 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
   <h4>Libreria</h4><div class="sgrp">
     <div class="srow"><span>La tua musica<small>${lib.length} ${lib.length===1?'brano':'brani'} · ${fmtMB(libMB)} sul telefono</small></span><button class="pill pri" data-pn data-act="files">${I('plus')}Importa</button></div>
     <div class="srow"><span>Rileggi titoli e copertine<small>Se hai modificato i tag dei file</small></span><button class="pill" data-pn data-act="retag">Rileggi</button></div></div>
+  <div class="sgrp"><button class="srow link" data-pn data-act="logOpen"><span>${I('info')}Registro problemi<small style="display:block;margin-top:2px">${DLOG.length?DLOG.length+' eventi':'Nessun problema registrato'}</small></span>${I('next')}</button></div>
   <div class="sgrp"><button class="srow link" data-pn data-act="guide"><span>${I('book')}Guida e informazioni</span>${I('next')}</button></div>
   <div class="note" style="text-align:center;padding:10px 0 4px">A51 - Music Player</div></div>`}
 /* misure dello schermo come le vede la pagina: servono a capire la fascia vuota in basso sui diversi iOS */
@@ -1495,6 +1522,13 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='pal'){setPal(i);if(tab==='set')renderBody();toast('Colori: '+PALS[i].n);paintArt($('#pArt'),0)}
   else if(A==='pickX')closeSheets();
   if(A==='favT'){closeSheets();toggleFav(b.dataset.id)}
+  if(A==='logOpen'){const f=x=>new Date(x).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    sheet(`<div class="dlg guide"><div class="gtop"><button class="gb sm" data-pn data-act="pickX" aria-label="Chiudi">${I('down')}</button><b>Registro problemi</b><span></span></div>
+      <div class="gscroll"><div class="note" style="padding:4px 2px 8px">Se qualcosa va storto (brano illeggibile, schermo nero) fai uno screenshot di questa pagina e mandalo.</div>
+      ${DLOG.length?DLOG.slice().reverse().map(([t,m])=>`<div class="logr"><small>${f(t)}</small>${esc(m)}</div>`).join(''):'<div class="empty">Nessun problema registrato.</div>'}
+      <div class="hr" style="margin-top:10px"><button class="pill" data-pn data-act="logCopy">Copia</button><button class="pill" data-pn data-act="logClear">Svuota</button></div></div></div>`,'#pInfoS')}
+  if(A==='logCopy'){try{navigator.clipboard.writeText(DLOG.map(([t,m])=>new Date(t).toISOString()+' '+m).join('\n'));toast('Registro copiato')}catch(e){toast('Copia non riuscita')}}
+  if(A==='logClear'){DLOG.length=0;try{localStorage.removeItem('a51_log')}catch(e){}closeSheets();renderList();toast('Registro svuotato')}
   if(A==='lyrSeek'){const E=AE();if(E&&lyrT===curId){E.currentTime=+b.dataset.t;if(E.paused)togglePlay()}}
   if(A==='lyrEdit')lyrEdit(b.dataset.id);
   if(A==='lyrSave'||A==='lyrDel'){const t=trk(b.dataset.id);if(t){t.lyr=A==='lyrDel'?'':($('#lyrIn').value||'').trim();mdb.put(t).catch(()=>{});toast(A==='lyrDel'?'Testo cancellato':'Testo salvato');openLyrics(t.id)}}
@@ -1736,7 +1770,7 @@ const fogTex=(()=>{const N=256,c=document.createElement('canvas');c.width=c.heig
   for(let y=0;y<N;y++)for(let X=0;X<N;X++){let v=0,am=.55,f=4;for(let o=0;o<4;o++){v+=vn(X/N*f,y/N*f,f)*am;am*=.5;f*=2}
     v=Math.max(0,Math.min(1,(v-.32)*1.9));const k=(y*N+X)*4;im.data[k]=im.data[k+1]=im.data[k+2]=255;im.data[k+3]=v*255}
   x.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(5,5);return t})();
-const fogLayers=[[.16,.2],[.42,.13]].map(([y,o],i)=>{const tx=fogTex.clone();tx.needsUpdate=true;tx.repeat.set(4+i*2,4+i*2);
+const fogLayers=[[.16,.3],[.42,.19]].map(([y,o],i)=>{const tx=fogTex.clone();tx.needsUpdate=true;tx.repeat.set(4+i*2,4+i*2);
   const m=new THREE.Mesh(new THREE.RingGeometry(5.7,17,48,1),new THREE.MeshBasicMaterial({map:tx,transparent:true,opacity:o,depthWrite:false,color:0xffffff,toneMapped:false}));
   m.rotation.x=-Math.PI/2;m.position.y=y;m.renderOrder=2;m.userData={o,i};scene.add(m);return m});
 /* getti CO2: 8 ugelli sul bordo del palco, particelle bianche che salgono e si allargano */
@@ -1795,7 +1829,7 @@ function groundAt(x,z){if(venue!=='arena')return 0;const c=cellOf(x,z);return c<
 function blockedAt(x,z){if(venue!=='arena')return Math.abs(x)>15.5||z<-13.6||z>26;const c=cellOf(x,z);if(c<0)return true;if((WALK.b[c>>3]>>(7-(c&7)))&1)return true;
   return Math.hypot(x,z-.45)<.95}
 /* limiti del percorso e oggetti solidi: alieni, palco, bordi */
-const BODY=.36;let feet=0,walkPh=0;
+const BODY=.42;let feet=0,walkPh=0;
 const canStand=(x,z)=>!blockedAt(x,z)&&groundAt(x,z)-feet<=.62;
 function collide(dx,dz){
   /* muovi separatamente su x e z: scivoli lungo muri e ringhiere */
@@ -1825,6 +1859,7 @@ try{PORTRAIT.addEventListener('change',onOrient)}catch(e){PORTRAIT.addListener(o
 let lastFrameT=0;
 function frame(now){
   if(glLost){requestAnimationFrame(frame);return}
+  if(!pos.every(Number.isFinite)||!Number.isFinite(yaw)||!Number.isFinite(pitch)){dlog('Visuale non valida: rimessa a posto');pos=[0,groundAt(0,9)+EYE,9];feet=groundAt(0,9);yaw=0;pitch=0;vel.set(0,0,0)}
   if(now&&now-lastFrameT<(perf==='eco'?32:15.5)){requestAnimationFrame(frame);return}lastFrameT=now||0;
   /* con l'app musica aperta la scena è sfocata dietro: basta mezzo frame rate */
   if(djOpen()&&!PORTRAIT.matches&&(halfTick++%3)){xfTick();requestAnimationFrame(frame);return}
