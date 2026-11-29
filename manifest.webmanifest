@@ -1,6 +1,6 @@
 {
   "name": "A51 - Music Player",
-  "short_name": "A51",
+  "short_name": "A51-MP",
   "description": "Rave 3D di alieni grigi nel deserto, pensato per gli occhiali AR.",
   "start_url": "./",
   "display": "fullscreen",
