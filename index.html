@@ -818,7 +818,9 @@ function classify(t){const tr=trk(curId);
 function genreReset(){votes=[];onI=0;const tr=trk(curId);if(isThr(tr)){curGenre='thriller';curBPM=118;return}if(curId==='demo'){curGenre='techno';curBPM=128}else if(tr){if(tr.genre&&tr.genre!=='auto')curGenre=tr.genre;else if(tr.autoGenre){curGenre=tr.autoGenre;curBPM=tr.autoBpm||curBPM}}}
 /* ---- Thriller: il DJ scende al centro del palco, balla rivolto alla folla, poi torna alla consolle ---- */
 let djCenterPt=null;
-function djCenterSpot(){if(djCenterPt)return djCenterPt;const g0=groundAt(DJP.x,DJP.z);let edge=6;for(let z=1.4;z<8;z+=.1){if(blockedAt(0,z)||Math.abs(groundAt(0,z)-g0)>.12){edge=z;break}}return djCenterPt=[0,Math.max(1.6,edge-1.1)]}
+/* centro del palco per Thriller; se alla consolle ci sei tu, il DJ alieno balla di lato: davanti alla tua visuale copriva tutto (schermo nero) */
+function djCenterSpot(){const sx=djUser?(djAside&&djAside[0]<0?-2.6:2.6):0,key=sx;if(djCenterPt&&djCenterPt.k===key)return djCenterPt;const g0=groundAt(DJP.x,DJP.z);let edge=6;
+  for(let z=1.4;z<8;z+=.1){if(blockedAt(sx,z)||Math.abs(groundAt(sx,z)-g0)>.12){edge=z;break}}const P=[sx,Math.max(1.6,edge-1.1)];P.k=key;return djCenterPt=P}
 function djHome(a){return djUser&&djAside?djAside:[a.sl.x,a.sl.z]}
 function djPlayClip(a,name,fade){const D=a.dz||(a.dz={cur:'proc',act:null,until:0,genre:null});const C=DCLIPS[name];if(!C)return;
   const na=a.mixer.clipAction(C.clip);na.reset();na.setLoop(THREE.LoopRepeat,Infinity);na.enabled=true;na.setEffectiveWeight(1);na.setEffectiveTimeScale(1);na.play();
