@@ -1013,6 +1013,8 @@ function initAudio(){if(ac)return;try{if(navigator.audioSession)navigator.audioS
   eqN=[['lowshelf',110,.7],['peaking',1100,.8],['highshelf',7000,.7]].map(([ty,f,qq])=>{const n=ac.createBiquadFilter();n.type=ty;n.frequency.value=f;n.Q.value=qq;return n});
   master.connect(eqN[0]);eqN[0].connect(eqN[1]);eqN[1].connect(eqN[2]);eqN[2].connect(fxLP);eqApply();fxLP.connect(fxHP);fxHP.connect(comp);comp.connect(an);an.connect(ac.destination)}
 let fxLP=null,fxHP=null,filtNow=0,eqN=null;
+/* dopo una chiamata, Siri o un altro audio iOS lascia il motore audio "interrotto": la musica sembra suonare ma è muta. Lo riattivo */
+setInterval(()=>{try{if(ac&&playing&&!bgMode&&ac.state!=='running')ac.resume()}catch(e){}},1500);
 /* ---- equalizzatore a 3 bande (bassi 110 Hz, medi 1,1 kHz, alti 7 kHz) con preset ---- */
 const EQP={flat:['Neutro',[0,0,0]],bass:['Più bassi',[6,0,-1]],club:['Club',[5,-2,3]],vocal:['Voce',[-2,4,2]],night:['Notte',[-3,1,-4]]};
 let eq=(()=>{try{const v=JSON.parse(localStorage.getItem('a51_eq')||'null');if(v&&v.g&&v.g.length===3)return v}catch(e){}return{p:'flat',g:[0,0,0]}})();
