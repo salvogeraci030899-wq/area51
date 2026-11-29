@@ -1060,6 +1060,7 @@ $('#fileA').addEventListener('change',async e=>{const fs=[...e.target.files];e.t
 const mdb={d:null,open(){if(this.d)return Promise.resolve(this.d);return new Promise((r,j)=>{const q=indexedDB.open('a51music',1);q.onupgradeneeded=()=>{const d=q.result;d.createObjectStore('tracks',{keyPath:'id'});d.createObjectStore('meta')};q.onsuccess=()=>r(this.d=q.result);q.onerror=()=>j(q.error)})},
   async all(){const d=await this.open();return new Promise(r=>{const q=d.transaction('tracks').objectStore('tracks').getAll();q.onsuccess=()=>r(q.result||[]);q.onerror=()=>r([])})},
   async put(v){const d=await this.open();return new Promise((r,j)=>{const t=d.transaction('tracks','readwrite');t.objectStore('tracks').put(v);t.oncomplete=()=>r();t.onerror=()=>j(t.error)})},
+  async get(id){const d=await this.open();return new Promise(r=>{const q=d.transaction('tracks').objectStore('tracks').get(id);q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)})},
   async del(id){const d=await this.open();return new Promise(r=>{const t=d.transaction('tracks','readwrite');t.objectStore('tracks').delete(id);t.oncomplete=()=>r()})},
   async getMeta(k){const d=await this.open();return new Promise(r=>{const q=d.transaction('meta').objectStore('meta').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})},
   async setMeta(k,v){const d=await this.open();return new Promise(r=>{const t=d.transaction('meta','readwrite');t.objectStore('meta').put(v,k);t.oncomplete=()=>r()})}};
@@ -1144,7 +1145,7 @@ async function importFiles(fs){const ids=[];let fail=0;try{navigator.storage&&na
   for(const f of fs){if(!/^audio\//.test(f.type)&&!/\.(mp3|m4a|aac|wav|flac|ogg|opus)$/i.test(f.name))continue;
     const tr={id:'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:cleanName(f.name),blob:f,type:f.type,added:Date.now()+ids.length};
     try{await tagTrack(tr)}catch(e){}
-    try{await mdb.put(tr);lib.push(tr);ids.push(tr.id)}catch(e){fail++}}
+    try{await mdb.put(tr);const sv=await mdb.get(tr.id);if(sv&&sv.blob&&sv.blob.size)tr.blob=sv.blob;lib.push(tr);ids.push(tr.id)}catch(e){fail++}}
   toast(ids.length?(ids.length===1?'Brano aggiunto':ids.length+' brani aggiunti')+(fail?' · '+fail+' non salvati (spazio pieno?)':''):'Nessun file audio');renderList();return ids}
 async function addUrl(u){u=u.trim();if(!/^https?:\/\//.test(u)){toast('Incolla un link che inizia con https://');return}
   const tr={id:'u'+Date.now().toString(36),name:cleanName(decodeURIComponent(u.split('/').pop().split('?')[0]||'Stream'))||'Stream',url:u,added:Date.now()};await mdb.put(tr).catch(()=>{});lib.push(tr);renderList();playList(lib.map(x=>x.id),lib.length-1)}
@@ -1157,8 +1158,8 @@ function ensureBg(){if(elBg)return elBg;elBg=new Audio();elBg.preload='auto';elB
   elBg.addEventListener('error',()=>{if(bgMode&&elBg.src&&elBg.src!==silentURL)audRecover(elBg)});elBg.addEventListener('playing',msRefresh);return elBg}
 /* un errore di lettura (spesso momentaneo su iOS) non deve far saltare il brano: ricarico e riprendo dal punto in cui era */
 function audRecover(a){const t=trk(a.tid);if(!t||a.tid==='demo')return;a._try=(a._try||0)+1;
-  if(a._try<=2){const pos=isFinite(a.currentTime)?a.currentTime:0;if(t.blob&&a._try===2){try{URL.revokeObjectURL(URLS_A.get(t.id))}catch(e){}URLS_A.delete(t.id)}
-    setTimeout(()=>{if(trk(a.tid)!==t)return;a.src=audURL(t);seekReady(a,pos);if(playing)a.play().catch(()=>{})},300*a._try);return}
+  if(a._try<=2){const pos=isFinite(a.currentTime)?a.currentTime:0;if(t.blob&&a._try===2){try{URL.revokeObjectURL(URLS_A.get(t.id))}catch(e){}URLS_A.delete(t.id);mdb.get(t.id).then(sv=>{if(sv&&sv.blob&&sv.blob.size)t.blob=sv.blob})}
+    setTimeout(()=>{if(trk(a.tid)!==t)return;a.src=audURL(t);seekReady(a,pos);if(playing)a.play().catch(()=>{})},a._try===2?900:300);return}
   toast(t.url?'Questo link non si può riprodurre qui':'Brano non leggibile: passo al successivo');playing=false;updNow();if(queue.length>1)setTimeout(next,600)}
 /* il lettore della schermata di blocco sparisce se iOS perde i dati: li rimetto a ogni ripartenza */
 function msRefresh(){try{const ms=navigator.mediaSession;if(!ms||!curId)return;const T=trk(curId),A=artOf(T);const n=T?T.name:'';
