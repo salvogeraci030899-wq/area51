@@ -256,6 +256,11 @@ body.djon .tick{opacity:0}
   .mapp.npx .tp #pShuf,.mapp.npx .tp #pRep{width:40px;height:40px;background:transparent;box-shadow:none}
   .mapp.npx .np input[type=range]{height:22px}
   .hs .box{flex:0 0 86%}.dlg{width:100%}
+  /* schermata del brano dentro l'app ingrandita: misure divise per lo zoom, sennò esce dallo schermo */
+  .mapp.npx .np{right:auto;bottom:auto;width:calc(100vw / var(--uiz,1));height:calc(var(--vh,100lvh) / var(--uiz,1));gap:10px;
+    padding:calc(max(14px,env(safe-area-inset-top)) / var(--uiz,1)) 18px calc(max(14px,env(safe-area-inset-bottom)) / var(--uiz,1))}
+  html.full .mapp.npx .np{height:calc(100lvh / var(--uiz,1))}
+  .mapp.npx .nph canvas{width:calc(min(80vw,36lvh) / var(--uiz,1));height:calc(min(80vw,36lvh) / var(--uiz,1))}
 }
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -345,7 +350,7 @@ body.djon .tick{opacity:0}
    if(o!==lastO||force===true){lastO=o;const fm='on';
      const was=D.classList.contains('full');if(was)D.classList.remove('full');
      const hh=Math.round(innerHeight);fullOn=port&&(fm==='on'||(fm==='auto'&&lvh()-hh>20));D.classList.toggle('full',fullOn);if(fullOn)nudge(0);
-     const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),fs=port?L:S;const r=fs-hh>24?'2px':'';
+     const L=Math.max(screen.width,screen.height),S=Math.min(screen.width,screen.height),fs=port?L:S;const r=!fullOn&&fs-hh>24?'2px':'';
      if(r!==lastRpb){lastRpb=r;if(r)D.style.setProperty('--rpb',r);else D.style.removeProperty('--rpb')}}
    /* in altezza piena --vh non serve; altrimenti lo aggiorno solo se cambia davvero (tastiera, rotazione) */
    if(!fullOn&&Math.abs(h-lastVh)>2){lastVh=h;D.style.setProperty('--vh',h+'px')}}
