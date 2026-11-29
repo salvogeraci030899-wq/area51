@@ -1,6 +1,6 @@
 {
-  "name": "Shadowland Area 51",
-  "short_name": "Area 51",
+  "name": "A51 - Music Player",
+  "short_name": "A51",
   "description": "Rave 3D di alieni grigi nel deserto, pensato per gli occhiali AR.",
   "start_url": "./",
   "display": "fullscreen",

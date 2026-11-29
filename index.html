@@ -8,7 +8,9 @@
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon.png">
-<title>Shadowland Area 51</title>
+<title>A51 - Music Player</title>
+<meta name="apple-mobile-web-app-title" content="A51">
+<meta name="application-name" content="A51">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;800&display=swap" rel="stylesheet">
@@ -50,7 +52,7 @@ h1{margin:0;font-weight:800;font-size:clamp(30px,min(10.5vh,5.3vw),80px);white-s
 .lbox{display:flex;flex-direction:column;align-items:center;gap:10px;width:min(460px,86vw)}
 .lbar{width:100%;height:10px;border-radius:5px;background:#1a1f2b;overflow:hidden}.lbar div{height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .2s}
 .lnum{font-variant-numeric:tabular-nums;color:#fff}.lnote{font-size:13px;max-width:420px}
-/* ===== Area 51 Music: interfaccia in vetro (Liquid Glass) ===== */
+/* ===== A51 - Music Player: interfaccia in vetro (Liquid Glass) ===== */
 .ic{width:20px;height:20px;flex:none;display:block}
 .glass,.take,.btn,.gb,.pill,.chip,.ai,.rb{-webkit-appearance:none;appearance:none;border:0;color:#fff;font:inherit;cursor:pointer;
   background:linear-gradient(180deg,rgba(255,255,255,.17),rgba(255,255,255,.05));
@@ -216,7 +218,7 @@ body.djon .tick{opacity:0}
 .dots{display:flex;justify-content:center;gap:6px;flex:none}.dots i{width:6px;height:6px;border-radius:3px;background:rgba(255,255,255,.25);transition:all .2s}.dots i.on{width:18px;background:var(--acc)}
 .big-sw{display:grid;grid-template-columns:1fr 1fr;gap:8px}.big-sw .ai{min-height:52px;font-size:14px}.big-sw .ai.on{box-shadow:inset 0 0 0 2px #fff}
 .big-sw i{width:34px;height:20px;border-radius:10px;flex:none}
-/* ===== verticale: Area 51 Music come app per iPhone (lista, mini player, barra schede) ===== */
+/* ===== verticale: A51 - Music Player come app per iPhone (lista, mini player, barra schede) ===== */
 @media (orientation:portrait){
   .rot,.ui,.take,.mini,.tick,#joy,.fxp{display:none!important}
   .mapp{bottom:auto;height:var(--vh,100%);min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"main" "np" "rail";gap:8px;
@@ -316,11 +318,11 @@ body.djon .tick{opacity:0}
 </div>
 <div class="mini" id="mini" hidden>
   <canvas id="mArt" width="132" height="132"></canvas>
-  <div class="mtx" id="mOpen2"><b id="mT">Nessun brano</b><span id="mS">Area 51 Music</span></div>
+  <div class="mtx" id="mOpen2"><b id="mT">Nessun brano</b><span id="mS">A51 - Music Player</span></div>
   <button class="gb sm" id="mPlay" aria-label="Play o pausa"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button>
   <button class="gb sm" id="mNext" aria-label="Successivo"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button>
   <button class="chip" id="mDrop">Drop</button>
-  <button class="gb sm" id="mOpen" aria-label="Apri Area 51 Music"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button>
+  <button class="gb sm" id="mOpen" aria-label="Apri A51 - Music Player"><svg class="ic" aria-hidden="true"><use href="#i-up"/></svg></button>
 </div>
 <div class="mapp" id="dj" hidden>
   <nav class="rail card2">
@@ -333,7 +335,7 @@ body.djon .tick{opacity:0}
   </nav>
   <section class="main card2"><header class="mh" id="mHead"></header><div class="list" id="pList"></div></section>
   <aside class="np card2">
-    <div class="nph" id="npH"><canvas id="pArt" width="300" height="300"></canvas><div class="npt"><small id="npK">Pronto</small><b id="npT">Nessun brano</b><span id="npA">Area 51 Music</span></div></div><button class="gb sm npc" id="npClose" aria-label="Riduci"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
+    <div class="nph" id="npH"><canvas id="pArt" width="300" height="300"></canvas><div class="npt"><small id="npK">Pronto</small><b id="npT">Nessun brano</b><span id="npA">A51 - Music Player</span></div></div><button class="gb sm npc" id="npClose" aria-label="Riduci"><svg class="ic" aria-hidden="true"><use href="#i-down"/></svg></button>
     <div><input type="range" id="pSeek" min="0" max="1000" value="0" data-pn aria-label="Posizione"><div class="tm"><span id="tC">0:00</span><span id="tD">0:00</span></div></div>
     <div class="tp"><button class="gb sm" data-pn id="pShuf" aria-label="Casuale"><svg class="ic" aria-hidden="true"><use href="#i-shuffle"/></svg></button><button class="gb" data-pn id="pPrev" aria-label="Precedente"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg></button><button class="gb big pri" data-pn id="pPlay" aria-label="Play o pausa"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button><button class="gb" data-pn id="pNext" aria-label="Successivo"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg></button><button class="gb sm" data-pn id="pRep" aria-label="Ripeti"><svg class="ic" aria-hidden="true"><use href="#i-repeat"/></svg></button></div>
     <div class="sl"><svg class="ic" aria-hidden="true"><use href="#i-vol"/></svg><input type="range" id="pVol" min="0" max="100" value="80" data-pn aria-label="Volume"><button class="gb sm fav" data-pn id="pLyr" aria-label="Testo"><svg class="ic" aria-hidden="true"><use href="#i-lyr"/></svg></button><button class="gb sm fav" data-pn id="pFav" aria-label="Preferiti"><svg class="ic" aria-hidden="true"><use href="#i-heart"/></svg></button></div>
@@ -1188,8 +1190,8 @@ const sub=t=>t.artist?[t.artist,t.album].filter(Boolean).join(' · '):t.id==='de
 function tickSet(n){const b=$('#track');b.classList.remove('mq');b.style.removeProperty('--mq');const i0=document.createElement('i');i0.textContent=n;b.replaceChildren(i0);
   requestAnimationFrame(()=>{const i=b.firstChild,over=i.scrollWidth-b.clientWidth;if(over>4){b.style.setProperty('--mq',-over+'px');b.style.setProperty('--mqd',Math.max(6,over/22+4)+'s');b.classList.add('mq')}})}
 addEventListener('resize',()=>{const b=document.getElementById('track');if(b&&b.textContent)setTimeout(()=>tickSet(b.textContent),200)});
-function setNow(n){genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'Area 51 Music';updNow(true);renderList();
-  try{if('mediaSession' in navigator){const T=trk(curId),A=artOf(T);navigator.mediaSession.metadata=new MediaMetadata({title:n,artist:T&&T.artist||'Area 51 Music',album:T&&T.album||(curId==='demo'?'Demo set':'La mia musica'),artwork:A?[{src:A.url,sizes:'320x320',type:'image/jpeg'}]:[]})}}catch(e){}}
+function setNow(n){genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'A51 - Music Player';updNow(true);renderList();
+  try{if('mediaSession' in navigator){const T=trk(curId),A=artOf(T);navigator.mediaSession.metadata=new MediaMetadata({title:n,artist:T&&T.artist||'A51 - Music Player',album:T&&T.album||(curId==='demo'?'Demo set':'La mia musica'),artwork:A?[{src:A.url,sizes:'320x320',type:'image/jpeg'}]:[]})}}catch(e){}}
 try{if('mediaSession' in navigator){const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(!playing)togglePlay()});ms.setActionHandler('pause',()=>{if(playing)togglePlay()});ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);
   ms.setActionHandler('seekto',d=>{const E=AE();if(curId!=='demo'&&E&&isFinite(E.duration))E.currentTime=d.seekTime})}}catch(e){}
 let lastNow=0,shownPlay=null;
@@ -1198,7 +1200,7 @@ function updNow(force){if(force||shownPlay!==playing){shownPlay=playing;$('#pPla
     document.querySelectorAll('.tr2.cur .art').forEach(a=>{const t=trk(curId);a.innerHTML=playing?'<i class="eq"><b></b><b></b><b></b></i>':(t?artTxt(t):'')})}
   let c=0,d=0;if(curId==='demo'){const s=((demoStep()%512)+512)%512;c=s*STEP;d=512*STEP}else if(resumeAt!=null){c=resumeAt;d=(trk(curId)||{}).dur||0}else if(AE()&&curId){const E=AE();c=E.currentTime||0;d=isFinite(E.duration)?E.duration:0}
   $('#tC').textContent=fmt(c);$('#tD').textContent=curId==='demo'?'Battuta '+(Math.floor(((demoStep()%512)+512)%512/16)+1)+' di 32':(d?'-'+fmt(d-c):'0:00');
-  $('#npK').textContent=!curId?'Pronto':playing?'In riproduzione':'In pausa';{const t=trk(curId);if(t){const gl=gLabel(t);$('#npA').textContent=gl&&playing?'Ballano: '+gl:sub(t)}}$('#mS').textContent=!curId?'Area 51 Music':playing?(djUser?'Stai suonando':'In riproduzione'):'In pausa';
+  $('#npK').textContent=!curId?'Pronto':playing?'In riproduzione':'In pausa';{const t=trk(curId);if(t){const gl=gLabel(t);$('#npA').textContent=gl&&playing?'Ballano: '+gl:sub(t)}}$('#mS').textContent=!curId?'A51 - Music Player':playing?(djUser?'Stai suonando':'In riproduzione'):'In pausa';
   if(!seeking){$('#pSeek').value=d?Math.round(c/d*1000):0;fillR($('#pSeek'))}}
 let seeking=false;
 $('#pSeek').addEventListener('input',e=>{seeking=true;fillR(e.target)});$('#pSeek').addEventListener('change',e=>{seeking=false;const v=+e.target.value/1000;
@@ -1326,7 +1328,7 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
     <div class="srow"><span>La tua musica<small>${lib.length} ${lib.length===1?'brano':'brani'} · ${fmtMB(libMB)} sul telefono</small></span><button class="pill pri" data-pn data-act="files">${I('plus')}Importa</button></div>
     <div class="srow"><span>Rileggi titoli e copertine<small>Se hai modificato i tag dei file</small></span><button class="pill" data-pn data-act="retag">Rileggi</button></div></div>
   <div class="sgrp"><button class="srow link" data-pn data-act="guide"><span>${I('book')}Guida e informazioni</span>${I('next')}</button></div>
-  <div class="note" style="text-align:center;padding:10px 0 4px">Area 51 Music · Shadowland</div></div>`}
+  <div class="note" style="text-align:center;padding:10px 0 4px">A51 - Music Player</div></div>`}
 /* misure dello schermo come le vede la pagina: servono a capire la fascia vuota in basso sui diversi iOS */
 const uizNow=()=>{try{return +(localStorage.getItem('a51_uiz')||'1.25')}catch(e){return 1.25}};
 const fullNow=()=>{try{return localStorage.getItem('a51_full')||'auto'}catch(e){return 'auto'}};
@@ -1361,7 +1363,7 @@ setInterval(()=>{if(!lyrSync||lyrT!==curId)return;const box=document.getElementB
 function openGuide(){const B=(ic,t,txt)=>`<div class="gb2"><div class="gic">${I(ic)}</div><div><b>${t}</b>${txt}</div></div>`;
   sheet(`<div class="dlg guide"><div class="gtop"><button class="gb sm" data-pn data-act="pickX" aria-label="Chiudi">${I('down')}</button><b>Guida</b><span></span></div>
   <div class="gscroll">
-    <div class="ghero"><div class="logo">A51</div><b>Area 51 Music</b><small>La tua musica, dentro un rave di grigi</small></div>
+    <div class="ghero"><div class="logo">A51</div><b>A51 - Music Player</b><small>La tua musica, dentro un rave di grigi</small></div>
     ${B('phone','Due modi di usarla','<p>Col telefono <b>dritto</b> è il tuo lettore musicale. Giralo <b>in orizzontale</b> e sei dentro il rave: se la musica suona già, la festa è partita; altrimenti sei alla consolle del DJ e scegli tu cosa suonare.</p>')}
     ${B('note','La tua musica','<p>Tocca <b>+</b> in Brani e scegli MP3, M4A, WAV o FLAC dall\'app File. Titoli, artisti e copertine vengono letti dai file. Restano sul telefono e funzionano offline.</p><p>Spotify e Apple Music proteggono l\'audio e non lo lasciano usare ad altre app.</p>')}
     ${B('hand','Nel rave','<ul><li>Pollice sinistro: cammini, fino in fondo corri.</li><li>Pollice destro: guardi intorno.</li><li>Doppio tocco: fuochi d\'artificio.</li><li><b>Tieni premuto</b>: effetti, colori e filtro.</li><li>Fermo per qualche secondo: vai a ballare da solo.</li></ul>')}
