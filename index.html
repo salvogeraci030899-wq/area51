@@ -743,11 +743,20 @@ function buildDanceClips(bones){if(!DANCE||DCLIPS)return;DCLIPS={};const B=DANCE
 let thrBeats=0,thrPrevBeat=0,thrId=null;
 function thrUpdate(){const tr=trk(curId);if(!isThr(tr)||!AE()){thrId=null;return}
   if(thrId!==curId){thrId=curId;thrBeats=0;thrPrevBeat=lastBeat}
-  /* la coreografia parte al primo colpo vero del brano (non dopo l'intro): nella versione breve si vede tutta, poi riparte */
-  if(!tr.thrMan&&tr.thrT0a==null&&playing){const ct=AE().currentTime;
-    if(lastBeat!==thrPrevBeat){thrPrevBeat=lastBeat;if(eB>.25&&ct>.4)thrBeats++}
-    if(thrBeats>=1||ct>6){tr.thrT0a=Math.max(0,ct-.04);mdb.put(tr).catch(()=>{});toast('Thriller: tutti in posizione')}}}
-function thrTime(){const tr=trk(curId),E=AE();if(!tr||!E)return -1;const t0=tr.thrMan?tr.thrT0:tr.thrT0a;return t0!=null?E.currentTime-t0:-1}
+  if(!tr.thrMan&&tr.thrT2==null)thrDetect(tr)}
+/* il punto d'inizio si calcola dal file, non da quando guardi il rave: decodifico il brano una volta
+   e cerco dove finisce l'intro di effetti ed entra la band (il volume medio sale e resta alto) */
+let thrBusy=null;
+async function thrDetect(tr){if(thrBusy===tr.id||!tr.blob)return;thrBusy=tr.id;let t0=0;
+  try{const C=new (window.OfflineAudioContext||window.webkitOfflineAudioContext)(1,44100,22050);const buf=await C.decodeAudioData(await tr.blob.arrayBuffer());
+    const d=buf.getChannelData(0),sr=buf.sampleRate,W=Math.round(sr*.1),n=Math.floor(d.length/W),e=new Float32Array(n);
+    for(let i=0;i<n;i++){let s=0;for(let j=i*W,k=j+W;j<k;j++)s+=d[j]*d[j];e[i]=Math.sqrt(s/W)}
+    const srt=Array.from(e).sort((a,b)=>a-b),ref=srt[Math.floor(n*.6)];
+    /* primo punto dopo cui 3 secondi di fila stanno sopra metà del volume tipico del brano */
+    for(let i=0;i<n-30;i++){let ok=0;for(let k=0;k<30;k++)if(e[i+k]>ref*.5)ok++;if(ok>=27){t0=i*.1;break}}
+    if(t0>buf.duration*.45)t0=0}catch(e){t0=0}
+  tr.thrT2=+t0.toFixed(2);mdb.put(tr).catch(()=>{});thrBusy=null;if(curId===tr.id)toast('Thriller: tutti in posizione')}
+function thrTime(){const tr=trk(curId),E=AE();if(!tr||!E)return -1;const t0=tr.thrMan?tr.thrT0:tr.thrT2;return t0!=null?E.currentTime-t0:-1}
 function thrRig(a,t,dt){const D=a.dz||(a.dz={cur:'proc',act:null,until:0,genre:null});a.procW=Math.max(0,(a.procW??1)-dt*3);
   const ct=thrTime();let name,off;
   if(ct<0){name='Thriller_Idle';off=((AE()?AE().currentTime:t)%DCLIPS[name].dur)}
@@ -1229,7 +1238,7 @@ setInterval(msPos,5000);
 /* testo sincronizzato del brano in corso, per il maxischermo del rave */
 let ledLyr=null,ledLyrId=null;
 async function loadLedLyr(id){ledLyr=null;ledLyrId=id;const t=trk(id);if(!t||id==='demo')return;try{const x=await lyrOf(t);if(ledLyrId!==id||!x)return;const P=parseLRC(x);if(P.synced)ledLyr=P.L}catch(e){}}
-function setNow(n){setTimeout(()=>{msPos();loadLedLyr(curId)},300);lisId=null;genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'A51 - Music Player';updNow(true);renderList();
+function setNow(n){setTimeout(()=>{try{thrUpdate()}catch(e){}},500);setTimeout(()=>{msPos();loadLedLyr(curId)},300);lisId=null;genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'A51 - Music Player';updNow(true);renderList();
   try{if('mediaSession' in navigator){const T=trk(curId),A=artOf(T);navigator.mediaSession.metadata=new MediaMetadata({title:n,artist:T&&T.artist||'A51 - Music Player',album:T&&T.album||(curId==='demo'?'Demo set':'La mia musica'),artwork:A?[{src:A.url,sizes:'320x320',type:'image/jpeg'}]:[]})}}catch(e){}}
 try{if('mediaSession' in navigator){const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(!playing)togglePlay()});ms.setActionHandler('pause',()=>{if(playing)togglePlay()});ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);
   ms.setActionHandler('seekto',d=>{const E=AE();if(curId!=='demo'&&E&&isFinite(E.duration)){E.currentTime=d.seekTime;msPos()}})}}catch(e){}
