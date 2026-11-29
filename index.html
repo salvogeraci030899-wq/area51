@@ -1129,19 +1129,30 @@ async function importFiles(fs){const ids=[];let fail=0;try{navigator.storage&&na
 async function addUrl(u){u=u.trim();if(!/^https?:\/\//.test(u)){toast('Incolla un link che inizia con https://');return}
   const tr={id:'u'+Date.now().toString(36),name:cleanName(decodeURIComponent(u.split('/').pop().split('?')[0]||'Stream'))||'Stream',url:u,added:Date.now()};await mdb.put(tr).catch(()=>{});lib.push(tr);renderList();playList(lib.map(x=>x.id),lib.length-1)}
 /* due lettori: quello con effetti (filtro, analisi) mentre guardi l'app, uno diretto quando la lasci o blocchi lo schermo */
+const URLS_A=new Map();const audURL=t=>{if(!t.blob)return t.url;let u=URLS_A.get(t.id);if(!u){u=URL.createObjectURL(t.blob);URLS_A.set(t.id,u)}return u};
 let elBg=null,bgMode=false,bgUnlocked=false;const AE=()=>bgMode&&elBg?elBg:el;
 let silentURL=null;const SILENT=()=>{if(silentURL)return silentURL;const n=1600,ab=new ArrayBuffer(44+n*2),v=new DataView(ab),w=(o,x)=>{for(let i=0;i<x.length;i++)v.setUint8(o+i,x.charCodeAt(i))};w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVE');w(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,16000,true);v.setUint32(28,32000,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);return silentURL=URL.createObjectURL(new Blob([ab],{type:'audio/wav'}))};
 function seekReady(E,t){try{if(E.readyState>=1)E.currentTime=t;else E.addEventListener('loadedmetadata',()=>{try{E.currentTime=t}catch(e){}},{once:true})}catch(e){}}
-function ensureBg(){if(elBg)return elBg;elBg=new Audio();elBg.preload='auto';elBg.addEventListener('ended',()=>{if(bgMode)trackEnded()});return elBg}
+function ensureBg(){if(elBg)return elBg;elBg=new Audio();elBg.preload='auto';elBg.addEventListener('ended',()=>{if(bgMode)trackEnded()});
+  elBg.addEventListener('error',()=>{if(bgMode&&elBg.src&&elBg.src!==silentURL)audRecover(elBg)});elBg.addEventListener('playing',msRefresh);return elBg}
+/* un errore di lettura (spesso momentaneo su iOS) non deve far saltare il brano: ricarico e riprendo dal punto in cui era */
+function audRecover(a){const t=trk(a.tid);if(!t||a.tid==='demo')return;a._try=(a._try||0)+1;
+  if(a._try<=2){const pos=isFinite(a.currentTime)?a.currentTime:0;if(t.blob&&a._try===2){try{URL.revokeObjectURL(URLS_A.get(t.id))}catch(e){}URLS_A.delete(t.id)}
+    setTimeout(()=>{if(trk(a.tid)!==t)return;a.src=audURL(t);seekReady(a,pos);if(playing)a.play().catch(()=>{})},300*a._try);return}
+  toast(t.url?'Questo link non si può riprodurre qui':'Brano non leggibile: passo al successivo');playing=false;updNow();if(queue.length>1)setTimeout(next,600)}
+/* il lettore della schermata di blocco sparisce se iOS perde i dati: li rimetto a ogni ripartenza */
+function msRefresh(){try{const ms=navigator.mediaSession;if(!ms||!curId)return;const T=trk(curId),A=artOf(T);const n=T?T.name:'';
+  if(!ms.metadata||ms.metadata.title!==n)ms.metadata=new MediaMetadata({title:n,artist:T&&T.artist||'A51 - Music Player',album:T&&T.album||(curId==='demo'?'Demo set':'La mia musica'),artwork:A?[{src:A.url,sizes:'320x320',type:'image/jpeg'}]:[]});
+  ms.playbackState=playing?'playing':'paused';msPos()}catch(e){}}
 function unlockBg(){if(bgUnlocked)return;bgUnlocked=true;const B=ensureBg();B.src=SILENT();const p=B.play();if(p)p.then(()=>{if(!bgMode)B.pause()}).catch(()=>{bgUnlocked=false})}
 let sleepAt=0,sleepEnd=false,sleepFade=1;
 function trackEnded(){if(sleepEnd){sleepEnd=false;playing=false;updNow();toast('Timer: buonanotte');renderHead();return}if(rep===0&&!shuf&&qi>=queue.length-1){if(!djUser&&queue.length){playAt(0);return}playing=false;updNow();return}next()}
 function toBg(){if(bgMode||!playing||!curId)return;if(elOld)xfCancel();const B=ensureBg();
   if(curId==='demo'){if(!demoWav)return;const pos=((((demoStep()%512)+512)%512)*STEP);demoStop();B.src=demoWav;B.loop=true;seekReady(B,pos);bgMode=true;B.play().catch(()=>{});return}
-  if(!el||!el.src)return;const pos=el.currentTime;if(B.src!==el.src)B.src=el.src;B.loop=el.loop;seekReady(B,pos);bgMode=true;B.play().catch(()=>{});el.pause()}
+  if(!el||!el.src)return;const pos=el.currentTime;B.tid=el.tid;B._try=0;if(B.src!==el.src)B.src=el.src;B.loop=el.loop;seekReady(B,pos);bgMode=true;B.play().catch(()=>{});el.pause()}
 function toFg(){if(!bgMode)return;const B=elBg;bgMode=false;
   if(curId==='demo'){const pos=B.currentTime;B.pause();if(playing){step=Math.round(pos/STEP);demoRun(false)}return}
-  ensureEl();if(el.src!==B.src)el.src=B.src;el.loop=B.loop;seekReady(el,B.currentTime);B.pause();if(playing){initAudio();ac.resume();el.play().catch(()=>{})}}
+  ensureEl();if(el.src!==B.src){el.src=B.src;el.tid=B.tid;el._try=0}el.loop=B.loop;seekReady(el,B.currentTime);B.pause();if(playing){initAudio();ac.resume();el.play().catch(()=>{})}}
 /* timer: negli ultimi 20 secondi abbassa il volume, poi mette in pausa (gira anche con lo schermo bloccato) */
 function sleepTick(){if(!sleepAt)return;const left=sleepAt-Date.now();
   if(left<=0){sleepAt=0;sleepFade=1;if(playing)togglePlay();if(master)master.gain.value=+$('#pVol').value/100;toast('Timer: buonanotte');renderHead();return}
@@ -1149,16 +1160,16 @@ function sleepTick(){if(!sleepAt)return;const left=sleepAt-Date.now();
   if(tab==='q'&&djOpen()&&Math.floor(left/1000)%15===0)renderHead()}
 setInterval(sleepTick,1000);
 const sleepLabel=()=>sleepEnd?'Fine brano':sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000))+' min':'Timer';
-document.addEventListener('visibilitychange',()=>{if(document.hidden)toBg();else toFg()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)toBg();else toFg();setTimeout(msRefresh,400)});
 /* due piatti, come un DJ: mentre uno finisce l'altro entra in dissolvenza */
 let decks=null,elOld=null,xfEnd=0,xf=(()=>{try{const v=localStorage.getItem('a51_xf');return v==null?6:+v}catch(e){return 6}})();
 function mkDeck(){const a=new Audio();a.crossOrigin='anonymous';a.preload='auto';const g=ac.createGain();ac.createMediaElementSource(a).connect(g);g.connect(master);a.g=g;
   a.addEventListener('ended',()=>{if(!bgMode&&a===el&&!elOld)trackEnded()});
   a.addEventListener('loadedmetadata',()=>{const t=trk(a.tid);if(t&&t!==DEMO&&!t.dur&&isFinite(a.duration)){t.dur=a.duration;mdb.put(t).catch(()=>{});renderList()}});
-  a.addEventListener('error',()=>{if(!a.src||a!==el)return;const t=trk(a.tid);toast(t&&t.url?'Questo link non si può riprodurre qui':'Brano non leggibile');playing=false;updNow()});return a}
+  a.addEventListener('error',()=>{if(!a.src||a!==el||bgMode)return;audRecover(a)});a.addEventListener('playing',msRefresh);return a}
 function ensureEl(){if(el)return;decks=[mkDeck(),mkDeck()];el=decks[0]}
 const otherDeck=()=>decks[0]===el?decks[1]:decks[0];
-function loadDeck(a,t){if(a._url){URL.revokeObjectURL(a._url);a._url=null}a.src=t.blob?(a._url=URL.createObjectURL(t.blob)):t.url;a.tid=t.id}
+function loadDeck(a,t){a.src=audURL(t);a.tid=t.id;a._try=0}
 function xfCancel(){if(elOld){elOld.pause();elOld.g.gain.cancelScheduledValues(0);elOld.g.gain.value=1;elOld=null}if(el&&el.g){el.g.gain.cancelScheduledValues(0);el.g.gain.value=1}}
 /* casuale "vero": ogni brano della coda esce una volta prima che si ricominci, senza ripetizioni ravvicinate */
 let shufSeen=new Set(),shufPeek=null;
@@ -1178,7 +1189,7 @@ function xfTick(){if(elOld&&performance.now()>xfEnd){elOld.pause();elOld.g.gain.
 function playList(ids,i){resumeAt=null;shufSeen=new Set();shufPeek=null;queue=ids.slice();playAt(i)}
 function playAt(i){if(!queue.length)return;qi=((i%queue.length)+queue.length)%queue.length;const id=queue[qi],t=trk(id);if(!t){queue.splice(qi,1);return queue.length?playAt(qi):null}
   initAudio();ac.resume();breakT0=0;unlockBg();
-  if(bgMode){const B=ensureBg();const src=id==='demo'?demoWav:t.blob?(elURL&&URL.revokeObjectURL(elURL),elURL=URL.createObjectURL(t.blob)):t.url;
+  if(bgMode){const B=ensureBg();const src=id==='demo'?demoWav:audURL(t);B.tid=id;B._try=0;
     if(!src){bgMode=false}else{B.src=src;B.loop=id==='demo'||rep===2;curId=id;mode=id==='demo'?'demo':'track';playing=true;B.play().catch(()=>{});setNow(t.name);return}}
   if(id==='demo'){if(el){xfCancel();el.pause()}demoStop();demoRun(true);setNow(t.name);return}
   demoStop();ensureEl();xfCancel();el.pause();loadDeck(el,t);el.loop=rep===2;curId=id;mode='track';playing=true;
@@ -1426,7 +1437,7 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='perfSet'){perf=b.dataset.v;try{localStorage.setItem('a51_perf',perf)}catch(e){}applyPerf();toast(perf==='eco'?'Risparmio batteria attivo':'Grafica piena');renderList()}
   else if(A==='retag'){toast('Rileggo i tag…');for(const t of lib){if(t.blob){t.tagged=0;await tagTrack(t);await mdb.put(t).catch(()=>{})}}renderList();if(curId&&curId!=='demo')setNow(trk(curId).name);toast('Fatto')}
   else if(A==='del'){if(!askSure(b,'Tocca di nuovo per eliminare'))return;
-    await mdb.del(id);lib=lib.filter(x=>x.id!==id);pls.forEach(p=>p.ids=p.ids.filter(x=>x!==id));savePls();const qpos=queue.indexOf(id);if(qpos>=0){queue.splice(qpos,1);if(qpos<qi)qi--}if(curId===id){if(el)el.pause();if(elBg)elBg.pause();xfCancel&&xfCancel();playing=false;
+    await mdb.del(id);{const u=URLS_A.get(id);if(u){URLS_A.delete(id);setTimeout(()=>{try{URL.revokeObjectURL(u)}catch(e){}},2000)}}lib=lib.filter(x=>x.id!==id);pls.forEach(p=>p.ids=p.ids.filter(x=>x!==id));savePls();const qpos=queue.indexOf(id);if(qpos>=0){queue.splice(qpos,1);if(qpos<qi)qi--}if(curId===id){if(el)el.pause();if(elBg)elBg.pause();xfCancel&&xfCancel();playing=false;
       /* il brano in riproduzione non esiste più: passo al successivo in coda (in pausa) o svuoto il lettore */
       if(queue.length){qi=Math.max(0,Math.min(qi,queue.length-1));curId=queue[qi];resumeAt=curId==='demo'?null:0;setNow(trk(curId).name)}
       else{curId=null;qi=-1;resumeAt=null;setNow('Nessun brano');try{navigator.mediaSession.metadata=null}catch(e){}}updNow(true);saveState()}
