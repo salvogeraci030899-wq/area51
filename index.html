@@ -1199,13 +1199,21 @@ const sub=t=>t.artist?[t.artist,t.album].filter(Boolean).join(' · '):t.id==='de
 function tickSet(n){const b=$('#track');b.classList.remove('mq');b.style.removeProperty('--mq');const i0=document.createElement('i');i0.textContent=n;b.replaceChildren(i0);
   requestAnimationFrame(()=>{const i=b.firstChild,over=i.scrollWidth-b.clientWidth;if(over>4){b.style.setProperty('--mq',-over+'px');b.style.setProperty('--mqd',Math.max(6,over/22+4)+'s');b.classList.add('mq')}})}
 addEventListener('resize',()=>{const b=document.getElementById('track');if(b&&b.textContent)setTimeout(()=>tickSet(b.textContent),200)});
-function setNow(n){lisId=null;genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'A51 - Music Player';updNow(true);renderList();
+/* barra di avanzamento sulla schermata di blocco e nel Centro di controllo */
+function msPos(){try{const ms=navigator.mediaSession;if(!ms)return;ms.playbackState=playing?'playing':'paused';const E=AE();
+  if(!E||curId==='demo'||!isFinite(E.duration)||!E.duration){ms.setPositionState&&ms.setPositionState();return}
+  ms.setPositionState({duration:E.duration,playbackRate:E.playbackRate||1,position:Math.min(E.currentTime,E.duration)})}catch(e){}}
+setInterval(msPos,5000);
+/* testo sincronizzato del brano in corso, per il maxischermo del rave */
+let ledLyr=null,ledLyrId=null;
+async function loadLedLyr(id){ledLyr=null;ledLyrId=id;const t=trk(id);if(!t||id==='demo')return;try{const x=await lyrOf(t);if(ledLyrId!==id||!x)return;const P=parseLRC(x);if(P.synced)ledLyr=P.L}catch(e){}}
+function setNow(n){setTimeout(()=>{msPos();loadLedLyr(curId)},300);lisId=null;genreReset();setTimeout(updFav,0);$('#fT').textContent=n;setTimeout(saveState,0);tickSet(n);$('#npT').textContent=n;$('#mT').textContent=n;const t=trk(curId);$('#npA').textContent=t?sub(t):'A51 - Music Player';updNow(true);renderList();
   try{if('mediaSession' in navigator){const T=trk(curId),A=artOf(T);navigator.mediaSession.metadata=new MediaMetadata({title:n,artist:T&&T.artist||'A51 - Music Player',album:T&&T.album||(curId==='demo'?'Demo set':'La mia musica'),artwork:A?[{src:A.url,sizes:'320x320',type:'image/jpeg'}]:[]})}}catch(e){}}
 try{if('mediaSession' in navigator){const ms=navigator.mediaSession;ms.setActionHandler('play',()=>{if(!playing)togglePlay()});ms.setActionHandler('pause',()=>{if(playing)togglePlay()});ms.setActionHandler('nexttrack',next);ms.setActionHandler('previoustrack',prev);
-  ms.setActionHandler('seekto',d=>{const E=AE();if(curId!=='demo'&&E&&isFinite(E.duration))E.currentTime=d.seekTime})}}catch(e){}
+  ms.setActionHandler('seekto',d=>{const E=AE();if(curId!=='demo'&&E&&isFinite(E.duration)){E.currentTime=d.seekTime;msPos()}})}}catch(e){}
 let lastNow=0,shownPlay=null;
 function fillR(r){const mn=+r.min,mx=+r.max,v=+r.value;if(mn<0){const c=50,p=(v-mn)/(mx-mn)*100;r.style.setProperty('--a',Math.min(c,p)+'%');r.style.setProperty('--b',Math.max(c,p)+'%')}else{r.style.setProperty('--a','0%');r.style.setProperty('--b',(v-mn)/(mx-mn)*100+'%')}}
-function updNow(force){if(force||shownPlay!==playing){shownPlay=playing;$('#pPlay').innerHTML=I(playing?'pause':'play');$('#mPlay').innerHTML=I(playing?'pause':'play');$('#fPlay').innerHTML=I(playing?'pause':'play');
+function updNow(force){if(force||shownPlay!==playing){shownPlay=playing;msPos();$('#pPlay').innerHTML=I(playing?'pause':'play');$('#mPlay').innerHTML=I(playing?'pause':'play');$('#fPlay').innerHTML=I(playing?'pause':'play');
     document.querySelectorAll('.tr2.cur .art').forEach(a=>{const t=trk(curId);a.innerHTML=playing?'<i class="eq"><b></b><b></b><b></b></i>':(t?artTxt(t):'')})}
   let c=0,d=0;if(curId==='demo'){const s=((demoStep()%512)+512)%512;c=s*STEP;d=512*STEP}else if(resumeAt!=null){c=resumeAt;d=(trk(curId)||{}).dur||0}else if(AE()&&curId){const E=AE();c=E.currentTime||0;d=isFinite(E.duration)?E.duration:0}
   $('#tC').textContent=fmt(c);$('#tD').textContent=curId==='demo'?'Battuta '+(Math.floor(((demoStep()%512)+512)%512/16)+1)+' di 32':(d?'-'+fmt(d-c):'0:00');
@@ -1541,7 +1549,12 @@ function drawLed(t){if(ledTick++%2)return;lx.setTransform(.5,0,0,.5,0,0);const C
   lx.beginPath();lx.moveTo(cx-s*.5,cy+s*.05);lx.quadraticCurveTo(cx,cy+s*1.15,cx+s*.5,cy+s*.05);lx.fill();
   lx.fillStyle=C[0];lx.shadowColor=C[0];lx.shadowBlur=30;
   for(const sg of[-1,1]){lx.save();lx.translate(cx+sg*s*.26,cy+s*.08);lx.rotate(sg*.5);lx.beginPath();lx.ellipse(0,0,s*.24,s*.1,0,0,Math.PI*2);lx.fill();lx.restore()}
-  lx.shadowBlur=0}lx.shadowBlur=0;lx.globalAlpha=.25;lx.fillStyle='#000';for(let y=0;y<H;y+=6)lx.fillRect(0,y,W,2);for(let x=0;x<W;x+=6)lx.fillRect(x,0,2,H);lx.globalAlpha=1;
+  lx.shadowBlur=0}lx.shadowBlur=0;
+  /* karaoke: la riga che si sta cantando, in basso sul maxischermo */
+  if(ledLyr&&ledLyrId===curId){const E=AE();if(E){const c=E.currentTime+.2;let k=-1;for(let i=0;i<ledLyr.length;i++){if(ledLyr[i].t<=c)k=i;else break}
+    const L=k>=0&&ledLyr[k].x;if(L){lx.font='800 46px Outfit,system-ui,sans-serif';lx.textAlign='center';lx.textBaseline='middle';let fs=46;while(lx.measureText(L).width>W*.9&&fs>24){fs-=2;lx.font=`800 ${fs}px Outfit,system-ui,sans-serif`}
+      const y=H*.88;lx.fillStyle='rgba(0,0,0,.55)';lx.fillRect(0,y-fs*.8,W,fs*1.6);lx.shadowColor=C[0];lx.shadowBlur=24;lx.fillStyle='#fff';lx.fillText(L,W/2,y);lx.shadowBlur=0;lx.textAlign='left'}}}
+  lx.globalAlpha=.25;lx.fillStyle='#000';for(let y=0;y<H;y+=6)lx.fillRect(0,y,W,2);for(let x=0;x<W;x+=6)lx.fillRect(x,0,2,H);lx.globalAlpha=1;
   ledTex.needsUpdate=true}
 
 /* ================= input ================= */
