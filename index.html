@@ -609,10 +609,10 @@ function buildCrowd(n){
       for(let q=0;q<8;q++){const an=q/8*Math.PI*2,c=Math.cos(an),s2=Math.sin(an);if(blockedAt(x+c*.3,z+s2*.3)||Math.abs(groundAt(x+c*.18,z+s2*.18)-g)>.025||Math.abs(groundAt(x+c*.09,z+s2*.09)-g)>.025)return false}return true};
     const cand=[];let k=0;
     for(let gz=-16;gz<=16;gz+=.6)for(let gx=-16;gx<=16;gx+=.6){k++;const x=gx+(rnd(k)-.5)*.5,z=gz+(rnd(k+.5)-.5)*.5,r=Math.hypot(x,z);
-      if(r<6.2||r>15||z<-2.2)continue;if(Math.hypot(x-CAMS[0].p[0],z-CAMS[0].p[2])<1.8)continue;if(!ok(x,z))continue;
+      if(r<6.2||r>15||z<(n>200?-9:-2.2))continue;if(Math.hypot(x-CAMS[0].p[0],z-CAMS[0].p[2])<1.8)continue;if(!ok(x,z))continue;
       cand.push({x,z,y:groundAt(x,z),pri:r+(z<2?2.5:0)+rnd(k+.9)*1.2,k})}
     cand.sort((p,q)=>p.pri-q.pri);const taken=[];
-    for(const c of cand){if(taken.length>=n)break;if(taken.some(o=>Math.hypot(o.x-c.x,o.z-c.z)<.6))continue;taken.push(c)}
+    const gap=n>250?.55:.6;for(const c of cand){if(taken.length>=n)break;if(taken.some(o=>Math.hypot(o.x-c.x,o.z-c.z)<gap))continue;taken.push(c)}
     taken.forEach(c=>slots.push({x:c.x,z:c.z,y:c.y,ry:Math.atan2(-(c.x-DJP.x)*.6-c.x*.4,-(c.z-DJP.z))+(rnd(c.k+.7)-.5)*.35,dj:false}))}
   else{let k=0;for(let r=0;r<40&&slots.length<n+1;r++)for(let c=-11;c<=11&&slots.length<n+1;c++){k++;const x=c*1.05+(rnd(k)-.5)*.6,z=-13+r*1.1+(rnd(k+.5)-.5)*.6;
     if(Math.hypot(x-CAMS[0].p[0],z-CAMS[0].p[2])<1.6)continue;if(rnd(k+.3)<.12)continue;slots.push({x,z,y:0,ry:Math.PI+(rnd(k+.7)-.5)*.5,dj:false})}}
@@ -695,7 +695,10 @@ const parseBuf=buf=>new Promise((r,j)=>loader.parse(buf,'',r,j));
 /* conteggi per qualità: [dettagliati, leggeri] */
 const COUNTS=[[16,0,0],[26,0,0],[34,0,0]];
 /* folla numerosa: 12 scheletri animati condivisi da tutti gli alieni, versione leggera per quelli lontani */
-const NCROWD=200,NRIG=16;let crowdLimit=200;let inst=[];
+const NCROWD=200,NRIG=16;let crowdLimit=200;
+/* quanti alieni nell'arena (qualità alta): 200, 250 o 300. Oltre 200 occupano anche i lati del palco; la fluidità resta adattiva */
+let crowdN=(()=>{try{const v=+localStorage.getItem('a51_crowd');return [200,250,300].includes(v)?v:200}catch(e){return 200}})();
+const crowdCount=()=>q>=2?crowdN:QUAL[q].crowd;let inst=[];
 function decimate(g,cells){g.computeBoundingBox();const bb=g.boundingBox,sz=bb.getSize(new THREE.Vector3()),c=Math.max(sz.x,sz.y,sz.z)/cells,P=g.attributes.position,n=P.count;
   const map=new Map(),remap=new Uint32Array(n),keep=[];
   for(let i=0;i<n;i++){const k=Math.floor((P.getX(i)-bb.min.x)/c)+'_'+Math.floor((P.getY(i)-bb.min.y)/c)+'_'+Math.floor((P.getZ(i)-bb.min.z)/c);let j=map.get(k);if(j===undefined){j=keep.length;map.set(k,j);keep.push(i)}remap[i]=j}
@@ -725,10 +728,10 @@ function buildMass(M){
     if(k===0){buildDanceClips(bones);FOOT=measureFoot(c,bones)}
     actors.push({holder,mixer,bones,sl:{x:0,y:0,z:0,dj:false},baseY:0,ts:M.ts,style:[0,1,3,2][k%4],off:k*1.7,rig:k,idleAct});rigActors[k]=actors[actors.length-1];rigs.push(sm)}
   const sm0=rigs[0],hiGeo=sm0.geometry.clone();hiGeo.applyMatrix4(sm0.bindMatrix);const loGeo=decimate(hiGeo,46),midGeo=decimate(hiGeo,95);
-  let n=0;crowd.slots.forEach((sl,i)=>{if(sl.dj||n>=NCROWD)return;n++;const r=rigs[i%NRIG];const holder=new THREE.Group();/* indice coerente con o.rig */holder.position.set(sl.x,sl.y,sl.z);holder.rotation.y=sl.ry+glbRot;holder.scale.setScalar(sl.sc||1);
+  const NC=crowdCount();let n=0;crowd.slots.forEach((sl,i)=>{if(sl.dj||n>=NC)return;n++;const r=rigs[i%NRIG];const holder=new THREE.Group();/* indice coerente con o.rig */holder.position.set(sl.x,sl.y,sl.z);holder.rotation.y=sl.ry+glbRot;holder.scale.setScalar(sl.sc||1);
     const mk=g=>{const m=new THREE.SkinnedMesh(g,r.material);m.bindMode=THREE.DetachedBindMode;m.bind(r.skeleton,new THREE.Matrix4());m.frustumCulled=false;holder.add(m);return m};
     const hi=mk(hiGeo),mid=mk(midGeo),lo=mk(loGeo);lo.visible=false;mid.visible=false;glbGroup.add(holder);glbSlots.add(i);const rr=k=>{const x=Math.sin((i+1)*k*12.9898)*43758.5453;return x-Math.floor(x)};inst.push({holder,hi,mid,lo,rig:i%NRIG,sc:sl.sc||1,baseY:sl.y,ry:sl.ry+glbRot,rya:Math.atan2(-sl.x,-sl.z)+glbRot,jumpy:rr(1.3),groove:.5+rr(2.1),ph:rr(3.7)*6.28,y:0,vy:0,jumpAt:0,spinT:-9,dist:Math.hypot(sl.x,sl.z)})});
-  return true}
+  crowdLimit=Math.min(inst.length,crowdMax());return true}
 let lodTick=0;
 const _frus=new THREE.Frustum(),_pv=new THREE.Matrix4(),_sph=new THREE.Sphere(new THREE.Vector3(),1.1);
 /* ogni 4 fotogrammi: chi non è in inquadratura non si disegna, i 22 più vicini in alta definizione, gli altri semplificati */
@@ -1066,7 +1069,7 @@ function placeAll(){const A=venue==='arena';
   if(ufo)ufo.userData.base=A?[16,30,-26]:[0,27,-38];
   $('#bVenue').textContent='Location: '+(A?'arena':'deserto');
 }
-function setVenue(v){venue=v;CAMS=CAMSETS[v];placeAll();setCam(0);buildCrowd(QUAL[q].crowd);buildActors()}
+function setVenue(v){venue=v;CAMS=CAMSETS[v];placeAll();setCam(0);buildCrowd(crowdCount());buildActors()}
 /* oggetti fermi fatti di tanti pezzi: un solo pezzo per materiale (stesso aspetto, molte meno chiamate di disegno) */
 function mergeStatic(root,keep=()=>false){if(!mergeGeometries)return 0;root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),G=new Map();
   root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||Array.isArray(o.material)||keep(o))return;let p=o,vis=true;while(p&&p!==root){if(!p.visible)vis=false;p=p.parent}if(!vis)return;
@@ -1123,7 +1126,7 @@ function setPal(i){pal=i;$('#bPal').textContent='Colori: '+PALS[i].n;const c=PC(
   const a=c[0].clone(),b=c[0].clone().offsetHSL(.07,0,-.16),acc=c[0].clone().offsetHSL(0,0,.1),f=(c[1].r+c[1].g+c[1].b>2.7)?c[2]:c[1];
   R.setProperty('--acc','#'+acc.getHexString());R.setProperty('--on',(a.r*.3+a.g*.59+a.b*.11)>.72?'#141018':'#fff');R.setProperty('--acc2','#'+f.getHexString());R.setProperty('--p1',trip(a));R.setProperty('--p2',trip(b));R.setProperty('--p3',trip(f));
   try{localStorage.setItem('a51_pal',i)}catch(e){}document.querySelectorAll('[data-act="pal"]').forEach(x=>x.classList.toggle('on',+x.dataset.i===i))}
-function setQ(i){q=i;$('#bQ').textContent='Qualità: '+QUAL[i].n;try{localStorage.setItem('a51_q',i)}catch(e){}resize();buildCrowd(QUAL[i].crowd);buildActors()}
+function setQ(i){q=i;$('#bQ').textContent='Qualità: '+QUAL[i].n;try{localStorage.setItem('a51_q',i)}catch(e){}resize();buildCrowd(crowdCount());buildActors()}
 
 /* ================= audio ================= */
 let ac=null,an=null,master=null,data=null,mode='idle',el=null;
@@ -1537,7 +1540,8 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
     ${['Bassi','Medi','Alti'].map((n,i)=>`<label class="eqb"><span>${n}</span><input type="range" min="-12" max="12" step="1" value="${eq.g[i]}" data-eq="${i}" data-pn aria-label="${n}"><output>${(eq.g[i]>0?'+':'')+eq.g[i]} dB</output></label>`).join('')}
     <small class="note">Vale con l'app aperta e nel rave. Con lo schermo spento iOS suona il file direttamente, senza effetti.</small></div></div>
   <h4>Grafica e batteria</h4><div class="sgrp">
-    <div class="srow"><span>Modalità<small>${perf==='eco'?'30 fotogrammi, meno alieni, niente scie: scalda meno e dura di più':'60 fotogrammi, si adatta da sola se il telefono fatica'}</small></span>${segHTML('perfSet',perf,[['full','Piena'],['eco','Risparmio']])}</div></div>
+    <div class="srow"><span>Modalità<small>${perf==='eco'?'30 fotogrammi, meno alieni, niente scie: scalda meno e dura di più':'60 fotogrammi, si adatta da sola se il telefono fatica'}</small></span>${segHTML('perfSet',perf,[['full','Piena'],['eco','Risparmio']])}</div>
+    <div class="srow"><span>Alieni nell'arena<small>${perf==='eco'?'In Risparmio ne restano al massimo 140':'Più alieni, più calore: se il telefono fatica toglie da solo i più lontani'}</small></span>${segHTML('crowdSet',crowdN,[[200,'200'],[250,'250'],[300,'300']])}</div></div>
   <h4>Rave</h4><div class="sgrp">
     <div class="srow"><span>Ascolta col microfono<small>${micOn?'In ascolto: la folla balla sulla musica che suona intorno':'Gli alieni ballano su qualsiasi musica intorno: una cassa con Spotify, la TV, un altro telefono'}</small></span>${segHTML('micSet',micOn?'on':'off',[['off','Off'],['on','On']])}</div></div>
   <h4>Occhiali</h4><div class="sgrp">
@@ -1558,7 +1562,7 @@ function diagTxt(){const p=document.createElement('div');p.style.cssText='positi
   const mode=matchMedia('(display-mode: standalone)').matches||navigator.standalone?'Home':window.top!==window?'Incorporata':'Browser';
   const l=document.createElement('div');l.style.cssText='position:fixed;top:0;height:100lvh;width:1px;visibility:hidden';document.body.appendChild(l);const lv=l.getBoundingClientRect().height;l.style.height='100svh';const sv=l.getBoundingClientRect().height;l.remove();
   return `Schermo ${screen.width}×${screen.height} · finestra ${innerWidth}×${innerHeight} · vv ${vv?Math.round(vv.height)+'+'+Math.round(vv.offsetTop):'-'} · lvh ${Math.round(lv)} svh ${Math.round(sv)} · safe ${st}/${sb} · ${mode}${document.documentElement.classList.contains('full')?' · piena':''} · zoom ${uizNow()}`}
-function applyPerf(){const eco=perf==='eco';if(typeof trails!=='undefined'&&trails)trails.enabled=!eco;crowdLimit=Math.min(crowdLimit,eco?140:inst.length||200);if(!eco&&crowdLimit<140)crowdLimit=Math.min(inst.length||200,160);resize()}
+function applyPerf(){const eco=perf==='eco';if(typeof trails!=='undefined'&&trails)trails.enabled=!eco;crowdLimit=Math.min(crowdLimit,eco?140:inst.length||crowdN);if(!eco&&crowdLimit<140)crowdLimit=Math.min(inst.length||200,160);resize()}
 /* ---- testo del brano: letto dai tag (USLT / ©lyr) oppure incollato; se ha i tempi [mm:ss] scorre col brano ---- */
 let lyrT=null,lyrSync=null;
 function parseLRC(txt){const L=[];let synced=false;for(const raw of txt.replace(/\r/g,'').split('\n')){const ts=[...raw.matchAll(/\[(\d{1,3}):(\d{1,2}(?:[.:]\d{1,3})?)\]/g)];
@@ -1620,6 +1624,8 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='guide')openGuide();
   else if(A==='xfSet'){xf=+b.dataset.v;try{localStorage.setItem('a51_xf',xf)}catch(e){}renderList()}
   else if(A==='s3dSet'){s3dSet(b.dataset.v==='on')}
+  else if(A==='crowdSet'){const v=+b.dataset.v;if([200,250,300].includes(v)&&v!==crowdN){crowdN=v;try{localStorage.setItem('a51_crowd',v)}catch(e){}
+    if(q>=2&&venue==='arena'){buildCrowd(crowdCount());buildActors();crowdLimit=Math.min(inst.length||v,crowdMax())}toast(v+' alieni in pista');renderList()}}
   else if(A==='micSet'){if((b.dataset.v==='on')!==micOn)micToggle()}
   else if(A==='s3dDep'){s3dDepth=Math.max(0,Math.min(2,+b.dataset.v||0));try{localStorage.setItem('a51_s3dd',s3dDepth)}catch(e){}toast('Profondità '+['bassa','media','alta'][s3dDepth]);renderList()}
   else if(A==='perfSet'){perf=b.dataset.v;try{localStorage.setItem('a51_perf',perf)}catch(e){}applyPerf();toast(perf==='eco'?'Risparmio batteria attivo':'Grafica piena');renderList()}
@@ -1719,7 +1725,7 @@ function updFilter(t){if(!ac)return;let v=0;
 /* ---- prendere e lasciare la consolle ---- */
 const DJP={x:0,z:-.6};let djAside=null;
 function djSpot(){const g=groundAt(DJP.x,DJP.z);for(const [x,z] of [[1.6,-.8],[-1.6,-.8],[1.4,-1.5],[-1.4,-1.5],[0,-1.9]])if(!blockedAt(x,z)&&Math.abs(groundAt(x,z)-g)<.2)return[x,z];return[1.4,-1.2]}
-function takeOver(quiet){if(djUser){if(quiet)openPanel();return}djUser=true;const g=groundAt(DJP.x,DJP.z);djAside=djSpot();
+function takeOver(quiet){if(djUser){if(quiet)openPanel();return}if(showLock&&!quiet){showMsg(true);return}djUser=true;const g=groundAt(DJP.x,DJP.z);djAside=djSpot();
   const dj=actors.find(a=>a.sl.dj);if(dj&&(dj.show||'booth')==='booth'){dj.holder.position.set(djAside[0],groundAt(djAside[0],djAside[1]),djAside[1]);dj.baseY=dj.holder.position.y;dj.holder.rotation.y=glbRot-.5*Math.sign(djAside[0]||1)}
   feet=g;pos=[DJP.x,g+EYE,DJP.z];yaw=Math.PI;pitch=-.08;vel.set(0,0,0);joyId=null;$('#joy').hidden=true;
   $('#bTake').hidden=true;openPanel();renderList();if(quiet)return;if(!curId)playList(['demo',...lib.map(x=>x.id)],0);toast('Sei il DJ: la folla segue te')}
@@ -1870,10 +1876,10 @@ function heapPush(H,f,i){H.push([f,i]);let k=H.length-1;while(k){const p=(k-1)>>
 function heapPop(H){const top=H[0],last=H.pop();if(H.length){H[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===k)break;[H[m],H[k]]=[H[k],H[m]];k=m}}return top}
 function findPath(sx,sz,tx,tz){const G=AGd(),s0=cellOf(sx,sz),g=cellOf(tx,tz);if(s0<0||g<0||!aMask[g])return null;
   const N=G*G,gs=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),closed=new Uint8Array(N),H=[],hf=i=>Math.hypot(cX(i)-tx,cZ(i)-tz)/WALK.CS;
-  const startHigh=cH(s0)>.75;gs[s0]=0;heapPush(H,hf(s0),s0);let it=0,found=false;
+  const startHigh=cH(s0)>.75,lockP=showLock&&stageDist()[s0]>=SHOW_BAND;gs[s0]=0;heapPush(H,hf(s0),s0);let it=0,found=false;
   while(H.length&&it++<12000){const c=heapPop(H)[1];if(c===g){found=true;break}if(closed[c])continue;closed[c]=1;const x0=c%G,z0=(c/G)|0;
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const x=x0+dx,z=z0+dz;if(x<0||z<0||x>=G||z>=G)continue;const n=z*G+x;
-      if(closed[n]||!aMask[n])continue;if(Math.abs(cH(n)-cH(c))>.42)continue;if(!startHigh&&cH(n)>.75)continue;if(dx&&dz&&(!aMask[z0*G+x]||!aMask[z*G+x0]))continue;
+      if(closed[n]||!aMask[n])continue;if(lockP&&SD[n]<SHOW_BAND)continue;if(Math.abs(cH(n)-cH(c))>.42)continue;if(!startHigh&&cH(n)>.75)continue;if(dx&&dz&&(!aMask[z0*G+x]||!aMask[z*G+x0]))continue;
       const cr=aCrowd[n],w=(dx&&dz?1.414:1)*(1+(cr===3?40:cr===2?2.5:cr===1?.6:0)+(cH(n)>.75?2:0));
       const gn=gs[c]+w;if(gn<gs[n]){gs[n]=gn;from[n]=c;heapPush(H,gn+hf(n),n)}}}
   if(!found)return null;const raw=[];for(let c=g;c>=0&&c!==s0;c=from[c])raw.push(c);raw.reverse();if(!raw.length)return null;
@@ -1886,7 +1892,7 @@ function findPath(sx,sz,tx,tz){const G=AGd(),s0=cellOf(sx,sz),g=cellOf(tx,tz);if
 function autoGoal(){let tries=0;const here=Math.atan2(pos[0],pos[2]),R0=Math.hypot(pos[0],pos[2]),short=Math.random()<.6&&cH(Math.max(0,cellOf(pos[0],pos[2])))<.6;
   for(let k=0;k<30;k++){let x,z;if(short){const a=Math.random()*Math.PI*2,r=1.2+Math.random()*2.2;x=pos[0]+Math.cos(a)*r;z=pos[2]+Math.sin(a)*r}
     else{const a=here+(Math.random()-.5)*1.3,r=Math.max(7,Math.min(14.5,(R0>6?R0:10)+(Math.random()-.5)*5));x=Math.sin(a)*r;z=Math.cos(a)*r}
-    const i=cellOf(x,z);if(!short&&z<0)continue;if(i<0||!aMask[i]||cH(i)>.55||aCrowd[i]>=2||Math.hypot(x,z)<6.5||Math.hypot(x,z)>14.8)continue;
+    const i=cellOf(x,z);if(!short&&z<0)continue;if(i<0||!aMask[i]||cH(i)>.55||aCrowd[i]>=2||Math.hypot(x,z)<6.5||Math.hypot(x,z)>14.8)continue;if(showLock&&stageDist()[i]<SHOW_BAND+.2)continue;
     if(++tries>4)return null;const path=findPath(pos[0],pos[2],x,z);if(path&&path.length)return path}return null}
 const wrapA=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
 function autoStep(dt,want){const t=clock.elapsedTime;
@@ -2019,7 +2025,7 @@ const _mjv=new THREE.Vector3();
 /* ---- Rave 3D: camere per i due occhi e grafica sopra la scena doppia ---- */
 /* piano dello schermo a 2,6 m: la folla sta dietro, poco davanti; in consolle gli oggetti sono vicinissimi e riduco la distanza tra gli occhi */
 function stereoCam(){camera.focus=2.6;camera.updateMatrixWorld();stereo.eyeSep=(S3D_SEP[s3dDepth]??.065)*(djUser?.55:1);stereo.update(camera)}
-const crowdMax=()=>Math.min(perf==='eco'?140:999,s3d?150:999);
+const crowdMax=()=>Math.min(perf==='eco'?140:999,s3d?Math.max(150,Math.round(crowdN*.6)):999);
 let s3dTold=false;
 /* il 3D vale in orizzontale, anche con l'app musica aperta: tutto viene disegnato una volta per occhio */
 function s3dWant(){return s3dPref==='on'&&innerWidth>innerHeight&&!document.hidden}
@@ -2149,15 +2155,35 @@ function blockedAt(x,z){if(venue!=='arena')return Math.abs(x)>15.5||z<-13.6||z>2
 const BODY=.42;let feet=0,walkPh=0;
 const canStand=(x,z)=>!blockedAt(x,z)&&groundAt(x,z)-feet<=.62;
 function collide(dx,dz){
-  /* muovi separatamente su x e z: scivoli lungo muri e ringhiere */
-  if(canStand(pos[0]+dx,pos[2]))pos[0]+=dx;else vel.x*=.2;
-  if(canStand(pos[0],pos[2]+dz))pos[2]+=dz;else vel.z*=.2;
+  /* muovi separatamente su x e z: scivoli lungo muri e ringhiere; durante lo show di Thriller non ti avvicini oltre la seconda/terza fila */
+  if(canStand(pos[0]+dx,pos[2])&&!showStop(pos[0]+dx,pos[2]))pos[0]+=dx;else vel.x*=.2;
+  if(canStand(pos[0],pos[2]+dz)&&!showStop(pos[0],pos[2]+dz))pos[2]+=dz;else vel.z*=.2;
   const list=crowdPos();
   for(const p of list){if(Math.abs(p.y-feet)>1)continue;const ex=pos[0]-p.x,ez=pos[2]-p.z,d=Math.hypot(ex,ez);if(d<BODY&&d>1e-4){const k=BODY/d,nx=p.x+ex*k,nz=p.z+ez*k;
       if(canStand(nx,nz)){pos[0]=nx;pos[2]=nz}const ux=ex/d,uz=ez/d,vn=vel.x*ux+vel.z*uz;if(vn<0){vel.x-=vn*ux;vel.z-=vn*uz}}}
   const g=groundAt(pos[0],pos[2]);feet+=(g-feet)*Math.min(1,dtLast*12);
   const sp=Math.hypot(vel.x,vel.z);walkPh+=sp*dtLast*2.2;pos[1]=feet+EYE+Math.sin(walkPh*Math.PI)*.035*Math.min(1,sp/2);
 }
+/* ---- Thriller: mentre si esibisce MJ il palco è chiuso. Il pubblico arriva al massimo in seconda o terza fila (1,4 m dal bordo);
+   chi è sul palco o in consolle viene portato in pista appena chiude la musica; chi è in prima fila viene spinto indietro con dolcezza ---- */
+const SHOW_BAND=1.4;let SD=null,showLock=false,showMsgT=0;
+function stageDist(){if(SD)return SD;const G=WALK.G,N=G*G,a=1,b=Math.SQRT2;SD=new Float32Array(N);
+  for(let i=0;i<N;i++)SD[i]=(cH(i)>=1&&Math.hypot(cX(i),cZ(i))<12.5)?0:1e9;
+  for(let z=0;z<G;z++)for(let x=0;x<G;x++){const i=z*G+x;let v=SD[i];if(x>0)v=Math.min(v,SD[i-1]+a);if(z>0){v=Math.min(v,SD[i-G]+a);if(x>0)v=Math.min(v,SD[i-G-1]+b);if(x<G-1)v=Math.min(v,SD[i-G+1]+b)}SD[i]=v}
+  for(let z=G-1;z>=0;z--)for(let x=G-1;x>=0;x--){const i=z*G+x;let v=SD[i];if(x<G-1)v=Math.min(v,SD[i+1]+a);if(z<G-1){v=Math.min(v,SD[i+G]+a);if(x<G-1)v=Math.min(v,SD[i+G+1]+b);if(x>0)v=Math.min(v,SD[i+G-1]+b)}SD[i]=v}
+  for(let i=0;i<N;i++)SD[i]*=WALK.CS;return SD}
+const sdAt=(x,z)=>{const c=cellOf(x,z);return c<0?99:stageDist()[c]};
+function showOn(){return venue==='arena'&&playing&&curGenre==='thriller'&&isThr(trk(curId))}
+function showMsg(force){const n=performance.now();if(!force&&n-showMsgT<5000)return;showMsgT=n;toast(FEAT.mj?'Non puoi salire sul palco adesso: si esibisce MJ':'Il palco è chiuso durante lo show di Thriller')}
+/* fermo solo i passi che avvicinano al palco dentro la fascia: chi è già dentro può sempre allontanarsi */
+function showStop(x,z){if(!showLock)return false;const d=sdAt(x,z);if(d>=SHOW_BAND||d>=sdAt(pos[0],pos[2])-1e-4)return false;showMsg();return true}
+function showSpot(){const cp=crowdPos();for(let z=5;z<12;z+=.2)for(const x of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){
+    if(sdAt(x,z)<SHOW_BAND+.15||blockedAt(x,z)||groundAt(x,z)>.7)continue;if(cp.some(p=>Math.hypot(p.x-x,p.z-z)<.5))continue;return[x,z]}return[0,10]}
+function showTick(dt){showLock=showOn();if(!showLock)return;const d=sdAt(pos[0],pos[2]);
+  if(d<.25||djUser){if(djOpen())return;if(djUser)leaveDJ();const [x,z]=showSpot(),g=groundAt(x,z);pos=[x,g+EYE,z];feet=g;yaw=0;pitch=.06;vel.set(0,0,0);auto=null;
+    toast(FEAT.mj?'Sul palco c\'è MJ: ti porto in pista, in seconda fila':'È iniziato lo show di Thriller: ti porto in pista');showMsgT=performance.now();return}
+  if(d<SHOW_BAND){const c=cellOf(pos[0],pos[2]),G=WALK.G,S=stageDist();if(c<G+1||c>=G*G-G-1)return;const gx=S[c+1]-S[c-1],gz=S[c+G]-S[c-G],l=Math.hypot(gx,gz);if(!l)return;
+    const st=Math.min(.05,dt)*.8,nx=pos[0]+gx/l*st,nz=pos[2]+gz/l*st;if(!blockedAt(nx,nz)){pos[0]=nx;pos[2]=nz}}}
 let dtLast=.016,rescueT=0;
 /* non serve un tasto "torna indietro": se resti incastrato o esci dall'area, vieni rimesso nel punto libero più vicino */
 function rescue(){const t=clock.elapsedTime;if(t-rescueT<.5)return;rescueT=t;
@@ -2182,7 +2208,7 @@ function frame(now){
   if(djOpen()&&!PORTRAIT.matches&&(halfTick++%3)){xfTick();requestAnimationFrame(frame);return}
   if(PORTRAIT.matches){if(s3d)s3dSync();clock.getDelta();const t=clock.elapsedTime;analyse(t);xfTick();if(t-lastNow>.25&&djOpen()){lastNow=t;updNow()}drawArts(t);requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
-  analyse(t);pollPad(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
+  analyse(t);pollPad(dt);showTick(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
   if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow()}
   if(!$('#fxp').hidden)fxState(t);fxTick();
