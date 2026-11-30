@@ -1869,55 +1869,74 @@ function autoOK(){return !djUser&&ui.classList.contains('off')&&!djOpen()&&mode!
 /* mappa per il percorso: celle libere, gradini, folla (gli alieni sono ostacoli da aggirare, gli spazi tra loro sono costosi ma percorribili) */
 let aMask=null,aCrowd=null;
 const AGd=()=>WALK.G,cX=i=>(i%WALK.G+.5)*WALK.CS-WALK.R,cZ=i=>(Math.floor(i/WALK.G)+.5)*WALK.CS-WALK.R,cH=i=>WALK.h[i]*.02;
-function autoMaps(){const G=AGd(),N=G*G;if(!aMask){aMask=new Uint8Array(N);for(let i=0;i<N;i++)aMask[i]=blockedAt(cX(i),cZ(i))?0:1}
+/* distanza in metri di ogni cella dalla cella più vicina che soddisfa src (due passate, abbastanza precisa per camminare) */
+function distField(src){const G=WALK.G,N=G*G,a=1,b=Math.SQRT2,D=new Float32Array(N);for(let i=0;i<N;i++)D[i]=src(i)?0:1e9;
+  for(let z=0;z<G;z++)for(let x=0;x<G;x++){const i=z*G+x;let v=D[i];if(x>0)v=Math.min(v,D[i-1]+a);if(z>0){v=Math.min(v,D[i-G]+a);if(x>0)v=Math.min(v,D[i-G-1]+b);if(x<G-1)v=Math.min(v,D[i-G+1]+b)}D[i]=v}
+  for(let z=G-1;z>=0;z--)for(let x=G-1;x>=0;x--){const i=z*G+x;let v=D[i];if(x<G-1)v=Math.min(v,D[i+1]+a);if(z<G-1){v=Math.min(v,D[i+G]+a);if(x<G-1)v=Math.min(v,D[i+G+1]+b);if(x>0)v=Math.min(v,D[i+G-1]+b)}D[i]=v}
+  for(let i=0;i<N;i++)D[i]*=WALK.CS;return D}
+/* zona buona per chi balla da solo: sulla pedana della folla, davanti al palco, né in prima fila né in fondo,
+   lontana dal corridoio che gira intorno e dalle tribune. aCorr = celle del corridoio (vietate quando ci sei già fuori) */
+let aZone=null,aZoneList=null,aCorr=null;
+function autoZone(){const G=AGd(),N=G*G,S=stageDist();aCorr=new Uint8Array(N);for(let i=0;i<N;i++)aCorr[i]=aMask[i]&&cH(i)<.3&&Math.hypot(cX(i),cZ(i))>9?1:0;
+  const CD=distField(i=>aCorr[i]===1);aZone=new Uint8Array(N);aZoneList=[];
+  for(let i=0;i<N;i++){const h=cH(i),x=cX(i),z=cZ(i);if(aMask[i]&&h>=.35&&h<=.7&&S[i]>=1.6&&S[i]<=5.2&&Math.abs(Math.atan2(x,z+1))<=.8&&CD[i]>=.8){aZone[i]=1;aZoneList.push(i)}}}
+function autoMaps(){const G=AGd(),N=G*G;if(!aMask){aMask=new Uint8Array(N);for(let i=0;i<N;i++)aMask[i]=blockedAt(cX(i),cZ(i))?0:1}if(!aZone)autoZone();
   aCrowd=new Uint8Array(N);for(const p of crowdPos()){const gx=Math.floor((p.x+WALK.R)/WALK.CS),gz=Math.floor((p.z+WALK.R)/WALK.CS);
     for(let dz=-3;dz<=3;dz++)for(let dx=-3;dx<=3;dx++){const x=gx+dx,z=gz+dz;if(x<0||z<0||x>=G||z>=G)continue;const d=Math.hypot(dx,dz),i=z*G+x;aCrowd[i]=Math.max(aCrowd[i],d<=1.6?3:d<=2.6?2:d<=3.2?1:0)}}}
 function heapPush(H,f,i){H.push([f,i]);let k=H.length-1;while(k){const p=(k-1)>>1;if(H[p][0]<=H[k][0])break;[H[p],H[k]]=[H[k],H[p]];k=p}}
 function heapPop(H){const top=H[0],last=H.pop();if(H.length){H[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let m=k;if(l<H.length&&H[l][0]<H[m][0])m=l;if(r<H.length&&H[r][0]<H[m][0])m=r;if(m===k)break;[H[m],H[k]]=[H[k],H[m]];k=m}}return top}
-function findPath(sx,sz,tx,tz){const G=AGd(),s0=cellOf(sx,sz),g=cellOf(tx,tz);if(s0<0||g<0||!aMask[g])return null;
+function findPath(sx,sz,tx,tz,zoneMode){const G=AGd(),s0=cellOf(sx,sz),g=cellOf(tx,tz);if(s0<0||g<0||!aMask[g])return null;const noCorr=zoneMode&&aCorr&&aZone&&aZone[s0]===1;
   const N=G*G,gs=new Float32Array(N).fill(1e9),from=new Int32Array(N).fill(-1),closed=new Uint8Array(N),H=[],hf=i=>Math.hypot(cX(i)-tx,cZ(i)-tz)/WALK.CS;
   const startHigh=cH(s0)>.75,lockP=showLock&&stageDist()[s0]>=SHOW_BAND;gs[s0]=0;heapPush(H,hf(s0),s0);let it=0,found=false;
   while(H.length&&it++<12000){const c=heapPop(H)[1];if(c===g){found=true;break}if(closed[c])continue;closed[c]=1;const x0=c%G,z0=(c/G)|0;
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dz)continue;const x=x0+dx,z=z0+dz;if(x<0||z<0||x>=G||z>=G)continue;const n=z*G+x;
-      if(closed[n]||!aMask[n])continue;if(lockP&&SD[n]<SHOW_BAND)continue;if(Math.abs(cH(n)-cH(c))>.42)continue;if(!startHigh&&cH(n)>.75)continue;if(dx&&dz&&(!aMask[z0*G+x]||!aMask[z*G+x0]))continue;
-      const cr=aCrowd[n],w=(dx&&dz?1.414:1)*(1+(cr===3?40:cr===2?2.5:cr===1?.6:0)+(cH(n)>.75?2:0));
+      if(closed[n]||!aMask[n])continue;if(lockP&&SD[n]<SHOW_BAND)continue;if(noCorr&&aCorr[n])continue;if(Math.abs(cH(n)-cH(c))>.42)continue;if(!startHigh&&cH(n)>.75)continue;if(dx&&dz&&(!aMask[z0*G+x]||!aMask[z*G+x0]))continue;
+      const cr=aCrowd[n],w=(dx&&dz?1.414:1)*(1+(cr===3?(zoneMode?3:40):cr===2?(zoneMode?1.2:2.5):cr===1?.6:0)+(cH(n)>.75?2:0)+(zoneMode&&!aZone[n]?3:0));
       const gn=gs[c]+w;if(gn<gs[n]){gs[n]=gn;from[n]=c;heapPush(H,gn+hf(n),n)}}}
   if(!found)return null;const raw=[];for(let c=g;c>=0&&c!==s0;c=from[c])raw.push(c);raw.reverse();if(!raw.length)return null;
   /* tira il filo: tiene solo le curve necessarie, ma non taglia attraverso alieni o gradini */
   const clear=(a,b)=>{const ax=cX(a),az=cZ(a),bx=cX(b),bz=cZ(b),L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/.04),hi=cH(a)>.75;let ph=cH(a);
-    for(let k=1;k<=n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n;for(const [ox,oz] of [[0,0],[.09,0],[-.09,0],[0,.09],[0,-.09]]){const i=cellOf(x+ox,z+oz);if(i<0||!aMask[i]||aCrowd[i]===3)return false}const i=cellOf(x,z);if(Math.abs(cH(i)-ph)>.42||(!hi&&cH(i)>.75))return false;ph=cH(i)}return true};
+    for(let k=1;k<=n;k++){const x=ax+(bx-ax)*k/n,z=az+(bz-az)*k/n;for(const [ox,oz] of [[0,0],[.09,0],[-.09,0],[0,.09],[0,-.09]]){const i=cellOf(x+ox,z+oz);if(i<0||!aMask[i]||(aCrowd[i]===3&&!zoneMode)||(noCorr&&aCorr[i]))return false}const i=cellOf(x,z);if(Math.abs(cH(i)-ph)>.42||(!hi&&cH(i)>.75))return false;ph=cH(i)}return true};
   const pts=[];let a=s0>=0?s0:raw[0],k=0;while(k<raw.length){let best=k;for(let m=raw.length-1;m>k;m--){if(clear(a,raw[m])){best=m;break}}
     const pick=raw[best];pts.push([cX(pick),cZ(pick)]);a=pick;k=best+1}
   return pts}
-function autoGoal(){let tries=0;const here=Math.atan2(pos[0],pos[2]),R0=Math.hypot(pos[0],pos[2]),short=Math.random()<.6&&cH(Math.max(0,cellOf(pos[0],pos[2])))<.6;
-  for(let k=0;k<30;k++){let x,z;if(short){const a=Math.random()*Math.PI*2,r=1.2+Math.random()*2.2;x=pos[0]+Math.cos(a)*r;z=pos[2]+Math.sin(a)*r}
-    else{const a=here+(Math.random()-.5)*1.3,r=Math.max(7,Math.min(14.5,(R0>6?R0:10)+(Math.random()-.5)*5));x=Math.sin(a)*r;z=Math.cos(a)*r}
-    const i=cellOf(x,z);if(!short&&z<0)continue;if(i<0||!aMask[i]||cH(i)>.55||aCrowd[i]>=2||Math.hypot(x,z)<6.5||Math.hypot(x,z)>14.8)continue;if(showLock&&stageDist()[i]<SHOW_BAND+.2)continue;
-    if(++tries>4)return null;const path=findPath(pos[0],pos[2],x,z);if(path&&path.length)return path}return null}
+function autoGoal(){if(!aZoneList||!aZoneList.length)return null;const here=cellOf(pos[0],pos[2]),inZone=here>=0&&aZone[here],S=showLock?stageDist():null,c=[];
+  for(let k=0;k<80&&c.length<8;k++){let x,z;
+    if(inZone){const a=Math.random()*Math.PI*2,r=.8+Math.random()*(Math.random()<.7?2:4.5);x=pos[0]+Math.cos(a)*r;z=pos[2]+Math.sin(a)*r}
+    else{const j=aZoneList[Math.floor(Math.random()*aZoneList.length)];x=cX(j);z=cZ(j)}
+    const i=cellOf(x,z);if(i<0||!aZone[i]||aCrowd[i]>=3)continue;if(S&&S[i]<SHOW_BAND+.2)continue;
+    /* preferisce il cuore della folla: verso il centro e a metà profondità, con un po' di caso */
+    const sd=stageDist()[i];c.push([x,z,Math.random()*1.2+Math.max(0,Math.abs(x)-2)*.3+Math.abs(sd-3.2)*.35])}
+  if(!inZone)c.sort((p,q)=>Math.hypot(p[0]-pos[0],p[1]-pos[2])-Math.hypot(q[0]-pos[0],q[1]-pos[2]));else c.sort((p,q)=>p[2]-q[2]);
+  for(const [x,z] of c.slice(0,4)){const path=findPath(pos[0],pos[2],x,z,true);if(path&&path.length)return path}return null}
 const wrapA=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
 function autoStep(dt,want){const t=clock.elapsedTime;
-  if(!auto){autoMaps();const onFloor=cH(Math.max(0,cellOf(pos[0],pos[2])))<.6&&Math.hypot(pos[0],pos[2])>6;
+  if(!auto){autoMaps();const c0=cellOf(pos[0],pos[2]),onFloor=c0>=0&&aZone[c0];
     auto={st:onFloor?'dance':'plan',until:t+3+Math.random()*4,path:null,wi:0,chk:t,lx:pos[0],lz:pos[2],spd:1+Math.random()*.25,look:0,lookT:t+3,lookD:0,drift:Math.random()*.6-.3};
     if(t-autoTold>60){autoTold=t;toast('Balli da solo · tocca per riprendere il controllo')}}
   let face=yaw,pt=.02;
   if(auto.st==='plan'&&t-(auto.planT||0)<.6){}else if(auto.st==='plan'){auto.planT=t;const path=autoGoal();if(path){auto.path=path;auto.wi=0;auto.st='walk';auto.chk=t;auto.lx=pos[0];auto.lz=pos[2];auto.spd=.95+Math.random()*.3}else{auto.st='dance';auto.until=t+4}}
   if(auto.st==='walk'){const P=auto.path,w=P[auto.wi],dx=w[0]-pos[0],dz=w[1]-pos[2],d=Math.hypot(dx,dz);
-    if(d<.32){auto.wi++;if(auto.wi>=P.length){auto.st='dance';auto.until=t+9+Math.random()*16;auto.drift=Math.random()*.7-.35;auto.lookT=t+2+Math.random()*3}}
+    if(d<.32){auto.wi++;if(auto.wi>=P.length){auto.st='dance';auto.until=t+6+Math.random()*9;auto.drift=Math.random()*.7-.35;auto.lookT=t+2+Math.random()*3}}
     else{const left=P.slice(auto.wi).reduce((a,q,ix,arr)=>a+(ix?Math.hypot(q[0]-arr[ix-1][0],q[1]-arr[ix-1][1]):d),0);
-      const i=cellOf(pos[0],pos[2]),busy=i>=0&&aCrowd[i]>=2;const sp=auto.spd*Math.min(1,.45+left*.35)*(busy?.65:1);want.set(dx/d*sp,0,dz/d*sp);
-      const la=P[Math.min(P.length-1,auto.wi+1)];face=Math.atan2(-((d<1.2?la[0]:w[0])-pos[0]),-((d<1.2?la[1]:w[1])-pos[2]))+Math.sin(t*.9)*.05;pt=-.04+Math.sin(t*.6)*.03;
+      const i=cellOf(pos[0],pos[2]),busy=i>=0&&aCrowd[i]>=2;
+      /* si sposta in qualsiasi direzione ma guarda sempre il palco: indietro e di lato va più piano, come in mezzo alla gente */
+      const sx=-pos[0],sz=-.6-pos[2],sl=Math.hypot(sx,sz)||1,fwd=(dx*sx+dz*sz)/(d*sl);
+      const sp=auto.spd*Math.min(1,.45+left*.35)*(busy?.65:1)*(fwd<-.3?.6:fwd<.3?.8:1);want.set(dx/d*sp,0,dz/d*sp);
+      const tx=auto.drift*4,tz=-.6;face=Math.atan2(-(tx-pos[0]),-(tz-pos[2]))+Math.sin(t*.9)*.04;
+      const dist=Math.hypot(pos[0],pos[2]+2.9);pt=Math.min(.32,Math.atan2(5.2-1.6,Math.max(3,dist)))*.7+Math.sin(t*.6)*.02;
       if(t-auto.chk>1.6){if(Math.hypot(pos[0]-auto.lx,pos[2]-auto.lz)<.25){autoMaps();auto.st='plan'}auto.chk=t;auto.lx=pos[0];auto.lz=pos[2]}}}
   if(auto.st==='dance'){if(t>auto.until){auto.st='plan';autoMaps()}
     const tx=0+auto.drift*4,tz=-.6;face=Math.atan2(-(tx-pos[0]),-(tz-pos[2]));
-    if(t>auto.lookT){auto.look=(Math.random()<.5?-1:1)*(.3+Math.random()*.3);auto.lookD=t+1.2+Math.random()*1.6;auto.lookT=t+5+Math.random()*7}
+    if(t>auto.lookT){auto.look=(Math.random()<.5?-1:1)*(.12+Math.random()*.16);auto.lookD=t+1.2+Math.random()*1.6;auto.lookT=t+5+Math.random()*7}
     if(t<auto.lookD)face+=auto.look;else face+=Math.sin(t*.35)*.12;
     const dist=Math.hypot(pos[0],pos[2]+2.9);pt=Math.min(.32,Math.atan2(5.2-1.6,Math.max(3,dist)))*.8+Math.sin(t*.27)*.04;
     if(lastBeat!==auto.lb){auto.lb=lastBeat;if(autoY===0&&(forceWave||eB>.8&&Math.random()<.18))autoVy=1.6+Math.random()*.6}}
   /* corpo che segue la musica: rimbalzo sulle ginocchia, peso che passa da un piede all'altro */
   const ph=t*BPM/60*Math.PI,dancing=auto.st==='dance';autoBob=dancing&&autoY===0?-Math.abs(Math.sin(ph))*.05*(.4+eB):0;
   autoSway+=((dancing?Math.sin(ph*.5)*.05*(.4+eB):0)-autoSway)*Math.min(1,dt*8);autoRoll+=((dancing?Math.sin(ph*.5)*.025:0)-autoRoll)*Math.min(1,dt*6);
-  /* lo sguardo resta sempre verso il palco (mai verso le tribune vuote): al massimo ~55° di lato camminando, ~35° ballando */
-  {const sy=Math.atan2(-(0-pos[0]),-(-1-pos[2])),lim=auto.st==='walk'?.95:.6;face=sy+Math.max(-lim,Math.min(lim,wrapA(face-sy)))}
+  /* lo sguardo resta sempre sul palco: mai verso tribune, corridoio o fondo dell'arena (al massimo ~17° di lato) */
+  {const sy=Math.atan2(-(0-pos[0]),-(-1-pos[2])),lim=.3;face=sy+Math.max(-lim,Math.min(lim,wrapA(face-sy)))}
   yaw+=wrapA(face-yaw)*Math.min(1,dt*(auto.st==='walk'?2.2:1.4));pitch+=(pt-pitch)*Math.min(1,dt*1.6)}
 
 
@@ -2167,11 +2186,7 @@ function collide(dx,dz){
 /* ---- Thriller: mentre si esibisce MJ il palco è chiuso. Il pubblico arriva al massimo in seconda o terza fila (1,4 m dal bordo);
    chi è sul palco o in consolle viene portato in pista appena chiude la musica; chi è in prima fila viene spinto indietro con dolcezza ---- */
 const SHOW_BAND=1.4;let SD=null,showLock=false,showMsgT=0;
-function stageDist(){if(SD)return SD;const G=WALK.G,N=G*G,a=1,b=Math.SQRT2;SD=new Float32Array(N);
-  for(let i=0;i<N;i++)SD[i]=(cH(i)>=1&&Math.hypot(cX(i),cZ(i))<12.5)?0:1e9;
-  for(let z=0;z<G;z++)for(let x=0;x<G;x++){const i=z*G+x;let v=SD[i];if(x>0)v=Math.min(v,SD[i-1]+a);if(z>0){v=Math.min(v,SD[i-G]+a);if(x>0)v=Math.min(v,SD[i-G-1]+b);if(x<G-1)v=Math.min(v,SD[i-G+1]+b)}SD[i]=v}
-  for(let z=G-1;z>=0;z--)for(let x=G-1;x>=0;x--){const i=z*G+x;let v=SD[i];if(x<G-1)v=Math.min(v,SD[i+1]+a);if(z<G-1){v=Math.min(v,SD[i+G]+a);if(x<G-1)v=Math.min(v,SD[i+G+1]+b);if(x>0)v=Math.min(v,SD[i+G-1]+b)}SD[i]=v}
-  for(let i=0;i<N;i++)SD[i]*=WALK.CS;return SD}
+function stageDist(){if(!SD)SD=distField(i=>cH(i)>=1&&Math.hypot(cX(i),cZ(i))<12.5);return SD}
 const sdAt=(x,z)=>{const c=cellOf(x,z);return c<0?99:stageDist()[c]};
 function showOn(){return venue==='arena'&&playing&&curGenre==='thriller'&&isThr(trk(curId))}
 function showMsg(force){const n=performance.now();if(!force&&n-showMsgT<5000)return;showMsgT=n;toast(FEAT.mj?'Non puoi salire sul palco adesso: si esibisce MJ':'Il palco è chiuso durante lo show di Thriller')}
@@ -2184,6 +2199,12 @@ function showTick(dt){showLock=showOn();if(!showLock)return;const d=sdAt(pos[0],
     toast(FEAT.mj?'Sul palco c\'è MJ: ti porto in pista, in seconda fila':'È iniziato lo show di Thriller: ti porto in pista');showMsgT=performance.now();return}
   if(d<SHOW_BAND){const c=cellOf(pos[0],pos[2]),G=WALK.G,S=stageDist();if(c<G+1||c>=G*G-G-1)return;const gx=S[c+1]-S[c-1],gz=S[c+G]-S[c-G],l=Math.hypot(gx,gz);if(!l)return;
     const st=Math.min(.05,dt)*.8,nx=pos[0]+gx/l*st,nz=pos[2]+gz/l*st;if(!blockedAt(nx,nz)){pos[0]=nx;pos[2]=nz}}}
+/* la folla fa spazio: chi ti sta addosso si sposta un poco (al massimo mezzo metro) e torna al suo posto quando ti allontani.
+   Così si passa in mezzo alla gente, sia camminando da soli sia col joystick */
+function crowdYield(dt){if(!inst.length||venue!=='arena')return;const px=pos[0],pz=pos[2],k=Math.min(1,dt*4),kb=Math.min(1,dt*1.2);
+  for(const o of inst){const h=o.holder.position;if(o.bx===undefined){o.bx=h.x;o.bz=h.z;o.ox=0;o.oz=0}
+    const ex=o.bx-px,ez=o.bz-pz,d=Math.hypot(ex,ez);let tx=0,tz=0;if(d<1&&Math.abs(o.baseY-feet)<1){const u=d>1e-3?1/d:0,p=(1-d)*.55;tx=(u?ex*u:1)*p;tz=(u?ez*u:0)*p}
+    o.ox+=(tx-o.ox)*(tx||tz?k:kb);o.oz+=(tz-o.oz)*(tx||tz?k:kb);const nx=o.bx+o.ox,nz=o.bz+o.oz;if(!blockedAt(nx,nz)){h.x=nx;h.z=nz}}}
 let dtLast=.016,rescueT=0;
 /* non serve un tasto "torna indietro": se resti incastrato o esci dall'area, vieni rimesso nel punto libero più vicino */
 function rescue(){const t=clock.elapsedTime;if(t-rescueT<.5)return;rescueT=t;
@@ -2208,7 +2229,7 @@ function frame(now){
   if(djOpen()&&!PORTRAIT.matches&&(halfTick++%3)){xfTick();requestAnimationFrame(frame);return}
   if(PORTRAIT.matches){if(s3d)s3dSync();clock.getDelta();const t=clock.elapsedTime;analyse(t);xfTick();if(t-lastNow>.25&&djOpen()){lastNow=t;updNow()}drawArts(t);requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
-  analyse(t);pollPad(dt);showTick(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
+  analyse(t);crowdYield(dt);pollPad(dt);showTick(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
   if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow()}
   if(!$('#fxp').hidden)fxState(t);fxTick();

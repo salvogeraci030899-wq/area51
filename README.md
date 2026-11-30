@@ -10,6 +10,7 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 - Teste mobili, wash, coni di luce nel fumo, laser, strobo, fuochi, bloom.
 - Musica: demo set techno 128 BPM generato dal codice, oppure carichi un tuo brano.
 - Puoi caricare un tuo alieno `.glb` dal menu.
+- **Balli da solo** (dopo qualche secondo senza toccare): resti nel cuore della folla, davanti al palco, né in prima fila né in fondo; ti sposti anche di lato e all'indietro ma lo sguardo resta sempre sul palco, mai su corridoio o tribune. La folla si scosta per farti passare.
 - **Folla regolabile**: 200, 250 o 300 alieni (Impostazioni → Grafica e batteria); oltre 200 occupano anche i lati del palco, e se il telefono fatica i più lontani spariscono da soli.
 - **Show di Thriller**: mentre si esibisce MJ il palco è chiuso, si arriva al massimo in seconda o terza fila (avviso a schermo); chi è sul palco o in consolle viene portato in pista.
 - **Microfono**: gli alieni ballano su qualsiasi musica che suona intorno (cassa con Spotify, TV, altro telefono); livello automatico, genere e BPM dal suono. Tasto nel pannello effetti o in Impostazioni → Rave.
