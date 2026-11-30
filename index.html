@@ -358,7 +358,7 @@ body.s3d #hud{transform:scaleX(.5)}
   <div class="fxL"><button class="fb" id="fPrev" aria-label="Precedente"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg><span>Indietro</span></button><button class="fb big" id="fPlay" aria-label="Play o pausa"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button><button class="fb" id="fNext" aria-label="Successivo"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg><span>Avanti</span></button></div>
   <div class="fxC"><div class="fxE"><button class="fb fe" id="fBreak">Break</button><button class="fb fe" id="fLaser">Laser</button><button class="fb fe drop" id="fDrop">DROP</button><button class="fb fe" id="fStrobe">Strobo</button><button class="fb fe" id="fFire">Fuochi</button></div>
     <div class="sws scr" id="pSw"></div></div>
-  <div class="fxR"><button class="fb" id="fApp" aria-label="Apri la musica"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Musica</span></button><button class="fb" id="fMic" aria-label="Ascolta col microfono"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>Microfono</span></button><button class="fb" id="f3D" aria-label="Rave 3D per occhiali"><svg class="ic" aria-hidden="true"><use href="#i-glass"/></svg><span>3D</span></button><button class="fb" id="fAuto" aria-label="Balla da solo"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>Da solo</span></button><button class="fb" id="fDJ" aria-label="Prendi la consolle"><svg class="ic" aria-hidden="true"><use href="#i-mix"/></svg><span>Consolle</span></button></div>
+  <div class="fxR"><button class="fb" id="fApp" aria-label="Apri la musica"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Musica</span></button><button class="fb" id="fMic" aria-label="Ascolta col microfono"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span>Microfono</span></button><button class="fb" id="f3D" aria-label="Rave 3D per occhiali"><svg class="ic" aria-hidden="true"><use href="#i-glass"/></svg><span>3D</span></button><button class="fb" id="fAuto" aria-label="Balla da solo"><svg class="ic" aria-hidden="true"><use href="#i-hand"/></svg><span>Da solo</span></button><button class="fb" id="fGyro" aria-label="Guarda col telefono"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg><span>Giroscopio</span></button><button class="fb" id="fDJ" aria-label="Prendi la consolle"><svg class="ic" aria-hidden="true"><use href="#i-mix"/></svg><span>Consolle</span></button></div>
   <div class="fxB"><div class="sl"><svg class="ic" aria-hidden="true"><use href="#i-knob"/></svg><input type="range" class="acc" id="pFilt" min="-100" max="100" value="0" aria-label="Filtro"></div><span class="fxn" id="fVal">Filtro aperto</span></div>
 </div>
 <div class="mini" id="mini" hidden>
@@ -890,7 +890,7 @@ async function thrDetect(tr){if(thrBusy===tr.id||!tr.blob)return;thrBusy=tr.id;l
     for(let i=0;i<n-30;i++){let ok=0;for(let k=0;k<30;k++)if(e[i+k]>ref*.5)ok++;if(ok>=27){t0=i*.1;break}}
     if(t0>Math.min(buf.duration,(tr.dur||buf.duration))*.45)t0=0}catch(e){t0=0}
   tr.thrT2=+t0.toFixed(2);mdb.put(tr).catch(()=>{});thrBusy=null;if(curId===tr.id)toast('Thriller: tutti in posizione')}
-function thrTime(){const tr=trk(curId),E=AE();if(!tr||!E)return -1;const t0=tr.thrMan?tr.thrT0:tr.thrT2;return t0!=null?E.currentTime-t0:-1}
+function thrTime(){const tr=trk(curId),E=AE();if(!tr||!E)return -1;const t0=tr.thrMan?tr.thrT0:tr.thrT2;return t0!=null?E.currentTime-avLat()-t0:-1}
 function thrRig(a,t,dt){const D=a.dz||(a.dz={cur:'proc',act:null,until:0,genre:null});a.procW=Math.max(0,(a.procW??1)-dt*3);
   const ct=thrTime();let name,off;
   if(ct<0){name='Thriller_Idle';off=((AE()?AE().currentTime:t)%DCLIPS[name].dur)}
@@ -1170,7 +1170,9 @@ function eqSave(){try{localStorage.setItem('a51_eq',JSON.stringify(eq))}catch(e)
 function eqSet(p){if(!EQP[p])return;eq={p,g:EQP[p][1].slice()};eqApply();eqSave()}
 function eqBand(i,v){eq.g[i]=v;eq.p=(Object.keys(EQP).find(k=>EQP[k][1].every((x,j)=>x===eq.g[j])))||'custom';eqApply();eqSave();const s=document.getElementById('eqSub');if(s)s.textContent=eqLabel()}
 const eqLabel=()=>eq.p==='custom'?'Personalizzato':EQP[eq.p][0];
-document.addEventListener('input',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.eq!=null){const v=+t.value;eqBand(+t.dataset.eq,v);const o=t.parentNode.querySelector('output');if(o)o.textContent=(v>0?'+':'')+v+' dB';fillR(t)}});
+function avLabel(){if(!ac)return 'Automatica: si misura quando parte la musica'+(avTune?' · ritocco '+(avTune>0?'+':'')+avTune+' ms':'');const a=Math.round(avAuto()*1000);return 'Automatica: '+a+' ms dall\'uscita audio'+(avTune?' · ritocco '+(avTune>0?'+':'')+avTune+' ms':'')}
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id==='avTune'){avTune=+t.value;try{localStorage.setItem('a51_avt',avTune)}catch(_){}const o=t.parentNode.querySelector('output');if(o)o.textContent=(avTune>0?'+':'')+avTune+' ms';const s2=$('#avSub');if(s2)s2.textContent=avLabel();fillR(t);return}
+  if(t&&t.dataset&&t.dataset.eq!=null){const v=+t.value;eqBand(+t.dataset.eq,v);const o=t.parentNode.querySelector('output');if(o)o.textContent=(v>0?'+':'')+v+' dB';fillR(t)}});
 /* manopola unica stile DJ: a sinistra chiude i bassi (passa-basso), a destra li toglie (passa-alto) */
 function applyFilt(v){if(!ac||Math.abs(v-filtNow)<.004)return;filtNow=v;const t=ac.currentTime,lp=v<0?20000*Math.pow(.015,-v):20000,hp=v>0?20*Math.pow(150,v):20;fxLP.frequency.setTargetAtTime(lp,t,.03);fxHP.frequency.setTargetAtTime(hp,t,.03)}
 const BPM=128,STEP=60/BPM/4;let nextT=0,step=0,timer=null,noiseBuf=null;
@@ -1203,7 +1205,7 @@ function renderDemo(){if(demoWavP)return demoWavP;return demoWavP=(async()=>{try
 function demoRun(fresh){initAudio();ac.resume();if(el)el.pause();if(timer)return;if(!demoWavP)setTimeout(renderDemo,2500);nextT=ac.currentTime+.08;if(fresh)step=0;timer=setInterval(schedule,25);mode='demo';curId='demo';playing=true}
 let demoFrozen=0;function demoStop(){if(timer)demoFrozen=demoStep();clearInterval(timer);timer=null}
 /* passo del demo set che si sta ascoltando adesso (il sequencer programma ~0.1 s in anticipo) */
-function demoStep(){if(bgMode&&curId==='demo'&&elBg)return elBg.currentTime/STEP;return ac&&mode==='demo'?(timer?Math.max(0,step-(nextT-ac.currentTime)/STEP):demoFrozen):0}
+function demoStep(){if(bgMode&&curId==='demo'&&elBg)return elBg.currentTime/STEP;return ac&&mode==='demo'?(timer?Math.max(0,step-(nextT-ac.currentTime+avLat())/STEP):demoFrozen):0}
 function demoJump(bar){if(bgMode&&curId==='demo'&&elBg){elBg.currentTime=bar*16*STEP;return}step=Math.floor(step/512)*512+bar*16}
 function startDemo(){playList(['demo',...lib.map(x=>x.id)],0);hideUI();lock()}
 $('#fileA').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;initAudio();ac.resume();const ids=await importFiles(fs);if(ids.length){playList(lib.map(x=>x.id),lib.findIndex(x=>x.id===ids[0]));hideUI();lock()}});
@@ -1567,6 +1569,10 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
     <div class="srow"><span>Modalità<small>${perf==='eco'?'30 fotogrammi, meno alieni, niente scie: scalda meno e dura di più':'60 fotogrammi, si adatta da sola se il telefono fatica'}</small></span>${segHTML('perfSet',perf,[['full','Piena'],['eco','Risparmio']])}</div>
     <div class="srow"><span>Alieni nell'arena<small>${perf==='eco'?'In Risparmio ne restano al massimo 140':'Più alieni, più calore: se il telefono fatica toglie da solo i più lontani'}</small></span>${segHTML('crowdSet',crowdN,[[200,'200'],[250,'250'],[300,'300']])}</div></div>
   <h4>Rave</h4><div class="sgrp">
+    <div class="srow"><span>Guarda col telefono<small>${gyroOn?'Ruota l\'iPhone per girarti nel rave: comodo con gli occhiali':'Giroscopio: ruoti il telefono e lo sguardo gira con lui'}</small></span>${segHTML('gyroSet',gyroOn?'on':'off',[['off','Off'],['on','On']])}</div>
+    <div class="srow col"><span>Sincronia cuffie<small id="avSub">${avLabel()}</small></span>
+      <label class="eqb"><span>Ritocco</span><input type="range" min="-150" max="250" step="10" value="${avTune}" id="avTune" data-pn aria-label="Ritocco sincronia"><output>${(avTune>0?'+':'')+avTune} ms</output></label>
+      <small class="note">Con le cuffie Bluetooth il suono arriva tardi: la grafica aspetta da sola. Se i salti arrivano ancora prima del colpo, sposta a destra; se arrivano dopo, a sinistra.</small></div>
     <div class="srow"><span>Ascolta col microfono<small>${micOn?'In ascolto: la folla balla sulla musica che suona intorno':'Gli alieni ballano su qualsiasi musica intorno: una cassa con Spotify, la TV, un altro telefono'}</small></span>${segHTML('micSet',micOn?'on':'off',[['off','Off'],['on','On']])}</div></div>
   <h4>Occhiali</h4><div class="sgrp">
     <div class="srow"><span>Rave 3D<small>${s3dPref==='on'?'Un\'immagine per occhio in orizzontale: metti gli occhiali in 3D (Half SBS se lo chiedono). Il telefono diventa un touchpad: appoggi il dito, porti il cerchio sul tasto e sollevi':'Per occhiali come RayNeo GT Max in modalità 3D affiancata'}</small></span>${segHTML('s3dSet',s3dPref,[['off','Off'],['on','On']])}</div>
@@ -1650,6 +1656,7 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='s3dSet'){s3dSet(b.dataset.v==='on')}
   else if(A==='crowdSet'){const v=+b.dataset.v;if([200,250,300].includes(v)&&v!==crowdN){crowdN=v;try{localStorage.setItem('a51_crowd',v)}catch(e){}
     if(q>=2&&venue==='arena'){buildCrowd(crowdCount());buildActors();crowdLimit=Math.min(inst.length||v,crowdMax())}toast(v+' alieni in pista');renderList()}}
+  else if(A==='gyroSet'){if((b.dataset.v==='on')!==gyroOn)gyroSet(b.dataset.v==='on')}
   else if(A==='micSet'){if((b.dataset.v==='on')!==micOn)micToggle()}
   else if(A==='s3dDep'){s3dDepth=Math.max(0,Math.min(2,+b.dataset.v||0));try{localStorage.setItem('a51_s3dd',s3dDepth)}catch(e){}toast('Profondità '+['bassa','media','alta'][s3dDepth]);renderList()}
   else if(A==='perfSet'){perf=b.dataset.v;try{localStorage.setItem('a51_perf',perf)}catch(e){}applyPerf();toast(perf==='eco'?'Risparmio batteria attivo':'Grafica piena');renderList()}
@@ -1701,7 +1708,7 @@ $('#dj').addEventListener('click',e=>{if(!PORTRAIT.matches)return;const np=e.tar
   if(!$('#dj').classList.contains('npx')&&!e.target.closest('button,input'))$('#dj').classList.add('npx')},true);
 $('#pFav').onclick=()=>toggleFav(curId);$('#pLyr').onclick=()=>openLyrics(curId);$('#pPlay').onclick=togglePlay;$('#pNext').onclick=next;$('#pPrev').onclick=prev;
 $('#p3D').onclick=()=>s3dSet(s3dPref!=='on');p3dUpd();$('#fMic').onclick=()=>{fxPoke();micToggle()};$('#pMic').onclick=()=>micToggle();$('#fPlay').onclick=togglePlay;$('#fNext').onclick=next;$('#fPrev').onclick=()=>prev();$('#fApp').onclick=()=>{fxClose&&fxClose();openPanel()};
-$('#fX').onclick=()=>fxClose();$('#f3D').onclick=()=>{fxPoke();s3dSet(s3dPref!=='on')};
+$('#fX').onclick=()=>fxClose();$('#fGyro').onclick=()=>{fxPoke();gyroSet(!gyroOn)};$('#f3D').onclick=()=>{fxPoke();s3dSet(s3dPref!=='on')};
 $('#fAuto').onclick=()=>{fxClose();lastInput=clock.elapsedTime-100;auto=null;toast('Balli da solo · tocca lo schermo per riprendere il controllo')};
 $('#fDJ').onclick=()=>{fxClose();takeOver()};
 $('#mPlay').onclick=togglePlay;$('#mNext').onclick=next;$('#mDrop').onclick=()=>fxDrop();$('#mOpen').onclick=()=>openPanel();$('#mOpen2').onclick=()=>openPanel();
@@ -1782,8 +1789,18 @@ function pPress(k){const v=pnavs(),n=v[pfi];
   else if(k==='x')togglePlay();else if(k==='y')fxDrop();else if(k==='start')closePanel(false);else if('udlr'.includes(k))pMove(k)}
 let wake=null;function lock(){try{if(navigator.wakeLock&&!wake)navigator.wakeLock.request('screen').then(w=>wake=w).catch(()=>{})}catch(e){}}
 const fft=new Float32Array(32);let eB=0,eM=0,eH=0,beat=0,avgB=.2,lastBeat=0,lastAuto=0;
+/* ---- sincronia con le cuffie: iOS dice quanto ritarda l'uscita audio (Bluetooth, AirPods, altoparlante, occhiali).
+   La grafica usa il suono di quell'istante prima, così salti, luci e balli arrivano insieme a quello che senti.
+   In più un ritocco a mano in Impostazioni. Col microfono non serve: il suono arriva dall'aria, già in tempo ---- */
+let avTune=(()=>{try{const v=+localStorage.getItem('a51_avt');return isFinite(v)?Math.max(-150,Math.min(250,v)):0}catch(e){return 0}})();
+function avAuto(){if(!ac)return 0;let L=(+ac.outputLatency||0)+(+ac.baseLatency||0);return L>=0&&L<1?L:0}
+function avLat(){return micOn?0:Math.max(0,Math.min(.6,avAuto()+avTune/1000))}
+const AVR=[];let avW=0;
+function avDelay(DA){const L=avLat(),now=performance.now();if(AVR.length<48){AVR.push({t:0,d:new Uint8Array(DA.length)})}
+  const w=AVR[avW];if(w.d.length!==DA.length)w.d=new Uint8Array(DA.length);w.t=now;w.d.set(DA);avW=(avW+1)%AVR.length;if(L<.012)return;
+  const tg=now-L*1000;let best=null;for(const r of AVR)if(r.t&&r.t<=tg&&r.d.length===DA.length&&(!best||r.t>best.t))best=r;if(best)DA.set(best.d)}
 function analyse(t){const A=micOn?micAn:an,DA=micOn?micData:data;
-  if(A&&mode!=='idle'){A.getByteFrequencyData(DA);const n=DA.length;
+  if(A&&mode!=='idle'){A.getByteFrequencyData(DA);avDelay(DA);const n=DA.length;
     for(let i=0;i<32;i++){const a=Math.floor(Math.pow(i/32,1.6)*n*.7)+1,b=Math.floor(Math.pow((i+1)/32,1.6)*n*.7)+2;let s=0;for(let j=a;j<b;j++)s+=DA[j];fft[i]=fft[i]*.6+s/(b-a)/255*.4}
     const avg=(a,b)=>{let s=0;for(let j=a;j<b;j++)s+=DA[j];return s/(b-a)/255};const B=avg(1,6),M=avg(8,60),H=avg(70,200);
     if(micOn)micLevel(B,M);
@@ -2234,6 +2251,22 @@ function crowdYield(dt){if(!inst.length||venue!=='arena')return;const px=pos[0],
   for(const o of inst){const h=o.holder.position;if(o.bx===undefined){o.bx=h.x;o.bz=h.z;o.ox=0;o.oz=0}
     const ex=o.bx-px,ez=o.bz-pz,d=Math.hypot(ex,ez);let tx=0,tz=0;if(d<1&&Math.abs(o.baseY-feet)<1){const u=d>1e-3?1/d:0,p=(1-d)*.55;tx=(u?ex*u:1)*p;tz=(u?ez*u:0)*p}
     o.ox+=(tx-o.ox)*(tx||tz?k:kb);o.oz+=(tz-o.oz)*(tx||tz?k:kb);const nx=o.bx+o.ox,nz=o.bz+o.oz;if(!blockedAt(nx,nz)){h.x=nx;h.z=nz}}}
+/* ---- guarda col telefono: ruotando l'iPhone (in qualsiasi modo lo tieni) lo sguardo nel rave gira con lui.
+   Usa la rotazione attorno alla verticale del mondo, quindi funziona sia col telefono dritto sia tenuto come un controller ---- */
+let gyroOn=false,gyroAcc=0,gyroT=0,gyroO=null;
+function gyroSave(){try{localStorage.setItem('a51_gyro',gyroOn?'1':'0')}catch(e){}}
+function gyroUI(){for(const id of['fGyro']){const b=document.getElementById(id);if(b)b.classList.toggle('on',gyroOn)}}
+async function gyroSet(on){if(on){try{const ask=o=>o&&typeof o.requestPermission==='function'?o.requestPermission():Promise.resolve('granted');
+      const [a,b]=await Promise.all([ask(window.DeviceMotionEvent),ask(window.DeviceOrientationEvent)]);if(a!=='granted'||b!=='granted')throw new Error('negato')}
+    catch(e){toast('Serve il permesso per i sensori di movimento');gyroOn=false;gyroUI();gyroSave();return}}
+  gyroOn=on;gyroAcc=0;gyroT=0;gyroUI();gyroSave();toast(on?'Guarda col telefono: ruotalo per girarti':'Sguardo col telefono spento');if(tab==='set'&&!$('#dj').hidden)renderList()}
+addEventListener('deviceorientation',e=>{if(gyroOn&&e.alpha!=null)gyroO=[e.alpha,e.beta,e.gamma]});
+addEventListener('devicemotion',e=>{if(!gyroOn||!gyroO||!e.rotationRate)return;const now=performance.now(),dt=gyroT?Math.min(.1,(now-gyroT)/1000):0;gyroT=now;if(!dt)return;
+  const d=Math.PI/180,[al,be,ga]=gyroO.map(v=>v*d),r=e.rotationRate,wx=(r.beta||0)*d,wy=(r.gamma||0)*d,wz=(r.alpha||0)*d;
+  /* componente verticale (mondo) della velocità di rotazione: riga z della matrice dispositivo->mondo (convenzione W3C Z-X'-Y'') */
+  const cB=Math.cos(be),sB=Math.sin(be),cG=Math.cos(ga),sG=Math.sin(ga),zx=-cB*sG,zy=sB,zz=cB*cG,w=zx*wx+zy*wy+zz*wz;
+  if(Math.abs(w)>.02)gyroAcc+=w*dt});
+function gyroApply(){if(!gyroOn||!gyroAcc)return;const a=gyroAcc;gyroAcc=0;if(djUser)return;yaw+=a;if(Math.abs(a)>.004)lastInput=clock.elapsedTime}
 let dtLast=.016,rescueT=0;
 /* non serve un tasto "torna indietro": se resti incastrato o esci dall'area, vieni rimesso nel punto libero più vicino */
 function rescue(){const t=clock.elapsedTime;if(t-rescueT<.5)return;rescueT=t;
@@ -2258,7 +2291,7 @@ function frame(now){
   if(djOpen()&&!PORTRAIT.matches&&(halfTick++%3)){xfTick();requestAnimationFrame(frame);return}
   if(PORTRAIT.matches){if(s3d)s3dSync();clock.getDelta();const t=clock.elapsedTime;analyse(t);xfTick();if(t-lastNow>.25&&djOpen()){lastNow=t;updNow()}drawArts(t);requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
-  analyse(t);crowdYield(dt);pollPad(dt);showTick(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
+  analyse(t);crowdYield(dt);gyroApply();pollPad(dt);showTick(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
   if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow()}
   if(!$('#fxp').hidden)fxState(t);fxTick();
