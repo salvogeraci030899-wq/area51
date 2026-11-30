@@ -10,6 +10,8 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 - Teste mobili, wash, coni di luce nel fumo, laser, strobo, fuochi, bloom.
 - Musica: demo set techno 128 BPM generato dal codice, oppure carichi un tuo brano.
 - Puoi caricare un tuo alieno `.glb` dal menu.
+- **Menu del rave a tutto schermo** (tieni premuto sulla scena): solo tasti sospesi, senza pannello. Indietro, play e avanti a sinistra; Break, Laser, DROP, Strobo e Fuochi al centro con i colori sotto; Musica, Microfono, 3D, Balla da solo e Consolle a destra; filtro in basso. Si chiude toccando un punto vuoto, con ✕ o da solo dopo qualche secondo.
+- **Barra laterale della musica in orizzontale**: 7 tasti distribuiti in colonna (Brani, Playlist, In coda, Mic, 3D, Impostazioni, Rave).
 - **Balli da solo** (dopo qualche secondo senza toccare): resti nel cuore della folla, davanti al palco, né in prima fila né in fondo; ti sposti anche di lato e all'indietro ma lo sguardo resta sempre sul palco, mai su corridoio o tribune. La folla si scosta per farti passare.
 - **Folla regolabile**: 200, 250 o 300 alieni (Impostazioni → Grafica e batteria); oltre 200 occupano anche i lati del palco, e se il telefono fatica i più lontani spariscono da soli.
 - **Show di Thriller**: mentre si esibisce MJ il palco è chiuso, si arriva al massimo in seconda o terza fila (avviso a schermo); chi è sul palco o in consolle viene portato in pista.
