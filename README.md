@@ -45,6 +45,8 @@ Settings → Pages → Source: **GitHub Actions**. Il workflow in `.github/workf
 ## Crediti dei modelli 3D
 Tutti da Sketchfab, licenza [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Le texture sono state ridimensionate e ricompresse.
 
+Icona: alieno che twerka creato dall'autore del progetto con Gemini di Google (i termini di Google lasciano a chi lo genera la proprietà e l'uso, anche commerciale).
+
 L'elenco vero è `PACK` in `index.html` (file, dimensioni, misura e crediti): l'app genera da lì i crediti. Strumenti per cambiare i modelli in `tools/`. Per la versione da pubblicare: `FEAT={mj:false,brandDJ:false}`.
 
 | Modello | Autore | File |
