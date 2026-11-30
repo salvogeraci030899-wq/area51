@@ -666,7 +666,7 @@ function animCrowd(t,e,b){
 }
 
 /* ================= modelli 3D (alieni veri + fari) ================= */
-const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',ddj:'assets/ddj.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb',mj:'assets/mj.glb',cave:'assets/cave.jpg'};
+const URLS={alien:'assets/alien.glb',rumba:'assets/rumba.glb',idle:'assets/idle.glb',ufo:'assets/ufo.glb',ddj:'assets/ddj.glb',arr:'assets/linearray.glb',stage:'assets/stage.glb',rock:'assets/rock.glb',beam:'assets/beam.glb',wash:'assets/wash.glb',dance:'assets/dances.glb',mj:'assets/mj.glb',sky:'assets/sky.jpg'};
 /* ================= PACCHETTO GRAFICO =================
    Tutti i modelli in un posto solo. Per cambiarne uno: sostituisci il file in assets/, aggiorna qui dimensione e crediti
    e, se serve, la misura a cui viene adattato (fit). I modelli vengono riscalati da soli a quella misura.
@@ -684,8 +684,7 @@ const PACK={
   beam:{label:'teste mobili',size:349304,pre:1,credit:['Moving Head Beam (low Poly)','Lord Henry','https://sketchfab.com/3d-models/moving-head-beam-low-poly-51c5372660b44a508cb8a273203da0d9']},
   wash:{label:'luci wash',size:218432,pre:1,credit:['Low Poly Wash Moving Head','CN Entertainment','https://sketchfab.com/3d-models/low-poly-wash-moving-head-0c87b5fe159f42be8af7c0f0a5b714dd']},
   rock:{label:'rocce',size:785416,pre:1,fit:1,credit:['Eroded Desert Rock','bilgehan.korkmaz','https://sketchfab.com/3d-models/eroded-desert-rock-b6f6b255971d4b91bb708e406671535a']},
-  /* caverna: licenza da verificare prima di pubblicare (file arrivato senza scheda) */
-  cave:{label:'caverna',size:225860,credit:['Caverna aliena','Jungle Jim',''],lic:'Sketchfab'},
+  sky:{label:'cielo stellato',size:391630,credit:['Billions stars Skybox HDRI panorama','Aliaksandr.melas','https://sketchfab.com/3d-models/billions-stars-skybox-hdri-panorama-7e3e8f94810b44dd837bacad6c65b5e8']},
   mj:{label:'easter egg',size:1504217,flag:'mj',credit:['Michael Jackson (Thriller)','MrLOCKiDY','https://sketchfab.com/3d-models/michael-jackson-thriller-5747d705aeaf4c6fa3b3c50d01906ab8']},
   dance:{label:'balli',size:2317536,pre:1,credit:['Animazioni di ballo','Mixamo (Adobe)','https://www.mixamo.com'],lic:'licenza Mixamo'}
 };
@@ -695,8 +694,8 @@ function creditsText(){return Object.keys(PACK).filter(packOn).map(k=>{const [t,
 function creditsHTML(){return Object.keys(PACK).filter(packOn).map(k=>{const [t,a,u]=PACK[k].credit;return `<li>${u?`<b>${t}</b>`:`<b>${t}</b>`} di ${a}${PACK[k].lic?' · '+PACK[k].lic:' · CC BY 4.0'}</li>`}).join('')}
 /* altezza degli occhi: la stessa degli alieni (testa ~1,3 m), così li guardi in faccia */
 const EYE=1.18;
-/* il rave sta dentro una caverna aliena: panorama a 360° come sfondo, attenuato per non coprire le luci */
-new THREE.TextureLoader().load(URLS.cave,t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;scene.background=t;scene.backgroundIntensity=.5});
+/* il rave sta sotto un cielo stellato: panorama a 360° di stelle e nebulose come sfondo */
+let SKYI=2;new THREE.TextureLoader().load(URLS.sky,t=>{t.mapping=THREE.EquirectangularReflectionMapping;t.colorSpace=THREE.SRGBColorSpace;scene.background=t;scene.backgroundIntensity=SKYI});
 let glbMode=false,glbGroup=null,actors=[],glbRot=0,glbData=null,glbSlots=new Set(),models=[],custom=false;
 const loader=new GLTFLoader();
 const idb={open(){return new Promise((r,j)=>{const q=indexedDB.open('a51',1);q.onupgradeneeded=()=>q.result.createObjectStore('m');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})},

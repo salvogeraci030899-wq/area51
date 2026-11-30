@@ -53,6 +53,7 @@ L'elenco vero è `PACK` in `index.html` (file, dimensioni, misura e crediti): l'
 
 | Modello | Autore | File |
 |---|---|---|
+| Billions stars Skybox HDRI panorama (cielo stellato) | Aliaksandr.melas | `assets/sky.jpg` |
 | [Alien Walk](https://sketchfab.com/3d-models/alien-walk-f339a62af93d406caa64aad1c7851838) | ShaxerTakkuY | `assets/alien.glb` |
 | [Grey Alien idle](https://sketchfab.com/3d-models/grey-alien-idle-4983ac47fa674c1e8e9230c8afa4546e) | ShaxerTakkuY | `assets/idle.glb` |
 | [Alien Rumba Dancing](https://sketchfab.com/3d-models/alien-rumba-dancing-c39492fc2244469eb186bede9a8b0006) | renatosg182 | `assets/rumba.glb` |
