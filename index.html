@@ -305,13 +305,17 @@ body.djon .tick{opacity:0}
 .pcur.dn{width:22px;height:22px;margin:-11px 0 0 -11px;background:var(--acc)}
 .pcur.fade{opacity:0}
 .pcur[hidden]{display:none}
-body.s3d .hov{outline:2.5px solid #fff!important;outline-offset:1px!important;box-shadow:0 0 0 5px rgb(var(--p3) / .45),0 0 24px rgb(var(--p3) / .6)!important}
-body.s3d .hit{filter:brightness(1.7)}
+body.s3d .hov,body.gls .hov{outline:2.5px solid #fff!important;outline-offset:1px!important;box-shadow:0 0 0 5px rgb(var(--p3) / .45),0 0 24px rgb(var(--p3) / .6)!important}
+body.s3d .hit,body.gls .hit{filter:brightness(1.7)}
 body.s3d .joy{border-color:rgba(255,255,255,.4);background:rgba(255,255,255,.06)}
 body.s3d #hud,#hudR{display:block;position:fixed;inset:0;transform-origin:0 0;pointer-events:none;overflow:hidden}
 body.s3d #hud{transform:scaleX(.5)}
 #hudR{transform:translateX(50vw) scaleX(.5)}
 :where(body.s3d #hud,#hudR)>*{pointer-events:auto}
+#ctrl{position:fixed;inset:0;z-index:2147483000;background:#000;display:grid;place-items:center;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#ctrl[hidden]{display:none}
+#ctrl>div{display:flex;flex-direction:column;gap:8px;align-items:center;max-width:300px;padding:20px;text-align:center;color:#6f6a80;pointer-events:none}
+#ctrl b{color:#cfc8e6;font-size:17px;font-weight:600}#ctrl span{color:#a99fd0;font-size:14px}#ctrl span:empty{display:none}#ctrl small{font-size:13px;line-height:1.45}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -393,6 +397,7 @@ body.s3d #hud{transform:scaleX(.5)}
 <div class="pcur" id="pcur" hidden></div>
 </div>
 <div id="pad" hidden></div>
+<div id="ctrl" hidden><div><b>Occhiali collegati</b><span id="ctrlNow"></span><small>Tutto lo schermo è il touchpad: appoggia il dito, porta il cerchio sul tasto e solleva. Tieni premuto per il menu.</small></div></div>
 
 <script>
 /* altezza reale dello schermo visibile: iOS a volte riporta 100lvh più alto dell'area disegnata e la barra finisce tagliata */
@@ -443,6 +448,10 @@ body.s3d #hud{transform:scaleX(.5)}
 </script>
 <script type="module">
 const $=s=>document.querySelector(s);
+/* app nativa: sul telefono c'è Capacitor; sugli occhiali l'app apre una seconda pagina con ?glasses=1 (solo rave, a tutto schermo) */
+const QS=new URLSearchParams(location.search),GLS=QS.has('glasses');let glsSBS=QS.get('sbs')==='1';
+const NATIVE=!GLS&&!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+if(GLS)document.body.classList.add('gls');
 /* registro dei problemi: resta sul telefono (ultimi 80 eventi), si vede da Impostazioni */
 const DLOG=(()=>{try{return JSON.parse(localStorage.getItem('a51_log')||'[]')}catch(e){return[]}})();
 window.__dlog=m=>dlog(m);function dlog(m){try{DLOG.push([Date.now(),String(m).slice(0,180)]);while(DLOG.length>80)DLOG.shift();localStorage.setItem('a51_log',JSON.stringify(DLOG))}catch(e){}}
@@ -518,7 +527,7 @@ function eyes(r,t){const ac=r.autoClear;r.autoClear=false;r.setRenderTarget(t||n
   r.autoClear=ac}
 setupPost();
 let dynScale=1;
-function resize(){const pr=Math.min(perf==='eco'?1.25:1.75,(devicePixelRatio||1)*QUAL[q].px*.75*dynScale);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);if(smaa)smaa.enabled=QUAL[q].aa;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
+function resize(){const pr=Math.min(perf==='eco'?1.25:1.75,(GLS?1.5:devicePixelRatio||1)*QUAL[q].px*.75*dynScale);renderer.setPixelRatio(pr);renderer.setSize(innerWidth,innerHeight,false);composer.setPixelRatio(pr);composer.setSize(innerWidth,innerHeight);if(smaa)smaa.enabled=QUAL[q].aa;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);
 /* iOS può togliere la grafica 3D quando la memoria scarseggia o l'app va in sottofondo: schermo nero con strisce.
    Chiedo di ripristinarla e, appena torna, rifaccio dimensioni e passaggi; se non torna entro 3 s ricarico la pagina tenendo il brano */
@@ -2090,15 +2099,15 @@ const _mjv=new THREE.Vector3();
 /* piano dello schermo a 2,6 m: la folla sta dietro, poco davanti; in consolle gli oggetti sono vicinissimi e riduco la distanza tra gli occhi */
 function stereoCam(){camera.focus=2.6;camera.updateMatrixWorld();stereo.eyeSep=(S3D_SEP[s3dDepth]??.065)*(djUser?.55:1);stereo.update(camera)}
 const crowdMax=()=>Math.min(perf==='eco'?140:999,s3d?Math.max(150,Math.round(crowdN*.6)):999);
-let s3dTold=false;
+let s3dTold=GLS;
 /* il 3D vale in orizzontale, anche con l'app musica aperta: tutto viene disegnato una volta per occhio */
-function s3dWant(){return s3dPref==='on'&&innerWidth>innerHeight&&!document.hidden}
+function s3dWant(){if(GLS)return glsSBS&&!document.hidden;return s3dPref==='on'&&innerWidth>innerHeight&&!document.hidden}
 function p3dUpd(){const b=document.getElementById('p3D');if(b){b.classList.toggle('on',s3dPref==='on');b.querySelector('span').textContent=s3dPref==='on'?'3D on':'3D'}const f=document.getElementById('f3D');if(f)f.classList.toggle('on',s3dPref==='on')}
 let s3dHint=false;
 function s3dSync(){const w=s3dWant();if(w===s3d)return;s3d=w;document.body.classList.toggle('s3d',w);padReset();PADEL.hidden=!w;hudMirror(w);
   if(w){crowdLimit=Math.min(crowdLimit,crowdMax());if(!s3dTold){s3dTold=true;setTimeout(()=>toast('Rave 3D: metti gli occhiali in modalità 3D'),400)}
     if(!s3dHint){s3dHint=true;setTimeout(()=>toast('Appoggia il dito: il cerchio è il tuo cursore, sollevi per premere'),3400)}}}
-function s3dSet(on){s3dPref=on?'on':'off';try{localStorage.setItem('a51_s3d',s3dPref)}catch(e){}p3dUpd();s3dTold=on;
+function s3dSet(on){if(GLS){toast(glsSBS?'Per tornare in 2D usa il tasto degli occhiali':'Il 3D si accende col tasto degli occhiali');return}s3dPref=on?'on':'off';try{localStorage.setItem('a51_s3d',s3dPref)}catch(e){}p3dUpd();s3dTold=on;
   toast(on?(innerWidth>innerHeight?'Rave 3D acceso: metti gli occhiali in modalità 3D':'Rave 3D acceso: gira il telefono e metti gli occhiali in 3D'):'Rave 3D spento: rimetti gli occhiali in 2D');
   s3dSync();if(tab==='set')renderList()}
 addEventListener('resize',()=>setTimeout(s3dSync,80));document.addEventListener('visibilitychange',()=>setTimeout(s3dSync,80));
@@ -2130,7 +2139,7 @@ HUD.addEventListener('input',e=>{const k=hudR&&H2K.get(e.target);if(k&&hudVal(e.
 const PADEL=document.getElementById('pad'),PCUR=document.getElementById('pcur');let PD=null,padHov=null,padMom=0,padFadeT=0;const padRave=new Set();
 const ACTS='input,button,a,label,select,textarea,[data-act],[data-tab],[data-pn],[data-nav],.chip,.sw';
 function padUI(){const g=id=>document.getElementById(id);return !g('dj').hidden||!g('fxp').hidden||!g('ui').classList.contains('off')||!g('load').hidden}
-function padHit(x,y){for(const n of document.elementsFromPoint(x*.5,y)){if(n===PADEL||n===PCUR)continue;if(HUD.contains(n))return n;if(n===renderer.domElement)return null}return null}
+function padHit(x,y){for(const n of document.elementsFromPoint(x*(s3d?.5:1),y)){if(n===PADEL||n===PCUR)continue;if(HUD.contains(n))return n;if(n===renderer.domElement)return null}return null}
 function padAct(n){if(!n)return null;const a=n.closest(ACTS);if(a&&HUD.contains(a)&&!a.disabled&&!a.hidden)return a;if(n.matches('.sheet,#ui'))return n;return null}
 function setHov(a){if(padHov===a)return;if(padHov)padHov.classList.remove('hov');padHov=a;if(a&&!a.matches('.sheet,#ui'))a.classList.add('hov')}
 function padCur(x,y){clearTimeout(padFadeT);PCUR.classList.remove('fade');if(PCUR.hidden)PCUR.hidden=false;PCUR.style.transform=`translate(${Math.round(x)}px,${Math.round(y)}px)`}
@@ -2140,7 +2149,7 @@ function padScroller(n,ax){for(;n&&n!==HUD&&HUD.contains(n);n=n.parentElement){c
     if(ax==='y'&&/(auto|scroll)/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+2)return n;
     if(ax==='x'&&/(auto|scroll)/.test(c.overflowX)&&n.scrollWidth>n.clientWidth+2)return n}return null}
 function padScrollBy(dx,dy){if(PD.ax==='y')PD.sc.scrollTop-=dy;else PD.sc.scrollLeft-=dx}
-function padRange(r,x,ev){const b=r.getBoundingClientRect(),L=b.left*2,W=Math.max(1,b.width*2),f=Math.max(0,Math.min(1,(x-L)/W)),mn=+r.min||0,mx=r.max===''?100:+r.max;
+function padRange(r,x,ev){const b=r.getBoundingClientRect(),K=s3d?2:1,L=b.left*K,W=Math.max(1,b.width*K),f=Math.max(0,Math.min(1,(x-L)/W)),mn=+r.min||0,mx=r.max===''?100:+r.max;
   r.value=mn+f*(mx-mn);r.dispatchEvent(new Event(ev,{bubbles:true}))}
 /* barra: si aggancia solo se il cerchio resta fermo sopra per un attimo (controllato a ogni fotogramma, dopo i movimenti del dito) */
 function padArm(){if(!PD)return;PD.hx=PD.x;PD.hy=PD.y;PD.ht0=performance.now();PD.hn=0}
@@ -2157,7 +2166,7 @@ function padAuto(){if(!PD||PD.k!=='cur')return;if(padGrab())return;if(!document.
   const now=performance.now();if(!v)PD.edge=0;else{if(!PD.edge)PD.edge=now;if(now-PD.edge>380){sc.scrollTop+=v*.3;const a=padAct(padHit(PD.x,PD.y));if(a!==padHov)setHov(a)}}
   PD.auto=requestAnimationFrame(padAuto)}
 function padFwd(e){padRave.add(e.pointerId);renderer.domElement.dispatchEvent(new PointerEvent('pointerdown',{pointerId:e.pointerId,pointerType:e.pointerType,isPrimary:e.isPrimary,clientX:e.clientX,clientY:e.clientY,screenX:e.screenX,screenY:e.screenY,button:0,buttons:1,bubbles:true,cancelable:true}))}
-PADEL.addEventListener('pointerdown',e=>{e.preventDefault();if(!s3d)return;const x=e.clientX,y=e.clientY;
+PADEL.addEventListener('pointerdown',e=>{e.preventDefault();if(!s3d&&!GLS)return;const x=e.clientX,y=e.clientY;
   if(PD){if(!padUI())padFwd(e);return}
   const n=padHit(x,y),a=padAct(n);if(!padUI()&&!a){padFwd(e);return}
   cancelAnimationFrame(padMom);const now=performance.now();
@@ -2182,6 +2191,44 @@ PADEL.addEventListener('contextmenu',e=>e.preventDefault());
 /* il tocco vero non deve produrre anche il suo clic: se il pannello sparisce (3D spento) finirebbe sul tasto sotto il dito */
 PADEL.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});PADEL.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
 let padGhost=0;addEventListener('click',e=>{if(e.isTrusted&&performance.now()-padGhost<500){e.preventDefault();e.stopPropagation()}},true);
+
+/* ---- app nativa con gli occhiali collegati ----
+   Occhiali: una seconda pagina solo rave, a tutto schermo (in 3D ogni occhio riempie il suo pannello).
+   Riceve dal telefono il touchpad e la rotazione, gli manda brano e stato; salva la posizione ogni secondo.
+   Telefono: smette di disegnare, mette in pausa e diventa un touchpad nero. Scollegando gli occhiali torna l'app di sempre. */
+let CTRL=false,ctrlLive=false,ctrlQ=[],ctrlOffT=0,ctrlMotion=false,glsPlaying=false;
+const glsOut=m=>{try{window.webkit.messageHandlers.a51.postMessage(JSON.stringify(m))}catch(e){}};
+const PTYPE={d:'pointerdown',m:'pointermove',u:'pointerup',c:'pointercancel'};
+function glsIn(m){
+  if(m.k==='p'){const t=PTYPE[m.t];if(!t)return;const x=m.x*innerWidth,y=m.y*innerHeight;
+    PADEL.dispatchEvent(new PointerEvent(t,{pointerId:m.id,pointerType:'touch',isPrimary:!!m.pr,clientX:x,clientY:y,screenX:x,screenY:y,button:0,buttons:m.t==='u'||m.t==='c'?0:1,bubbles:true,cancelable:true}))}
+  else if(m.k==='yaw'){if(gyroOn)gyroAcc+=m.a}
+  else if(m.k==='sbs'){glsSBS=!!m.on;s3dSync()}}
+if(GLS){window.__a51in=m=>{for(const x of Array.isArray(m)?m:[m])try{glsIn(x)}catch(e){dlog('occhiali: '+e.message)}};
+  setInterval(()=>{saveState();const t=curId&&trk(curId);glsOut({k:'st',name:t?t.name:'',playing})},1000)}
+function glsBoot(){if(QS.has('gyro')){gyroOn=true;gyroUI()}if(QS.has('play')&&curId&&!playing)togglePlay();
+  setTimeout(()=>toast('Appoggia il dito sul telefono: il cerchio è il tuo cursore'),1500)}
+const GL=NATIVE&&window.Capacitor.registerPlugin?window.Capacitor.registerPlugin('A51Glasses'):null;
+function ctrlTick(){if(gyroOn&&gyroAcc){ctrlQ.push({k:'yaw',a:gyroAcc});gyroAcc=0}if(ctrlQ.length&&GL){const m=JSON.stringify(ctrlQ);ctrlQ=[];GL.send({m}).catch(()=>{})}}
+/* gli occhiali che passano da 2D a 3D si scollegano e ricollegano per un attimo: aspetto prima di tornare all'app normale */
+function ctrlScreen(d){clearTimeout(ctrlOffT);
+  if(d&&d.on){if(!CTRL)ctrlStart();else if(!ctrlLive)ctrlOpen(glsPlaying);return}
+  ctrlLive=false;if(CTRL)ctrlOffT=setTimeout(ctrlEnd,2500)}
+function ctrlStart(){if(!appReady){setTimeout(()=>GL.state().then(ctrlScreen).catch(()=>{}),400);return}
+  const was=playing;if(micOn)micStop(true);if(playing)togglePlay();saveState();padReset();fxClose&&fxClose();
+  CTRL=true;$('#ctrl').hidden=false;$('#ctrlNow').textContent='';ctrlOpen(was)}
+function ctrlOpen(play){ctrlLive=true;glsPlaying=play;GL.open({q:[play?'play=1':'',gyroOn?'gyro=1':''].filter(Boolean).join('&')}).catch(()=>{})}
+function ctrlEnd(){CTRL=false;ctrlLive=false;$('#ctrl').hidden=true;curId=null;restoreState();clock.getDelta();toast('Occhiali scollegati: musica in pausa')}
+function ctrlIn(m){if(m.k==='st'){glsPlaying=!!m.playing;$('#ctrlNow').textContent=m.name?(m.playing?'▶ ':'Ⅱ ')+m.name:''}
+  else if(m.k==='gyro'){gyroOn=!!m.on;gyroAcc=0;gyroT=0;gyroO=null;gyroSave()}}
+/* il primo tocco sul touchpad chiede subito i sensori: servono per girarsi ruotando il telefono */
+function ctrlArm(){if(ctrlMotion)return;ctrlMotion=true;const ask=o=>{try{if(o&&typeof o.requestPermission==='function')o.requestPermission().catch(()=>{})}catch(e){}};ask(window.DeviceMotionEvent);ask(window.DeviceOrientationEvent)}
+if(GL){const CT=$('#ctrl');
+  const fw=t=>e=>{e.preventDefault();if(!CTRL)return;const m={k:'p',t,id:e.pointerId,pr:e.isPrimary,x:+(e.clientX/innerWidth).toFixed(4),y:+(e.clientY/innerHeight).toFixed(4)},l=ctrlQ[ctrlQ.length-1];
+    if(t==='m'&&l&&l.k==='p'&&l.t==='m'&&l.id===m.id)ctrlQ[ctrlQ.length-1]=m;else ctrlQ.push(m);if(t==='u')ctrlArm()};
+  CT.addEventListener('pointerdown',fw('d'));CT.addEventListener('pointermove',fw('m'));CT.addEventListener('pointerup',fw('u'));CT.addEventListener('pointercancel',fw('c'));
+  CT.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});CT.addEventListener('contextmenu',e=>e.preventDefault());
+  GL.addListener('screen',ctrlScreen);GL.addListener('msg',d=>{try{ctrlIn(JSON.parse(d.m))}catch(e){}});GL.state().then(ctrlScreen).catch(()=>{})}
 /* ================= loop ================= */
 setPal((()=>{try{return Math.min(PALS.length-1,+localStorage.getItem('a51_pal')||0)}catch(e){return 0}})());setQ(q);
 /* ================= pacchetto completo: download obbligatorio ================= */
@@ -2206,7 +2253,7 @@ async function preloadAll(){
   got=total;upd();try{localStorage.setItem('a51_pkg','1')}catch(e){}
   $('#lT').textContent='Pacchetto completo';$('#lS').textContent='Monto il palco…';
 }
-(async()=>{ui.classList.add('off');await preloadAll();idb.del('alien').catch(()=>{});await useDefault();loadFixtures();await loadProps();loadLib();$('#load').hidden=true;appReady=true;applyPerf();onOrient()})();
+(async()=>{ui.classList.add('off');await preloadAll();idb.del('alien').catch(()=>{});await useDefault();loadFixtures();await loadProps();const lp=loadLib();$('#load').hidden=true;appReady=true;applyPerf();if(GLS){await lp;glsBoot()}onOrient()})();
 let hueShift=0,beatCount=0;
 const clock=new THREE.Clock();let fpsA=0,fpsN=0;
 /* mappa calpestabile dell'arena (altezza del suolo + ostacoli), ricavata dal modello */
@@ -2255,12 +2302,12 @@ function crowdYield(dt){if(!inst.length||venue!=='arena')return;const px=pos[0],
 let gyroOn=false,gyroAcc=0,gyroT=0,gyroO=null;
 function gyroSave(){try{localStorage.setItem('a51_gyro',gyroOn?'1':'0')}catch(e){}}
 function gyroUI(){for(const id of['fGyro']){const b=document.getElementById(id);if(b)b.classList.toggle('on',gyroOn)}}
-async function gyroSet(on){if(on){try{const ask=o=>o&&typeof o.requestPermission==='function'?o.requestPermission():Promise.resolve('granted');
+async function gyroSet(on){if(GLS){gyroOn=on;gyroAcc=0;gyroUI();gyroSave();glsOut({k:'gyro',on});toast(on?'Guarda col telefono: ruotalo per girarti':'Sguardo col telefono spento');return}if(on){try{const ask=o=>o&&typeof o.requestPermission==='function'?o.requestPermission():Promise.resolve('granted');
       const [a,b]=await Promise.all([ask(window.DeviceMotionEvent),ask(window.DeviceOrientationEvent)]);if(a!=='granted'||b!=='granted')throw new Error('negato')}
     catch(e){toast('Serve il permesso per i sensori di movimento');gyroOn=false;gyroUI();gyroSave();return}}
   gyroOn=on;gyroAcc=0;gyroT=0;gyroUI();gyroSave();toast(on?'Guarda col telefono: ruotalo per girarti':'Sguardo col telefono spento');if(tab==='set'&&!$('#dj').hidden)renderList()}
 addEventListener('deviceorientation',e=>{if(gyroOn&&e.alpha!=null)gyroO=[e.alpha,e.beta,e.gamma]});
-addEventListener('devicemotion',e=>{if(!gyroOn||!gyroO||!e.rotationRate)return;const now=performance.now(),dt=gyroT?Math.min(.1,(now-gyroT)/1000):0;gyroT=now;if(!dt)return;
+addEventListener('devicemotion',e=>{if(GLS||!gyroOn||!gyroO||!e.rotationRate)return;const now=performance.now(),dt=gyroT?Math.min(.1,(now-gyroT)/1000):0;gyroT=now;if(!dt)return;
   const d=Math.PI/180,[al,be,ga]=gyroO.map(v=>v*d),r=e.rotationRate,wx=(r.beta||0)*d,wy=(r.gamma||0)*d,wz=(r.alpha||0)*d;
   /* componente verticale (mondo) della velocità di rotazione: riga z della matrice dispositivo->mondo (convenzione W3C Z-X'-Y'') */
   const cB=Math.cos(be),sB=Math.sin(be),cG=Math.cos(ga),sG=Math.sin(ga),zx=-cB*sG,zy=sB,zz=cB*cG,w=zx*wx+zy*wy+zz*wz;
@@ -2283,6 +2330,7 @@ function onOrient(){if(!appReady)return;
 try{PORTRAIT.addEventListener('change',onOrient)}catch(e){PORTRAIT.addListener(onOrient)}
 let lastFrameT=0;
 function frame(now){
+  if(CTRL){ctrlTick();requestAnimationFrame(frame);return}
   if(glLost){requestAnimationFrame(frame);return}
   if(!pos.every(Number.isFinite)||!Number.isFinite(yaw)||!Number.isFinite(pitch)){dlog('Visuale non valida: rimessa a posto');pos=[0,groundAt(0,9)+EYE,9];feet=groundAt(0,9);yaw=0;pitch=0;vel.set(0,0,0)}
   if(now&&now-lastFrameT<(perf==='eco'?32:15.5)){requestAnimationFrame(frame);return}lastFrameT=now||0;
@@ -2322,7 +2370,7 @@ function frame(now){
 }
 mark();requestAnimationFrame(frame);
 window.__a51={press,burst,setCam,setPal,setQ,hideUI,takeOver,leaveDJ};
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
 </html>

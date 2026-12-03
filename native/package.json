@@ -1,0 +1,16 @@
+{
+  "name": "a51-music-player",
+  "private": true,
+  "version": "1.0.0",
+  "description": "A51 - Music Player: app iOS (Capacitor) con uscita diretta sugli occhiali",
+  "scripts": {
+    "web": "node build-web.mjs"
+  },
+  "dependencies": {
+    "@capacitor/cli": "9.0.0",
+    "@capacitor/core": "9.0.0",
+    "@capacitor/ios": "9.0.0",
+    "@fontsource/outfit": "^5.0.0",
+    "three": "0.160.0"
+  }
+}

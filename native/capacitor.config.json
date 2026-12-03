@@ -1,0 +1,11 @@
+{
+  "appId": "it.a51.musicplayer",
+  "appName": "A51",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}
