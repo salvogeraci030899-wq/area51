@@ -1737,7 +1737,7 @@ let fxHide=0,lp=null;
 function safeIns(){const p=document.createElement('div');p.style.cssText='position:fixed;visibility:hidden;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';document.body.appendChild(p);
   const c=getComputedStyle(p),o={t:parseFloat(c.paddingTop)||0,r:parseFloat(c.paddingRight)||0,b:parseFloat(c.paddingBottom)||0,l:parseFloat(c.paddingLeft)||0};p.remove();return o}
 /* menu a tutto schermo: si apre dove tieni premuto (l'animazione parte dal dito), si chiude toccando un punto vuoto, con ✕ o dopo qualche secondo fermo */
-function fxOpen(x,y){const P=$('#fxp');P.classList.remove('out');P.hidden=false;renderSw();fxInfo(true);p3dUpd();micUI();
+function fxOpen(x,y){fxDownIn=false;const P=$('#fxp');P.classList.remove('out');P.hidden=false;renderSw();fxInfo(true);p3dUpd();micUI();
   P.style.transformOrigin=x+'px '+y+'px';fxPoke()}
 let fxInfoT=0;function fxInfo(force){const n=performance.now();if(!force&&n-fxInfoT<800)return;fxInfoT=n;const t=trk(curId),e=$('#fS');
   const g=micOn?'Microfono':curGenre==='thriller'?THR_LABEL:(GENRES[curGenre]||''),txt=[t&&!micOn?(t.artist||''):'',g,curBPM?Math.round(curBPM)+' BPM':''].filter(Boolean).join(' · ')||'A51 - Music Player';
@@ -1745,8 +1745,11 @@ let fxInfoT=0;function fxInfo(force){const n=performance.now();if(!force&&n-fxIn
 function fxClose(){const P=$('#fxp');if(P.hidden)return;P.classList.add('out');setTimeout(()=>{if(P.classList.contains('out')){P.hidden=true;P.classList.remove('out')}},200)}
 function fxPoke(){fxHide=performance.now()+6500}
 function fxTick(){const P=$('#fxp');if(P.hidden||P.classList.contains('out'))return;fxInfo();if(performance.now()>fxHide&&!fxDrag)fxClose()}
-let fxDrag=false;
-$('#fxp').addEventListener('pointerdown',e=>{e.stopPropagation();fxPoke();if(e.target.type==='range')fxDrag=true});
+let fxDrag=false,fxDownIn=false;
+/* il dito che ha aperto il menu, quando si stacca, genera un "tocco" sul menu appena comparso: lo ignoro,
+   così il menu non si richiude e non parte un tasto per sbaglio. Valgono solo i tocchi iniziati sul menu. */
+$('#fxp').addEventListener('click',e=>{if(e.isTrusted&&!fxDownIn){e.stopPropagation();e.preventDefault()}},true);
+$('#fxp').addEventListener('pointerdown',e=>{fxDownIn=true;e.stopPropagation();fxPoke();if(e.target.type==='range')fxDrag=true});
 addEventListener('pointerup',()=>{if(fxDrag){fxDrag=false;fxPoke()}});
 $('#fxp').addEventListener('input',fxPoke);
 $('#fxp').addEventListener('click',e=>{fxPoke();const b=e.target.closest('[data-act="pal"]');if(b){setPal(+b.dataset.i);toast('Colori: '+PALS[+b.dataset.i].n);return}
