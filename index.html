@@ -1150,7 +1150,7 @@ function placeAll(){const B=venue==='base',A=venue==='arena'||B,K=B?1.55:1;
   if(ufo)ufo.userData.base=B?[0,31,0]:A?[16,30,-26]:[0,27,-38];
   $('#bVenue').textContent='Location: '+(B?'Base 51':A?'arena':'deserto');
 }
-function setVenue(v){venue=v;DJP.x=0;DJP.z=v==='festival'?-16.9:-.6;djCenterPt=null;CAMS=CAMSETS[v];placeAll();setCam(0);buildCrowd(crowdCount());buildActors()}
+function setVenue(v){venue=v;DJP.x=0;DJP.z=v==='festival'?-16.9:-.6;djCenterPt=null;djAside=djUser?djSpot():null;CAMS=CAMSETS[v];placeAll();setCam(0);buildCrowd(crowdCount());buildActors()}
 /* oggetti fermi fatti di tanti pezzi: un solo pezzo per materiale (stesso aspetto, molte meno chiamate di disegno) */
 function mergeStatic(root,keep=()=>false){if(!mergeGeometries)return 0;root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),G=new Map();
   root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||Array.isArray(o.material)||keep(o))return;let p=o,vis=true;while(p&&p!==root){if(!p.visible)vis=false;p=p.parent}if(!vis)return;
@@ -1824,7 +1824,7 @@ function updFilter(t){if(!ac)return;let v=0;
     if(ds<64)v=-.85*(1-ds/64);else if(bar>=16&&bar<18)v=.42*(s-256)/32}
   applyFilt(v)}
 /* ---- prendere e lasciare la consolle ---- */
-const DJP={x:0,z:-.6};let djAside=null;
+const DJP={x:0,z:-16.9};let djAside=null;
 function djSpot(){const g=groundAt(DJP.x,DJP.z);const ox=DJP.x,oz=DJP.z+.6;for(const [a,c] of [[1.6,-.8],[-1.6,-.8],[1.4,-1.5],[-1.4,-1.5],[0,-1.9]]){const x=ox+a,z=oz+c;if(!blockedAt(x,z)&&Math.abs(groundAt(x,z)-g)<.2)return[x,z]}return[ox+1.4,oz-1.2]}
 function takeOver(quiet){if(djUser){if(quiet)openPanel();return}if(showLock&&!quiet){showMsg(true);return}djUser=true;const g=groundAt(DJP.x,DJP.z);djAside=djSpot();
   const dj=actors.find(a=>a.sl.dj);if(dj&&(dj.show||'booth')==='booth'){dj.holder.position.set(djAside[0],groundAt(djAside[0],djAside[1]),djAside[1]);dj.baseY=dj.holder.position.y;dj.holder.rotation.y=glbRot-.5*Math.sign(djAside[0]||1)}
@@ -1976,7 +1976,7 @@ function pollPad(dt){const gp=(navigator.getGamepads?[...navigator.getGamepads()
 /* se non tocchi niente per qualche secondo vai in giro per il rave da solo: cammini tra la folla, ti fermi a ballare, salti sui drop */
 addEventListener('pointerdown',()=>{lastInput=clock.elapsedTime;document.body.classList.remove('kbnav')},true);
 let lastInput=0,auto=null,autoY=0,autoVy=0,autoBob=0,autoSway=0,autoRoll=0,autoTold=0;
-function autoOK(){return !djUser&&ui.classList.contains('off')&&!djOpen()&&mode!=='idle'&&clock.elapsedTime-lastInput>7&&crowd&&venue==='arena'}
+function autoOK(){return !djUser&&ui.classList.contains('off')&&!djOpen()&&mode!=='idle'&&clock.elapsedTime-lastInput>7&&crowd}
 /* mappa per il percorso: celle libere, gradini, folla (gli alieni sono ostacoli da aggirare, gli spazi tra loro sono costosi ma percorribili) */
 let aMask=null,aCrowd=null;
 const AGd=()=>WALK.G,cX=i=>(i%WALK.G+.5)*WALK.CS-WALK.R,cZ=i=>(Math.floor(i/WALK.G)+.5)*WALK.CS-WALK.R,cH=i=>WALK.h[i]*.02;
@@ -2021,7 +2021,30 @@ function autoGoal(){if(!aZoneList||!aZoneList.length)return null;const here=cell
   if(!inZone)c.sort((p,q)=>Math.hypot(p[0]-pos[0],p[1]-pos[2])-Math.hypot(q[0]-pos[0],q[1]-pos[2]));else c.sort((p,q)=>p[2]-q[2]);
   for(const [x,z] of c.slice(0,4)){const path=findPath(pos[0],pos[2],x,z,true);if(path&&path.length)return path}return null}
 const wrapA=a=>{a=(a+Math.PI)%(Math.PI*2);if(a<0)a+=Math.PI*2;return a-Math.PI};
-function autoStep(dt,want){const t=clock.elapsedTime;
+/* balli da solo nel deserto e in Base 51: niente mappa del palco, mete scelte nella zona buona davanti al DJ; la folla si sposta da sola */
+function autoStepFree(dt,want){const t=clock.elapsedTime,F=venue==='festival',dj=[0,F?-16.9:-.6];
+  if(!auto){auto={st:'plan',until:t,chk:t,lx:pos[0],lz:pos[2],spd:1,look:0,lookT:t+3,lookD:0,drift:Math.random()*.6-.3,goal:null};
+    if(t-autoTold>60){autoTold=t;toast('Balli da solo · tocca per riprendere il controllo')}}
+  const okP=(x,z)=>!blockedAt(x,z)&&groundAt(x,z)<.05&&sdAt(x,z)>=(showLock?SHOW_BAND+.3:1.2);
+  const pick=()=>{for(let k=0;k<80;k++){let x,z;if(auto.goal&&Math.random()<.6){const a=Math.random()*6.283,r=.8+Math.random()*3;x=pos[0]+Math.cos(a)*r;z=pos[2]+Math.sin(a)*r}
+      else if(F){x=(Math.random()-.5)*10;z=-10.5+Math.random()*6.5}else{const a=Math.random()*6.283,r=9+Math.random()*4;x=Math.sin(a)*r;z=Math.cos(a)*r}
+      if(F&&(z<-11||z>-3||Math.abs(x)>7))continue;if(!F){const r=Math.hypot(x,z);if(r<8.5||r>14)continue}if(okP(x,z))return[x,z]}return null};
+  if(auto.st==='plan'&&groundAt(pos[0],pos[2])>.5){auto.q=F?[[pos[0]*.3,-15.4],[0,-12.9],[0,-11]]:[[0,3.6],[0,8.4],[0,9.6]];auto.goal=auto.q.shift();auto.st='walk';auto.chk=t;auto.lx=pos[0];auto.lz=pos[2];auto.spd=1}
+  if(auto.st==='plan'){auto.q=null;const g=pick();if(g){auto.goal=g;auto.st='walk';auto.chk=t;auto.lx=pos[0];auto.lz=pos[2];auto.spd=.95+Math.random()*.3}else{auto.st='dance';auto.until=t+4}}
+  if(auto.st==='walk'){const dx=auto.goal[0]-pos[0],dz=auto.goal[1]-pos[2],d=Math.hypot(dx,dz);
+    if(d<.35&&auto.q&&auto.q.length){auto.goal=auto.q.shift()}
+    else if(d<.35){auto.q=null;auto.st='dance';auto.until=t+6+Math.random()*9;auto.drift=Math.random()*.7-.35;auto.lookT=t+2+Math.random()*3}
+    else{const sp=auto.spd*Math.min(1,.45+d*.35);want.set(dx/d*sp,0,dz/d*sp);
+      if(t-auto.chk>1.6){if(Math.hypot(pos[0]-auto.lx,pos[2]-auto.lz)<.25)auto.st='plan';auto.chk=t;auto.lx=pos[0];auto.lz=pos[2]}}}
+  if(auto.st==='dance'){if(t>auto.until)auto.st='plan';
+    if(t>auto.lookT){auto.look=(Math.random()<.5?-1:1)*(.12+Math.random()*.16);auto.lookD=t+1.2+Math.random()*1.6;auto.lookT=t+5+Math.random()*7}
+    if(lastBeat!==auto.lb){auto.lb=lastBeat;if(autoY===0&&(forceWave||eB>.8&&Math.random()<.18))autoVy=1.6+Math.random()*.6}}
+  const sy=Math.atan2(-(dj[0]+auto.drift*2-pos[0]),-(dj[1]-pos[2]));const face=sy+(auto.st==='dance'?(t<auto.lookD?auto.look:Math.sin(t*.35)*.12):Math.sin(t*.9)*.04);
+  const dist=Math.hypot(pos[0]-dj[0],pos[2]-dj[1]),hh=(F?1.4:BASE.PH)+1.5-EYE,pt=Math.min(.32,Math.atan2(hh,Math.max(3,dist)))*.8+Math.sin(t*.27)*.04;
+  const ph=t*BPM/60*Math.PI,dancing=auto.st==='dance';autoBob=dancing&&autoY===0?-Math.abs(Math.sin(ph))*.05*(.4+eB):0;
+  autoSway+=((dancing?Math.sin(ph*.5)*.05*(.4+eB):0)-autoSway)*Math.min(1,dt*8);autoRoll+=((dancing?Math.sin(ph*.5)*.025:0)-autoRoll)*Math.min(1,dt*6);
+  yaw+=wrapA(face-yaw)*Math.min(1,dt*(auto.st==='walk'?2.2:1.4));pitch+=(pt-pitch)*Math.min(1,dt*1.6)}
+function autoStep(dt,want){if(venue!=='arena')return autoStepFree(dt,want);const t=clock.elapsedTime;
   if(!auto){autoMaps();const c0=cellOf(pos[0],pos[2]),onFloor=c0>=0&&aZone[c0];
     auto={st:onFloor?'dance':'plan',until:t+3+Math.random()*4,path:null,wi:0,chk:t,lx:pos[0],lz:pos[2],spd:1+Math.random()*.25,look:0,lookT:t+3,lookD:0,drift:Math.random()*.6-.3};
     if(t-autoTold>60){autoTold=t;toast('Balli da solo · tocca per riprendere il controllo')}}
