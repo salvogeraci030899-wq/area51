@@ -4,7 +4,7 @@
 //   cambia nome solo quando cambiano davvero i file dentro.
 // I file pesanti si salvano mentre l'app li usa, e quelli che mancano (es. il gioco) si scaricano piano piano
 // dopo l'avvio, quando la pagina lo chiede: l'avvio non deve mai aspettare il download completo.
-const PAGE = 'area51-v98';
+const PAGE = 'area51-v99';
 const STATIC = 'a51-static-1';
 const TH = 'https://cdn.jsdelivr.net/npm/three@0.160.0/';
 const PAGES = ['./', './index.html', './arena.html', './manifest.webmanifest', './icon.png'];
