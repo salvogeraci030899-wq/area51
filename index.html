@@ -1176,7 +1176,7 @@ async function loadProps(){
   const tune=o=>o.traverse(m=>{if(m.isMesh)[].concat(m.material).forEach(x=>{{if('envMapIntensity' in x)x.envMapIntensity=.35;if(x.emissive&&x.emissiveIntensity!==undefined)x.emissiveIntensity=Math.min(x.emissiveIntensity,.35)}})});
   getModel('stage').then(g=>{const st=g.scene;st.updateMatrixWorld(true);
     st.traverse(o=>{if(o.isMesh){const b=new THREE.Box3().setFromObject(o),c=b.getCenter(new THREE.Vector3()),z=b.getSize(new THREE.Vector3());if(Math.abs(c.x)>60||Math.abs(c.z)>60||c.y>40||z.x>80)o.visible=false}});
-    tune(st);arena=st;scene.add(st);setVenue('arena')}).catch(()=>{});
+    tune(st);arena=st;scene.add(st);let pv='arena';try{pv=localStorage.getItem('a51_venue')||'arena'}catch(e){}setVenue(['festival','arena','base'].includes(pv)?pv:'arena')}).catch(()=>{let pv=null;try{pv=localStorage.getItem('a51_venue')}catch(e){}if(pv==='base')setVenue('base')});
   getModel('ufo').then(g=>{tune(g.scene);ufo=normW(g.scene,PACK.ufo.fit);ufo.userData.base=venue==='base'?[0,31,0]:venue==='arena'?[16,30,-26]:[0,27,-38];
     const beamC=new THREE.Mesh(new THREE.CylinderGeometry(.6,7,26,24,1,true),new THREE.MeshBasicMaterial({color:0x66ffcc,transparent:true,opacity:.07,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));beamC.position.y=-13;ufo.add(beamC);ufo.userData.beam=beamC;scene.add(ufo)}).catch(()=>{});
   /* consolle Pioneer DDJ-SB3: il lato coi comandi verso il DJ, larga quanto basta per leggerla dalla folla */
@@ -1191,7 +1191,7 @@ function animProps(t,e,b){if(ufo){const B=ufo.userData.base;ufo.position.set(B[0
   ufo.userData.beam.material.opacity=.04+e*.08+b*.06}
   if(venue==='base'){const C=PC();BASE.neon.forEach((m,i)=>m.color.copy(C[i%C.length]).multiplyScalar(.28+b*.35+e*.15))}
   if(ARENALIKE()){arenaParts[0].rotation.y=t*.15;fixtures.filter(f=>f.type==='wash').forEach(f=>{f.o.rotation.y=(f.o.userData.base||0)+Math.sin(t*.7+f.i)*.4})}}
-$('#bVenue').onclick=()=>{const nx=venue==='festival'?(arena?'arena':'base'):venue==='arena'?'base':'festival';setVenue(nx);toast('Location: '+(nx==='base'?'Base 51':nx==='arena'?'arena':'deserto'))};
+$('#bVenue').onclick=()=>{const nx0=0,nx=venue==='festival'?(arena?'arena':'base'):venue==='arena'?'base':'festival';setVenue(nx);try{localStorage.setItem('a51_venue',nx)}catch(e){}toast('Location: '+(nx==='base'?'Base 51':nx==='arena'?'arena':'deserto'))};
 /* ================= camera ================= */
 const CAMSETS={festival:[{n:'folla',p:[0,1.55,-4],yaw:0,pitch:.1},{n:'vista DJ',p:[0,3.1,-15.2],yaw:Math.PI,pitch:-.12},{n:'drone',p:[0,9,12],yaw:0,pitch:-.1}],
   arena:[{n:'folla',p:[2.8,EYE,12.2],yaw:0,pitch:.08},{n:'vista DJ',p:[0,3.2,1.4],yaw:Math.PI,pitch:-.1},{n:'drone',p:[0,9,12],yaw:0,pitch:-.1}],
@@ -1621,6 +1621,8 @@ function settingsHTML(){const libMB=lib.reduce((a,x)=>a+(x.blob&&x.blob.size||0)
     <div class="eqp">${Object.keys(EQP).map(k=>`<button class="pill${eq.p===k?' pri':''}" data-pn data-act="eqSet" data-v="${k}">${EQP[k][0]}</button>`).join('')}</div>
     ${['Bassi','Medi','Alti'].map((n,i)=>`<label class="eqb"><span>${n}</span><input type="range" min="-12" max="12" step="1" value="${eq.g[i]}" data-eq="${i}" data-pn aria-label="${n}"><output>${(eq.g[i]>0?'+':'')+eq.g[i]} dB</output></label>`).join('')}
     <small class="note">Vale con l'app aperta e nel rave. Con lo schermo spento iOS suona il file direttamente, senza effetti.</small></div></div>
+  <h4>Location</h4><div class="sgrp">
+    <div class="srow"><span>Dove si balla<small>${venue==='base'?'Base 51: vicino alla pedana del DJ parte il gioco Arena 51':venue==='arena'?'Arena con palco centrale e maxischermo':'Festival all\'aperto nel deserto'}</small></span>${segHTML('venueSet',venue,[['festival','Deserto'],['arena','Arena'],['base','Base 51']])}</div></div>
   <h4>Grafica e batteria</h4><div class="sgrp">
     <div class="srow"><span>Modalità<small>${perf==='eco'?'30 fotogrammi, meno alieni, niente scie: scalda meno e dura di più':'60 fotogrammi, si adatta da sola se il telefono fatica'}</small></span>${segHTML('perfSet',perf,[['full','Piena'],['eco','Risparmio']])}</div>
     <div class="srow"><span>Alieni nell'arena<small>${perf==='eco'?'In Risparmio ne restano al massimo 140':'Più alieni, più calore: se il telefono fatica toglie da solo i più lontani'}</small></span>${segHTML('crowdSet',crowdN,[[200,'200'],[250,'250'],[300,'300']])}</div></div>
@@ -1710,6 +1712,7 @@ $('#dj').addEventListener('click',async e=>{if(e.target.classList&&e.target.clas
   else if(A==='guide')openGuide();
   else if(A==='xfSet'){xf=+b.dataset.v;try{localStorage.setItem('a51_xf',xf)}catch(e){}renderList()}
   else if(A==='s3dSet'){s3dSet(b.dataset.v==='on')}
+  else if(A==='venueSet'){const v=b.dataset.v;if(v==='arena'&&!arena){toast('Arena ancora in caricamento, riprova tra poco');return}if(v!==venue){setVenue(v);toast('Location: '+(v==='base'?'Base 51':v==='arena'?'arena':'deserto'))}try{localStorage.setItem('a51_venue',v)}catch(e){}renderList()}
   else if(A==='crowdSet'){const v=+b.dataset.v;if([200,250,300].includes(v)&&v!==crowdN){crowdN=v;try{localStorage.setItem('a51_crowd',v)}catch(e){}
     if(q>=2&&ARENALIKE()){buildCrowd(crowdCount());buildActors();crowdLimit=Math.min(inst.length||v,crowdMax())}toast(v+' alieni in pista');renderList()}}
   else if(A==='gyroSet'){if((b.dataset.v==='on')!==gyroOn)gyroSet(b.dataset.v==='on')}
