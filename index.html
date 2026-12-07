@@ -1115,8 +1115,8 @@ const arenaParts=[];
 const table=new THREE.Mesh(new THREE.BoxGeometry(1.9,.95,.8),metal);scene.add(table);
 /* ================= location 3: Base 51 (l'arena del gioco Arena 51) =================
    Arena chiusa 60x60 m: muri con neon, balconata a 5 m su quattro lati, due ponti, torri d'angolo a 9,5 m,
-   scale laterali, pilastri, pedana centrale (2,3 m) con la consolle. Quattro maxischermi sui muri. */
-const baseParts=[];const BASE={cols:[],neon:[0,1,2].map(()=>new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false})),L2:5,L3:9.5,PH:2.3};
+   scale laterali, pilastri, pedana centrale (1,2 m, come un palco vero: il DJ si vede dalla pista) con la consolle. Quattro maxischermi sui muri. */
+const baseParts=[];const BASE={cols:[],neon:[0,1,2].map(()=>new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false})),L2:5,L3:9.5,PH:1.2};
 {const G=new THREE.Group();G.visible=false;scene.add(G);baseParts.push(G);
   const tx=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#0d0d12';g.fillRect(0,0,256,256);g.strokeStyle='#030304';g.lineWidth=3;
     for(let i=0;i<=4;i++){g.beginPath();g.moveTo(i*64,0);g.lineTo(i*64,256);g.stroke();g.beginPath();g.moveTo(0,i*64);g.lineTo(256,i*64);g.stroke()}
