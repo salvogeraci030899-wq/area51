@@ -316,6 +316,7 @@ body.s3d #hud{transform:scaleX(.5)}
 #ctrl[hidden]{display:none}
 #ctrl>div{display:flex;flex-direction:column;gap:8px;align-items:center;max-width:300px;padding:20px;text-align:center;color:#6f6a80;pointer-events:none}
 #ctrl b{color:#cfc8e6;font-size:17px;font-weight:600}#ctrl span{color:#a99fd0;font-size:14px}#ctrl span:empty{display:none}#ctrl small{font-size:13px;line-height:1.45}
+#gameOv{position:fixed;inset:0;z-index:9999;background:#000}#gameOv[hidden]{display:none}#gameFr{position:absolute;inset:0;width:100%;height:100%;border:0;background:#000}#gameMsg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font:600 16px system-ui;text-align:center;pointer-events:none}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
@@ -356,6 +357,8 @@ body.s3d #hud{transform:scaleX(.5)}
 <div class="tick"><span class="dot"></span><b id="track">Area 51 · in attesa del set</b></div>
 <div class="toast" id="toast"></div>
 <div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
+<button class="pri take" id="bGame" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Gioca ad Arena 51</button>
+<div id="gameOv" hidden><iframe id="gameFr" title="Arena 51" allow="autoplay; gamepad; fullscreen; accelerometer; gyroscope"></iframe><div id="gameMsg"></div></div>
 <button class="pri take" id="bTake" hidden><svg class="ic" aria-hidden="true"><use href="#i-head"/></svg>Prendi la consolle</button>
 <div class="fxp" id="fxp" hidden>
   <div class="fxTop"><div class="fxInfo"><b id="fT">Nessun brano</b><small id="fS">A51 - Music Player</small></div><button class="fb sm" id="fX" aria-label="Chiudi"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div>
@@ -2377,7 +2380,13 @@ function onOrient(){if(!appReady)return;
   portraitOpen=false}
 try{PORTRAIT.addEventListener('change',onOrient)}catch(e){PORTRAIT.addListener(onOrient)}
 let lastFrameT=0;
-function frame(now){
+/* ================= Arena 51: il gioco si avvia dal DJ in Base 51 ================= */
+const GAME_URL='https://salvogeraci030899-wq.github.io/Arena51/?embed=1';let gameOn=false,gameResume=false;
+function openGame(){if(gameOn)return;gameOn=true;gameResume=playing;if(playing)togglePlay();const fr=$('#gameFr');$('#gameMsg').textContent='Il DJ apre l\'arena…';fr.onload=()=>{$('#gameMsg').textContent='';try{fr.focus()}catch(e){}};fr.src=GAME_URL;$('#gameOv').hidden=false;$('#bGame').hidden=true}
+function closeGame(){if(!gameOn)return;gameOn=false;const fr=$('#gameFr');fr.onload=null;fr.src='about:blank';$('#gameOv').hidden=true;try{clock.getDelta()}catch(e){}if(gameResume&&!playing)togglePlay();toast('Bentornato al rave')}
+$('#bGame').onclick=openGame;
+addEventListener('message',e=>{if(e.data&&e.data.a51==='exit')closeGame()});
+function frame(now){if(gameOn){requestAnimationFrame(frame);return}
   if(CTRL){ctrlTick();requestAnimationFrame(frame);return}
   if(glLost){requestAnimationFrame(frame);return}
   if(!pos.every(Number.isFinite)||!Number.isFinite(yaw)||!Number.isFinite(pitch)){dlog('Visuale non valida: rimessa a posto');pos=[0,groundAt(0,9)+EYE,9];feet=groundAt(0,9);yaw=0;pitch=0;vel.set(0,0,0)}
@@ -2388,6 +2397,7 @@ function frame(now){
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
   analyse(t);crowdYield(dt);gyroApply();pollPad(dt);showTick(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
+  {const ng=venue==='base'&&!djUser&&Math.abs(pos[0])<7.8&&Math.abs(pos[2])<6.8;if(ng===$('#bGame').hidden)$('#bGame').hidden=!ng}
   if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow()}
   if(!$('#fxp').hidden)fxState(t);fxTick();
   drawArts(t);if(s3d)hudTick();
