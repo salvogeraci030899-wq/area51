@@ -73,6 +73,11 @@ h1{margin:0;font-weight:800;font-size:clamp(30px,min(10.5vh,5.3vw),80px);white-s
 body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 0 0 3px var(--acc2),0 0 22px rgb(var(--p3) / .35)!important}
 .take{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;height:48px;padding:0 22px 0 18px;border-radius:24px;font-weight:600}
 .take:active{transform:translateX(-50%) scale(.96)}
+/* vicino al DJ: quattro tasti in basso a destra, il titolo del brano a sinistra resta leggibile */
+.hub{position:fixed;right:max(18px,env(safe-area-inset-right));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 20px);z-index:3;display:flex;gap:26px;animation:fxpop .3s cubic-bezier(.2,.9,.3,1.15) both}
+.hub[hidden],body.djon .hub{display:none}
+body:has(#bTake:not([hidden])) .tick{max-width:calc(100vw - 380px);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+body:has(#bTake:not([hidden])) .tick b{overflow:hidden;text-overflow:ellipsis}
 /* pannello effetti a comparsa (tieni premuto sulla scena) */
 /* menu a tutto schermo (tieni premuto sulla scena): solo tasti sospesi sopra il rave, nessun pannello che li contiene */
 .fxp{position:fixed;inset:0;z-index:5;display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"top top top" "l c r" "b b b";gap:4px 22px;
@@ -159,7 +164,7 @@ body.kbnav .btn.f,body.kbnav .mapp .f{box-shadow:inset 0 1px 0 rgba(255,255,255,
 .lyrd .gtop b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dlg.lyrd{background:rgba(14,10,24,.96);-webkit-backdrop-filter:none;backdrop-filter:none}
 #pFav{flex:none}#pFav.on{color:var(--acc)}.eqp{display:flex;flex-wrap:wrap;gap:8px}.eqb{display:grid;grid-template-columns:56px 1fr 58px;align-items:center;gap:10px;font-size:13px;font-weight:600}.eqb output{text-align:right;color:var(--dim);font-variant-numeric:tabular-nums}.eqb input{width:100%}
 .mini{display:none!important}.rb i{font-style:normal}.rb .sh{display:none}@media (orientation:landscape){.rb .lg{display:none}.rb .sh{display:inline}}
-body.hasmini .take{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px)}body.hasmini .tick{max-width:calc(100vw - min(400px,46vw) - 70px);overflow:hidden;white-space:nowrap}
+body.hasmini .take{bottom:calc(max(16px,env(safe-area-inset-bottom)) + 74px)}body.hasmini .hub{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 100px)}body.hasmini .tick{max-width:calc(100vw - min(400px,46vw) - 70px);overflow:hidden;white-space:nowrap}
 .tick span,.tick b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .rb.on{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,.06));box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.12)}
 .rb.on .ic{color:var(--acc)}.rb.warn{color:#ff9aa8}.sp{flex:1}
@@ -246,7 +251,8 @@ body.djon .tick{opacity:0}
 .big-sw i{width:34px;height:20px;border-radius:10px;flex:none}
 /* ===== verticale: A51 - Music Player come app per iPhone (lista, mini player, barra schede) ===== */
 @media (orientation:portrait){
-  .rot,.ui,.take,.mini,.tick,#joy,.fxp{display:none!important}
+  .rot,.ui,.take,.hub,.mini,.tick,#joy,.fxp{display:none!important}
+  #gameOv{visibility:hidden;pointer-events:none}
   .mapp{bottom:auto;height:var(--vh,100%);min-height:0;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"main" "np" "rail";gap:8px;
     padding:max(10px,env(safe-area-inset-top)) 10px 0 10px;background:radial-gradient(140% 90% at 50% 0%,rgb(var(--p2) / .35),rgba(6,4,14,.96) 65%),#06040e}
   html,body{background:#0e0a18}
@@ -357,9 +363,8 @@ body.s3d #hud{transform:scaleX(.5)}
 <div class="tick"><span class="dot"></span><b id="track">Area 51 · in attesa del set</b></div>
 <div class="toast" id="toast"></div>
 <div class="joy" id="joy" hidden><div class="knob" id="knob"></div></div>
-<button class="pri take" id="bGame" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" fill="none" stroke="currentColor" stroke-width="2"/></svg>Gioca ad Arena 51</button>
 <div id="gameOv" hidden><iframe id="gameFr" title="Arena 51" allow="autoplay; gamepad; fullscreen; accelerometer; gyroscope"></iframe><div id="gameMsg"></div></div>
-<button class="pri take" id="bTake" hidden><svg class="ic" aria-hidden="true"><use href="#i-head"/></svg>Prendi la consolle</button>
+<div class="hub" id="bTake" hidden role="group" aria-label="Al DJ"><button class="fb" data-hub="music" aria-label="Musica"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>Musica</span></button><button class="fb" data-hub="dj" aria-label="Prendi la consolle"><svg class="ic" aria-hidden="true"><use href="#i-mix"/></svg><span>Consolle</span></button><button class="fb" data-hub="game" aria-label="Battaglia: gioca ad Arena 51"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Battaglia</span></button><button class="fb" data-hub="set" aria-label="Impostazioni"><svg class="ic" aria-hidden="true"><use href="#i-gear"/></svg><span>Impostazioni</span></button></div>
 <div class="fxp" id="fxp" hidden>
   <div class="fxTop"><div class="fxInfo"><b id="fT">Nessun brano</b><small id="fS">A51 - Music Player</small></div><button class="fb sm" id="fX" aria-label="Chiudi"><svg class="ic" aria-hidden="true"><use href="#i-close"/></svg></button></div>
   <div class="fxL"><button class="fb" id="fPrev" aria-label="Precedente"><svg class="ic" aria-hidden="true"><use href="#i-prev"/></svg><span>Indietro</span></button><button class="fb big" id="fPlay" aria-label="Play o pausa"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg></button><button class="fb" id="fNext" aria-label="Successivo"><svg class="ic" aria-hidden="true"><use href="#i-next"/></svg><span>Avanti</span></button></div>
@@ -1836,7 +1841,8 @@ function openPanel(){document.body.classList.add('djon');$('#fxp').hidden=true;$
 function closePanel(all){document.body.classList.remove('djon');$('#dj').hidden=true;$('#pPick').hidden=true;$('#pInfoS').hidden=true;$('#mini').hidden=true;if(!$('#mini').hidden)updNow(true)}
 const djOpen=()=>!$('#dj').hidden;
 /* un solo tasto: chiudi la musica e vai a ballare; il DJ continua con i tuoi brani e il mini player resta per comandarli */
-$('#pLeave').onclick=()=>{if(djUser)leaveDJ();else closePanel(false);if(!playing&&!micOn)toast(curId?'Premi Play per far ripartire la festa':'Scegli un brano per far partire la festa')};$('#bTake').onclick=takeOver;
+$('#pLeave').onclick=()=>{if(djUser)leaveDJ();else closePanel(false);if(!playing&&!micOn)toast(curId?'Premi Play per far ripartire la festa':'Scegli un brano per far partire la festa')};$('#bTake').onclick=e=>{const b=e.target.closest('[data-hub]');if(!b)return;const k=b.dataset.hub;
+  if(k==='dj')takeOver();else if(k==='game')openGame();else{tab=k==='set'?'set':'lib';openPl=null;libSel=null;openPanel()}};
 function nearDJ(){return !djUser&&Math.hypot(pos[0]-DJP.x,pos[2]-DJP.z)<2.1&&Math.abs(feet-groundAt(DJP.x,DJP.z))<.35}
 /* ---- navigazione dell'app con controller/tastiera ---- */
 let pfi=0;
@@ -2405,6 +2411,7 @@ function rescue(){const t=clock.elapsedTime;if(t-rescueT<.5)return;rescueT=t;
   setCam(0)}
 const PORTRAIT=matchMedia('(orientation: portrait)');let halfTick=0;let portraitOpen=false,appReady=false;
 function onOrient(){if(!appReady)return;
+  if(gameOn){if(PORTRAIT.matches){gameMsg({a51:'pause'});if(!djOpen()){if(tab==='set')tab='lib';openPanel()}}else{if(djOpen())closePanel(true);gameMsg({a51:'resume'});try{$('#gameFr').focus()}catch(e){}}return}
   if(PORTRAIT.matches){if(!djOpen()){openPanel();portraitOpen=true}return}
   $('#dj').classList.remove('npx');
   if(!curId||!playing){if(!djUser)takeOver(true);else openPanel()}
@@ -2413,12 +2420,19 @@ function onOrient(){if(!appReady)return;
 try{PORTRAIT.addEventListener('change',onOrient)}catch(e){PORTRAIT.addListener(onOrient)}
 let lastFrameT=0;
 /* ================= Arena 51: il gioco si avvia dal DJ in Base 51 ================= */
-const GAME_URL='https://salvogeraci030899-wq.github.io/Arena51/?embed=1';let gameOn=false,gameResume=false;
-function openGame(){if(gameOn)return;gameOn=true;gameResume=playing;if(playing)togglePlay();const fr=$('#gameFr');$('#gameMsg').textContent='Il DJ apre l\'arena…';fr.onload=()=>{$('#gameMsg').textContent='';try{fr.focus()}catch(e){}};fr.src=GAME_URL;$('#gameOv').hidden=false;$('#bGame').hidden=true}
-function closeGame(){if(!gameOn)return;gameOn=false;const fr=$('#gameFr');fr.onload=null;fr.src='about:blank';$('#gameOv').hidden=true;try{clock.getDelta()}catch(e){}if(gameResume&&!playing)togglePlay();toast('Bentornato al rave')}
-$('#bGame').onclick=openGame;
+/* il gioco sta dentro l'app (arena.html, stessi modelli in cache): funziona anche offline. La musica resta quella di A51 */
+const GAME_URL='arena.html?embed=1';let gameOn=false;
+function gameMsg(m){try{$('#gameFr').contentWindow.postMessage(m,'*')}catch(e){}}
+function openGame(){if(gameOn)return;gameOn=true;fxClose&&fxClose();closePanel(true);if(!playing&&!micOn)togglePlay();
+  const fr=$('#gameFr');$('#gameMsg').textContent='Il DJ apre l\'arena…';fr.onload=()=>{$('#gameMsg').textContent='';try{fr.focus()}catch(e){}};fr.src=GAME_URL;$('#gameOv').hidden=false;$('#bTake').hidden=true}
+function closeGame(){if(!gameOn)return;gameOn=false;const fr=$('#gameFr');fr.onload=null;fr.src='about:blank';$('#gameOv').hidden=true;try{clock.getDelta()}catch(e){}
+  if(PORTRAIT.matches){if(!djOpen())openPanel()}else if(djOpen()&&!djUser)closePanel(true);toast('Bentornato al rave')}
+/* durante la battaglia: la musica va avanti (code, dissolvenze), il gioco riceve il battito per luci e rave; in verticale c'è il player */
+function gameTick(){clock.getDelta();const t=clock.elapsedTime;analyse(t);xfTick();
+  if(PORTRAIT.matches){if(t-lastNow>.25&&djOpen()){lastNow=t;updNow()}drawArts(t);return}
+  gameMsg({a51:'beat',b:beat,e:eB,on:playing||micOn})}
 addEventListener('message',e=>{if(e.data&&e.data.a51==='exit')closeGame()});
-function frame(now){if(gameOn){requestAnimationFrame(frame);return}
+function frame(now){if(gameOn){gameTick();requestAnimationFrame(frame);return}
   if(CTRL){ctrlTick();requestAnimationFrame(frame);return}
   if(glLost){requestAnimationFrame(frame);return}
   if(!pos.every(Number.isFinite)||!Number.isFinite(yaw)||!Number.isFinite(pitch)){dlog('Visuale non valida: rimessa a posto');pos=[0,groundAt(0,9)+EYE,9];feet=groundAt(0,9);yaw=0;pitch=0;vel.set(0,0,0)}
@@ -2429,7 +2443,6 @@ function frame(now){if(gameOn){requestAnimationFrame(frame);return}
   const dt=Math.min(.05,clock.getDelta()),t=clock.elapsedTime;
   analyse(t);crowdYield(dt);gyroApply();pollPad(dt);showTick(dt);updFilter(t);thrUpdate();fitDJ(t);xfTick();
   {const nd=nearDJ();if(nd===$('#bTake').hidden)$('#bTake').hidden=!nd}
-  {const ng=venue==='base'&&!djUser&&Math.abs(pos[0])<7.8&&Math.abs(pos[2])<6.8;if(ng===$('#bGame').hidden)$('#bGame').hidden=!ng;$('#bGame').style.bottom=$('#bTake').hidden?'':'calc(max(16px,env(safe-area-inset-bottom)) + 60px)'}
   if(t-lastNow>.25&&(djOpen()||!$('#mini').hidden)){lastNow=t;updNow()}
   if(!$('#fxp').hidden)fxState(t);fxTick();
   drawArts(t);if(s3d)hudTick();
