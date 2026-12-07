@@ -2094,7 +2094,7 @@ const mjGLSL=`float mjH(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*
 float mjN(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
   return mix(mix(mix(mjH(i),mjH(i+vec3(1,0,0)),f.x),mix(mjH(i+vec3(0,1,0)),mjH(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(mjH(i+vec3(0,0,1)),mjH(i+vec3(1,0,1)),f.x),mix(mjH(i+vec3(0,1,1)),mjH(i+vec3(1,1,1)),f.x),f.y),f.z);}`;
-function mjSpot(){const g0=groundAt(DJP.x,DJP.z);let edge=6;for(let z=1.4;z<8;z+=.1){if(blockedAt(0,z)||Math.abs(groundAt(0,z)-g0)>.12){edge=z;break}}return [0,Math.max(1.6,edge-1.2)]}
+function mjSpot(){if(venue==='festival')return[0,-15.7];if(venue==='base')return[0,2.9];const g0=groundAt(DJP.x,DJP.z);let edge=6;for(let z=1.4;z<8;z+=.1){if(blockedAt(0,z)||Math.abs(groundAt(0,z)-g0)>.12){edge=z;break}}return [0,Math.max(1.6,edge-1.2)]}
 async function mjLoad(){if(!FEAT.mj||MJ||mjLoading||!SRC_RIG||!DCLIPS||!DCLIPS.Thriller_Part_1)return;mjLoading=true;
   try{const g=await loader.loadAsync(URLS.mj);const root=g.scene;const info=rigInfo(root);const RT=mkRetarget(SRC_RIG,info,{prio:true,parentAlign:true});
     const clips={};for(const n of [...THR,'Thriller_Idle'])if(DCLIPS[n]&&DCLIPS[n].src)clips[n]=RT(DCLIPS[n].src);
@@ -2336,16 +2336,20 @@ function collide(dx,dz){
    chi è sul palco o in consolle viene portato in pista appena chiude la musica; chi è in prima fila viene spinto indietro con dolcezza ---- */
 const SHOW_BAND=1.4;let SD=null,showLock=false,showMsgT=0;
 function stageDist(){if(!SD)SD=distField(i=>cH(i)>=1&&Math.hypot(cX(i),cZ(i))<12.5);return SD}
-const sdAt=(x,z)=>{const c=cellOf(x,z);return c<0?99:stageDist()[c]};
-function showOn(){return venue==='arena'&&playing&&curGenre==='thriller'&&isThr(trk(curId))}
+function venueStageDist(x,z){const rect=(x0,x1,z0,z1)=>Math.hypot(Math.max(x0-x,0,x-x1),Math.max(z0-z,0,z-z1));
+  if(venue==='festival')return Math.min(rect(-15,15,-24,-15),rect(-2.2,2.2,-15,-12.6));if(venue==='base')return Math.min(rect(-5,5,-4,4),rect(-1.6,1.6,4,8));return 99}
+const sdAt=(x,z)=>{if(venue!=='arena')return venueStageDist(x,z);const c=cellOf(x,z);return c<0?99:stageDist()[c]};
+function showOn(){return playing&&curGenre==='thriller'&&isThr(trk(curId))}
 function showMsg(force){const n=performance.now();if(!force&&n-showMsgT<5000)return;showMsgT=n;toast(FEAT.mj?'Non puoi salire sul palco adesso: si esibisce MJ':'Il palco è chiuso durante lo show di Thriller')}
 /* fermo solo i passi che avvicinano al palco dentro la fascia: chi è già dentro può sempre allontanarsi */
 function showStop(x,z){if(!showLock)return false;const d=sdAt(x,z);if(d>=SHOW_BAND||d>=sdAt(pos[0],pos[2])-1e-4)return false;showMsg();return true}
-function showSpot(){const cp=crowdPos();for(let z=5;z<12;z+=.2)for(const x of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){
-    if(sdAt(x,z)<SHOW_BAND+.15||blockedAt(x,z)||groundAt(x,z)>.7)continue;if(cp.some(p=>Math.hypot(p.x-x,p.z-z)<.5))continue;return[x,z]}return[0,10]}
+function showSpot(){const cp=crowdPos(),z0=venue==='festival'?-11:venue==='base'?9.6:5;for(let z=z0;z<z0+7;z+=.2)for(const x of[0,.5,-.5,1,-1,1.5,-1.5,2,-2,2.5,-2.5]){
+    if(sdAt(x,z)<SHOW_BAND+.15||blockedAt(x,z)||groundAt(x,z)>.7)continue;if(cp.some(p=>Math.hypot(p.x-x,p.z-z)<.5))continue;return[x,z]}return venue==='festival'?[0,-8]:venue==='base'?[0,13]:[0,10]}
 function showTick(dt){showLock=showOn();if(!showLock)return;const d=sdAt(pos[0],pos[2]);
   if(d<.25||djUser){if(djOpen())return;if(djUser)leaveDJ();const [x,z]=showSpot(),g=groundAt(x,z);pos=[x,g+EYE,z];feet=g;yaw=0;pitch=.06;vel.set(0,0,0);auto=null;
     toast(FEAT.mj?'Sul palco c\'è MJ: ti porto in pista, in seconda fila':'È iniziato lo show di Thriller: ti porto in pista');showMsgT=performance.now();return}
+  if(d<SHOW_BAND&&venue!=='arena'){const e=.05,gx=sdAt(pos[0]+e,pos[2])-sdAt(pos[0]-e,pos[2]),gz=sdAt(pos[0],pos[2]+e)-sdAt(pos[0],pos[2]-e),l=Math.hypot(gx,gz);if(!l)return;
+    const st=Math.min(.05,dt)*.8,nx=pos[0]+gx/l*st,nz=pos[2]+gz/l*st;if(!blockedAt(nx,nz)){pos[0]=nx;pos[2]=nz}return}
   if(d<SHOW_BAND){const c=cellOf(pos[0],pos[2]),G=WALK.G,S=stageDist();if(c<G+1||c>=G*G-G-1)return;const gx=S[c+1]-S[c-1],gz=S[c+G]-S[c-G],l=Math.hypot(gx,gz);if(!l)return;
     const st=Math.min(.05,dt)*.8,nx=pos[0]+gx/l*st,nz=pos[2]+gz/l*st;if(!blockedAt(nx,nz)){pos[0]=nx;pos[2]=nz}}}
 /* la folla fa spazio: chi ti sta addosso si sposta un poco (al massimo mezzo metro) e torna al suo posto quando ti allontani.
