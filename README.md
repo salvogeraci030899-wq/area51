@@ -6,6 +6,7 @@ Un rave 3D di alieni grigi, da guardare con gli occhiali AR (RayNeo GT Max) coll
 
 ## Cosa c'è
 - Arena a 360° con palco centrale e maxischermo: ci cammini dentro a piedi, in mezzo a circa 260 alieni, e puoi salire sul palco.
+- **Base 51** (terza location, tasto Location): l'arena del gioco [Arena 51](https://github.com/salvogeraci030899-wq/Arena51) trasformata in rave. Arena chiusa con muri e strisce al neon che seguono i colori, balconata a 5 m con alieni che ballano anche lassù, due ponti, torri d'angolo, scale, pilastri, quattro maxischermi sui muri, DJ sulla pedana centrale e la nave madre sopra.
 - Folla di alieni animati che reagiscono alla musica (pugni al cielo, braccia alzate, teste che annuiscono), DJ alieno con mixer.
 - Teste mobili, wash, coni di luce nel fumo, laser, strobo, fuochi, bloom.
 - Musica: demo set techno 128 BPM generato dal codice, oppure carichi un tuo brano.
