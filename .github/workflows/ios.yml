@@ -25,6 +25,9 @@ jobs:
       - uses: actions/setup-node@v5
         with:
           node-version: 24
+      - name: Controllo del codice
+        working-directory: .
+        run: node tools/check.mjs
       - name: Xcode
         run: xcodebuild -version
       - name: Dipendenze

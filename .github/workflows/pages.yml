@@ -15,7 +15,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # prima si controlla: se il codice è rotto o l'app non parte, la pubblicazione non avviene
+  # e online resta l'ultima versione funzionante
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Controllo del codice
+        run: node tools/check.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Browser di prova
+        run: |
+          pip install playwright==1.49.1
+          python -m playwright install --with-deps chromium
+      - name: Prova di avvio (rave e gioco)
+        run: python tools/smoke.py
+
   deploy:
+    needs: check
     runs-on: ubuntu-latest
     environment:
       name: github-pages
