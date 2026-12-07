@@ -1507,15 +1507,14 @@ let seeking=false;
 $('#pSeek').addEventListener('input',e=>{seeking=true;fillR(e.target)});$('#pSeek').addEventListener('change',e=>{seeking=false;const v=+e.target.value/1000;
   if(curId==='demo'){demoJump(Math.floor(v*32))}else{const E=AE();if(E&&isFinite(E.duration))E.currentTime=v*E.duration}});
 /* ---- copertine vive: colori del brano + spettro della musica ---- */
-function paintArt(cv,t){const A=artOf(trk(curId));if(A&&A.img){const c=cv.getContext('2d'),S=cv.width,on=playing?1:.25,k=1+eB*.03*on;c.drawImage(A.img,S*(1-k)/2,S*(1-k)/2,S*k,S*k);
-    const g=c.createRadialGradient(S/2,S/2,S*.1,S/2,S/2,S*.7);g.addColorStop(0,'rgba(0,0,0,.05)');g.addColorStop(1,'rgba(0,0,0,.45)');c.fillStyle=g;c.fillRect(0,0,S,S);
-    c.lineCap='round';c.lineWidth=S*.018;const r0=S*.3;for(let i=0;i<48;i++){const a=i/48*Math.PI*2-Math.PI/2,len=S*(.015+fft[Math.floor(i/1.5)]*.12*on);c.strokeStyle='rgba(255,255,255,.75)';c.beginPath();c.moveTo(S/2+Math.cos(a)*r0,S/2+Math.sin(a)*r0);c.lineTo(S/2+Math.cos(a)*(r0+len),S/2+Math.sin(a)*(r0+len));c.stroke()}return}
-  const c=cv.getContext('2d'),S=cv.width,tr=trk(curId),h=curId==='demo'||!tr?Math.round(PC()[0].getHSL({}).h*360):hue(tr.name),on=playing?1:.25;
-  const g=c.createLinearGradient(0,0,S,S);g.addColorStop(0,`hsl(${h} 80% ${44+eB*12*on}%)`);g.addColorStop(1,`hsl(${(h+64)%360} 72% 15%)`);c.fillStyle=g;c.fillRect(0,0,S,S);
-  const cx=S/2,cy=S/2,r0=S*.2;c.lineCap='round';c.lineWidth=S*.024;
-  for(let i=0;i<32;i++){const a=i/32*Math.PI*2-Math.PI/2,len=S*(.03+fft[i]*.24*on);c.strokeStyle=`hsla(${(h+i*5)%360},100%,82%,.85)`;c.beginPath();c.moveTo(cx+Math.cos(a)*r0,cy+Math.sin(a)*r0);c.lineTo(cx+Math.cos(a)*(r0+len),cy+Math.sin(a)*(r0+len));c.stroke()}
-  c.fillStyle='rgba(0,0,0,.32)';c.beginPath();c.arc(cx,cy,S*.165,0,7);c.fill();
-  c.fillStyle='#fff';c.font=`800 ${S*.12}px Outfit,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(curId==='demo'||!tr?'A51':ini(tr.name),cx,cy+S*.005)}
+/* copertina del player: l'artwork resta pulito, senza anelli o barre sopra; la copertina generata è un gradiente con le iniziali che respira appena col ritmo */
+function paintArt(cv,t){const A=artOf(trk(curId)),c=cv.getContext('2d'),S=cv.width;
+  if(A&&A.img){const key=A.img.src||A.img;if(cv._k===key)return;cv._k=key;const w=A.img.naturalWidth||A.img.width||S,h=A.img.naturalHeight||A.img.height||S,m=Math.min(w,h);
+    c.clearRect(0,0,S,S);c.drawImage(A.img,(w-m)/2,(h-m)/2,m,m,0,0,S,S);return}
+  cv._k=null;const tr=trk(curId),hh=curId==='demo'||!tr?Math.round(PC()[0].getHSL({}).h*360):hue(tr.name),on=playing?1:.25;
+  const g=c.createLinearGradient(0,0,S,S);g.addColorStop(0,`hsl(${hh} 78% ${40+eB*8*on}%)`);g.addColorStop(1,`hsl(${(hh+64)%360} 70% 14%)`);c.fillStyle=g;c.fillRect(0,0,S,S);
+  const rg=c.createRadialGradient(S*.3,S*.25,0,S*.3,S*.25,S*.8);rg.addColorStop(0,'rgba(255,255,255,.16)');rg.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=rg;c.fillRect(0,0,S,S);
+  c.fillStyle='rgba(255,255,255,.95)';c.font=`800 ${S*.2}px Outfit,system-ui,sans-serif`;c.textAlign='center';c.textBaseline='middle';c.fillText(curId==='demo'||!tr?'A51':ini(tr.name),S/2,S/2+S*.01)}
 let artTick=0;function drawArts(t){if(artTick++%2)return;if(djOpen())paintArt($('#pArt'),t);else if(!$('#mini').hidden)paintArt($('#mArt'),t)}
 /* ---- contenuto dell'app ---- */
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
