@@ -454,6 +454,14 @@ body.s3d #hud{transform:scaleX(.5)}
  if(c!==last){last=c;document.documentElement.style.background=c;document.body&&(document.body.style.background=c);M&&M.setAttribute('content',c)}}
  setInterval(f,250);addEventListener('resize',f);document.addEventListener('DOMContentLoaded',f)})();
 </script>
+<script>
+/* se l'avvio resta fermo sul motore 3D (rete debole o copia offline rovinata) propongo di riprovare da zero */
+setTimeout(function(){var l=document.getElementById('lS');if(!l||document.getElementById('load').hidden||l.textContent!=='Carico il motore 3D.')return;
+  var b=document.createElement('button');b.className='btn';b.textContent='Riprova';b.style.marginTop='18px';
+  l.textContent='La connessione è lenta o si è interrotta.';l.parentNode.appendChild(b);
+  b.onclick=function(){b.textContent='Riavvio…';var go=function(){location.reload()};
+    if(navigator.serviceWorker&&navigator.serviceWorker.getRegistrations)navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}).then(go,go);else go()}},25000);
+</script>
 <script type="module">
 const $=s=>document.querySelector(s);
 /* app nativa: sul telefono c'è Capacitor; sugli occhiali l'app apre una seconda pagina con ?glasses=1 (solo rave, a tutto schermo) */
@@ -1687,7 +1695,7 @@ function openGuide(){const B=(ic,t,txt)=>`<div class="gb2"><div class="gic">${I(
     ${B('phone','Due modi di usarla','<p>Col telefono <b>dritto</b> è il tuo lettore musicale. Giralo <b>in orizzontale</b> e sei dentro il rave: se la musica suona già, la festa è partita; altrimenti sei alla consolle del DJ e scegli tu cosa suonare.</p>')}
     ${B('note','La tua musica','<p>Tocca <b>+</b> in Brani e scegli MP3, M4A, WAV o FLAC dall\'app File. Titoli, artisti e copertine vengono letti dai file. Restano sul telefono e funzionano offline.</p><p>Spotify e Apple Music proteggono l\'audio e non lo lasciano usare ad altre app.</p>')}
     ${B('hand','Nel rave','<ul><li>Pollice sinistro: cammini, fino in fondo corri.</li><li>Pollice destro: guardi intorno.</li><li>Doppio tocco: fuochi d\'artificio.</li><li><b>Tieni premuto</b>: effetti, colori e filtro.</li><li>Fermo per qualche secondo: vai a ballare da solo.</li></ul>')}
-    ${B('head','Consolle e DJ','<p>Vai dal DJ e tocca <b>Consolle</b>: prendi il suo posto e si apre il menu con Drop, Break, Laser e gli altri comandi. Da lì il tasto <b>Location</b> ti porta al volo nel deserto, nell'arena o in Base 51. Drop fa esplodere la pista e alzare le mani, Break crea l\'attesa, il filtro chiude o apre il suono. Quando lasci la consolle il DJ continua con la tua coda, mixando un brano nell\'altro.</p>')}
+    ${B('head','Consolle e DJ','<p>Vai dal DJ e tocca <b>Consolle</b>: prendi il suo posto e si apre il menu con Drop, Break, Laser e gli altri comandi. Da lì il tasto <b>Location</b> ti porta al volo nel deserto, nell\'arena o in Base 51. Drop fa esplodere la pista e alzare le mani, Break crea l\'attesa, il filtro chiude o apre il suono. Quando lasci la consolle il DJ continua con la tua coda, mixando un brano nell\'altro.</p>')}
     ${B('bolt','Generi e balli','<p>Gli alieni capiscono cosa stai ascoltando, techno, hip hop, latino, pop o lento, e ballano di conseguenza, a tempo coi BPM. Puoi fissare lo stile di ogni brano dal suo menu. E c\'è una sorpresa per un certo brano del 1982.</p>')}
         ${B('mic','Musica da fuori','<p>Nel pannello effetti (tieni premuto nel rave) tocca il <b>microfono</b>, oppure accendilo in Impostazioni: gli alieni ballano su qualsiasi musica che suona intorno, una cassa con Spotify, la TV, un altro telefono. Il volume si regola da solo; il genere e i BPM li capisce dal suono. Premi Play su un tuo brano e il microfono si spegne.</p>')}
     ${B('glass','Rave 3D con gli occhiali','<p>Accendi <b>3D</b> nella barra a sinistra della musica (in orizzontale) o in Impostazioni, poi metti gli occhiali in <b>modalità 3D</b> dai loro tasti (sui RayNeo GT Max è una combinazione di due tasti; se chiedono il formato scegli <b>Half SBS</b>). Ogni occhio vede la sua immagine: folla, luci e anche la musica.</p><ul><li>Il telefono diventa un <b>touchpad</b>: tutto lo schermo corrisponde a tutta la vista. Appoggi il dito e compare un cerchio, lo porti sul tasto che si illumina e <b>sollevi</b> per premerlo.</li><li>Scorrimento veloce: le liste scorrono.</li><li>Cerchio fermo su una barra (posizione, volume, filtro): la trascini.</li><li>Nel rave senza menu: pollice sinistro cammina, destro guarda, tieni premuto per gli effetti.</li></ul><p>Se vedi tutto doppio, gli occhiali sono ancora in 2D.</p>')}
@@ -2478,7 +2486,10 @@ function frame(now){if(gameOn){gameTick();requestAnimationFrame(frame);return}
 }
 mark();requestAnimationFrame(frame);
 window.__a51={press,burst,setCam,setPal,setQ,hideUI,takeOver,leaveDJ};
-if('serviceWorker' in navigator&&/^https?:/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  /* dopo l'avvio completo la scorta offline (gioco compreso) si scarica in sottofondo, un file alla volta */
+  const warm=()=>navigator.serviceWorker.ready.then(r=>{if(r.active)r.active.postMessage({a51:'warm'})}).catch(()=>{});
+  (function w(){if(appReady)setTimeout(warm,8000);else setTimeout(w,1000)})()}
 </script>
 </body>
 </html>
