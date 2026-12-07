@@ -1150,7 +1150,7 @@ function placeAll(){const B=venue==='base',A=venue==='arena'||B,K=B?1.55:1;
   if(ufo)ufo.userData.base=B?[0,31,0]:A?[16,30,-26]:[0,27,-38];
   $('#bVenue').textContent='Location: '+(B?'Base 51':A?'arena':'deserto');
 }
-function setVenue(v){venue=v;DJP.x=0;DJP.z=v==='festival'?-16.9:-.6;djCenterPt=null;djAside=djUser?djSpot():null;CAMS=CAMSETS[v];placeAll();setCam(0);buildCrowd(crowdCount());buildActors()}
+function setVenue(v){venue=v;DJP.x=0;DJP.z=v==='festival'?-16.9:-.6;djCenterPt=null;djAside=djUser?djSpot():null;if(typeof MJ!=='undefined'&&MJ){const sp=mjSpot(),gy=groundAt(sp[0],sp[1]);MJ.holder.position.set(sp[0],gy,sp[1]);MJ.fx.position.set(sp[0],gy,sp[1])}CAMS=CAMSETS[v];placeAll();setCam(0);buildCrowd(crowdCount());buildActors()}
 /* oggetti fermi fatti di tanti pezzi: un solo pezzo per materiale (stesso aspetto, molte meno chiamate di disegno) */
 function mergeStatic(root,keep=()=>false){if(!mergeGeometries)return 0;root.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(root.matrixWorld).invert(),G=new Map();
   root.traverse(o=>{if(!o.isMesh||o.isSkinnedMesh||Array.isArray(o.material)||keep(o))return;let p=o,vis=true;while(p&&p!==root){if(!p.visible)vis=false;p=p.parent}if(!vis)return;
